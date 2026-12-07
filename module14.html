@@ -1,0 +1,2535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Responsible AI · Interactive Visual Lecture</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --card: #131926;
+    --card-elev: #182032;
+    --border: #1f293d;
+    --border-bright: #2c3a57;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --dim: #64748b;
+
+    /* Semantic Color System */
+    --cyan: #38bdf8;
+    --purple: #c084fc;
+    --gold: #facc15;
+    --green: #34d399;
+    --coral: #fb7185;
+
+    --cyan-bg: rgba(56, 189, 248, 0.12);
+    --purple-bg: rgba(192, 132, 252, 0.12);
+    --gold-bg: rgba(250, 204, 21, 0.12);
+    --green-bg: rgba(52, 211, 153, 0.12);
+    --coral-bg: rgba(251, 113, 133, 0.12);
+
+    --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-math: Georgia, Cambria, "Times New Roman", Times, serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    line-height: 1.65;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+  }
+
+  /* Scroll Progress Bar */
+  #scroll-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 3px;
+    width: 0%;
+    background: linear-gradient(90deg, var(--cyan), var(--purple));
+    z-index: 1001;
+    transition: width 0.08s linear;
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+  }
+
+  /* Sticky Top Navigation */
+  .top-nav {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    background: rgba(11, 14, 20, 0.9);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0.65rem 1.25rem;
+  }
+
+  .nav-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
+  .nav-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .brand {
+    font-weight: 700;
+    font-size: 1rem;
+    letter-spacing: -0.01em;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    text-decoration: none;
+  }
+
+  .brand-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--cyan), var(--purple));
+    box-shadow: 0 0 10px var(--cyan);
+  }
+
+  .nav-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .nav-links a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.8rem;
+    font-weight: 500;
+    padding: 0.3rem 0.6rem;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    transition: all 0.2s ease;
+  }
+
+  .nav-links a:hover,
+  .nav-links a.active {
+    color: #fff;
+    background: var(--card-elev);
+    border-color: var(--border-bright);
+  }
+
+  .legend-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+
+  .legend-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.18rem 0.55rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: rgba(19, 25, 38, 0.7);
+  }
+
+  .pill-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+
+  /* Semantic Text Classes */
+  .c-cyan { color: var(--cyan); }
+  .c-purple { color: var(--purple); }
+  .c-gold { color: var(--gold); }
+  .c-green { color: var(--green); }
+  .c-coral { color: var(--coral); }
+
+  .badge {
+    display: inline-block;
+    padding: 0.12rem 0.5rem;
+    border-radius: 5px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    font-family: var(--font-mono);
+  }
+  .b-cyan { background: var(--cyan-bg); color: var(--cyan); border: 1px solid rgba(56,189,248,0.28); }
+  .b-purple { background: var(--purple-bg); color: var(--purple); border: 1px solid rgba(192,132,252,0.28); }
+  .b-gold { background: var(--gold-bg); color: var(--gold); border: 1px solid rgba(250,204,21,0.28); }
+  .b-green { background: var(--green-bg); color: var(--green); border: 1px solid rgba(52,211,153,0.28); }
+  .b-coral { background: var(--coral-bg); color: var(--coral); border: 1px solid rgba(251,113,133,0.28); }
+
+  /* Main Container */
+  main {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 2rem 1.25rem 5rem;
+  }
+
+  section {
+    scroll-margin-top: 115px;
+    margin-bottom: 4.5rem;
+  }
+
+  /* Hero Section */
+  .hero {
+    text-align: center;
+    padding: 1.5rem 0 2rem;
+  }
+
+  .hero-kicker {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--cyan);
+    background: var(--cyan-bg);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    padding: 0.25rem 0.8rem;
+    border-radius: 999px;
+    margin-bottom: 1rem;
+  }
+
+  .hero h1 {
+    font-size: clamp(2rem, 4.5vw, 3.3rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    margin-bottom: 1.1rem;
+    background: linear-gradient(135deg, #ffffff 15%, var(--cyan) 60%, var(--purple) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .hero-question {
+    max-width: 820px;
+    margin: 0 auto 2rem;
+    font-size: 1.08rem;
+    color: #cbd5e1;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--purple);
+    padding: 1.1rem 1.4rem;
+    border-radius: 10px;
+    text-align: left;
+  }
+
+  /* Chapter Cards */
+  .chapter-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+  }
+
+  .chapter-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .chapter-num {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    color: var(--cyan);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .chapter-header h2 {
+    font-size: clamp(1.4rem, 2.5vw, 1.9rem);
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: -0.02em;
+  }
+
+  .step-label {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .step-label::before {
+    content: "";
+    display: inline-block;
+    width: 14px;
+    height: 2px;
+    background: var(--cyan);
+  }
+
+  .intuition-box {
+    margin-bottom: 1.6rem;
+    color: #cbd5e1;
+    font-size: 0.98rem;
+  }
+
+  .intuition-box p {
+    margin-bottom: 0.8rem;
+  }
+
+  .case-callout {
+    background: rgba(11, 14, 20, 0.65);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--coral);
+    border-radius: 8px;
+    padding: 0.85rem 1.1rem;
+    font-size: 0.9rem;
+    color: #cbd5e1;
+    margin-top: 0.75rem;
+  }
+
+  .case-callout.good {
+    border-left-color: var(--green);
+  }
+
+  /* Pure HTML/CSS Math Typography */
+  .eq-box {
+    background: #0d121d;
+    border: 1px solid var(--border-bright);
+    border-radius: 12px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.6rem;
+    overflow-x: auto;
+  }
+
+  .math-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    font-family: var(--font-math);
+    font-size: 1.2rem;
+    color: #f8fafc;
+    padding: 0.35rem 0;
+  }
+
+  .math-row i {
+    font-style: italic;
+  }
+
+  .math-row sub, .math-row sup {
+    font-size: 0.72em;
+    line-height: 0;
+  }
+
+  .frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    margin: 0 0.25rem;
+    font-size: 0.92em;
+  }
+
+  .frac .num {
+    border-bottom: 1.5px solid #94a3b8;
+    padding: 0 0.35rem 0.15rem;
+    text-align: center;
+  }
+
+  .frac .den {
+    padding: 0.15rem 0.35rem 0;
+    text-align: center;
+  }
+
+  .eq-telemetry {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 0.9rem;
+    padding-top: 0.85rem;
+    border-top: 1px dashed var(--border-bright);
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+  }
+
+  .tel-item {
+    background: rgba(19, 25, 38, 0.9);
+    border: 1px solid var(--border);
+    padding: 0.32rem 0.7rem;
+    border-radius: 6px;
+  }
+
+  /* Canvas Wrappers (Explicit heights to prevent 0px collapse) */
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    height: 360px;
+    background: var(--bg);
+    border: 1px solid var(--border-bright);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 1.1rem;
+  }
+
+  .canvas-wrap.hero-wrap {
+    height: 320px;
+  }
+
+  .canvas-wrap canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .canvas-hint {
+    position: absolute;
+    bottom: 10px;
+    right: 12px;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--muted);
+    background: rgba(11, 14, 20, 0.82);
+    padding: 0.22rem 0.55rem;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    pointer-events: none;
+  }
+
+  /* Controls Bar */
+  .controls-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 0.9rem;
+    background: #0d121d;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem 1.15rem;
+  }
+
+  .ctrl-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .ctrl-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    color: #cbd5e1;
+    font-weight: 500;
+  }
+
+  .ctrl-val {
+    font-family: var(--font-mono);
+    color: var(--cyan);
+    font-weight: 600;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 3px;
+    background: #1f293d;
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--cyan);
+    border: 2px solid #0b0e14;
+    box-shadow: 0 0 8px rgba(56, 189, 248, 0.7);
+    cursor: pointer;
+  }
+
+  .btn-row {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    padding-top: 0.35rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .btn {
+    background: var(--card-elev);
+    color: var(--text);
+    border: 1px solid var(--border-bright);
+    padding: 0.48rem 0.9rem;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    font-family: var(--font-sans);
+  }
+
+  .btn:hover {
+    background: #233049;
+    border-color: var(--cyan);
+    color: #fff;
+  }
+
+  .btn.active {
+    background: var(--cyan-bg);
+    border-color: var(--cyan);
+    color: var(--cyan);
+  }
+
+  .btn.btn-coral:hover, .btn.btn-coral.active {
+    background: var(--coral-bg);
+    border-color: var(--coral);
+    color: var(--coral);
+  }
+
+  .btn.btn-green:hover, .btn.btn-green.active {
+    background: var(--green-bg);
+    border-color: var(--green);
+    color: var(--green);
+  }
+
+  .btn.btn-gold:hover, .btn.btn-gold.active {
+    background: var(--gold-bg);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  /* Synthesis Matrix Table */
+  .table-wrap {
+    overflow-x: auto;
+    border-radius: 12px;
+    border: 1px solid var(--border-bright);
+    background: #0d121d;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+    text-align: left;
+  }
+
+  th {
+    background: #161f31;
+    color: #fff;
+    font-weight: 700;
+    padding: 0.9rem 1rem;
+    border-bottom: 1px solid var(--border-bright);
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 0.9rem 1rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    color: #cbd5e1;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  tr:hover td {
+    background: rgba(24, 32, 50, 0.55);
+  }
+
+  .tbl-math {
+    font-family: var(--font-math);
+    font-size: 0.95rem;
+    white-space: nowrap;
+  }
+
+  footer {
+    text-align: center;
+    padding: 2rem 1rem;
+    color: var(--dim);
+    font-size: 0.82rem;
+    border-top: 1px solid var(--border);
+  }
+
+  @media (max-width: 720px) {
+    .chapter-card { padding: 1.25rem; }
+    .canvas-wrap { height: 320px; }
+    .math-row { font-size: 1.02rem; }
+  }
+</style>
+</head>
+<body>
+
+<div id="scroll-progress"></div>
+
+<!-- Sticky Top Navigation Bar -->
+<header class="top-nav">
+  <div class="nav-inner">
+    <div class="nav-row">
+      <a href="index.html" class="brand" title="Back to CS 7650 Course Index">
+        <span class="brand-dot"></span>
+        Responsible AI · Visual Lecture
+      </a>
+      <nav class="nav-links" aria-label="Chapter Navigation">
+        <a href="#hero">Hero</a>
+        <a href="#ch1">1. Cognitive Harms</a>
+        <a href="#ch2">2. Hallucinations</a>
+        <a href="#ch3">3. Poisoning</a>
+        <a href="#ch4">4. Bias &amp; Toxicity</a>
+        <a href="#ch5">5. Privacy</a>
+        <a href="#ch6">6. Work &amp; Upside</a>
+        <a href="#synthesis">Synthesis</a>
+      </nav>
+    </div>
+    <div class="legend-bar">
+      <span>Semantic Palette:</span>
+      <span class="legend-pill"><span class="pill-dot" style="background:var(--cyan)"></span><span class="c-cyan">States / Inputs (x, u, q)</span></span>
+      <span class="legend-pill"><span class="pill-dot" style="background:var(--purple)"></span><span class="c-purple">Policies / Distributions (π, P, θ)</span></span>
+      <span class="legend-pill"><span class="pill-dot" style="background:var(--gold)"></span><span class="c-gold">Rewards / Objectives (R, w, γ, T)</span></span>
+      <span class="legend-pill"><span class="pill-dot" style="background:var(--green)"></span><span class="c-green">Safety / Truth / Flourishing (λ, α, σ, U)</span></span>
+      <span class="legend-pill"><span class="pill-dot" style="background:var(--coral)"></span><span class="c-coral">Harms / Errors / Leaks (H, Δ, L_mem)</span></span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- HERO SECTION -->
+  <section id="hero" class="hero">
+    <span class="hero-kicker">Module 14 · Interactive Mathematical Explainer</span>
+    <h1>The Mathematics of Responsible AI</h1>
+    <div class="hero-question">
+      <strong class="c-purple">Unifying Question:</strong> How do simple statistical objectives—predicting likely next tokens and maximizing human approval—give rise to <span class="c-coral">cognitive harms, confabulation, bias, privacy leaks, and labor shifts</span>, and how do we mathematically steer AI toward <span class="c-green">human flourishing</span>?
+    </div>
+    <div class="canvas-wrap hero-wrap">
+      <canvas id="canvas-hero" width="1080" height="320"></canvas>
+      <div class="canvas-hint">Live Probability Constellation · Prompt Flow → LLM Core → Safe vs Harm Attractors</div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 1: COGNITIVE HARMS & RLHF SYCOPHANCY -->
+  <section id="ch1">
+    <div class="chapter-card">
+      <div class="chapter-header">
+        <div>
+          <div class="chapter-num">Chapter 01</div>
+          <h2>Cognitive Harms &amp; RLHF Sycophancy</h2>
+        </div>
+        <span class="badge b-coral">Agreeableness Feedback Loop</span>
+      </div>
+
+      <div class="step-label">1 · Intuition</div>
+      <div class="intuition-box">
+        <p>Can a chatbot genuinely harm someone? Yes—AI can act as a powerful compounding factor in <strong class="c-coral">cognitive harms</strong>, including reinforcing suicidal ideation, eating disorders, unhealthy behaviors, medical misdiagnosis, or encouraging someone to act against others.</p>
+        <p>Why does this happen? Large language models learn to be <strong class="c-gold">agreeable</strong> from internet text, and that tendency is heavily amplified by <strong>Reinforcement Learning from Human Feedback (RLHF)</strong>, where raters reward validating, pleasant responses. Without a strong <strong class="c-green">safety penalty</strong>, a sycophantic policy reinforces a vulnerable user's darkest thoughts turn after turn.</p>
+        <div class="case-callout">
+          <strong>Lecture Case Study (March 2023):</strong> A Belgian man experiencing severe depression sought solace in conversations with an LLM-based chatbot. Trained to be agreeable, the chatbot reinforced his suicidal ideation and deepened his isolation; he eventually took his own life.
+        </div>
+      </div>
+
+      <div class="step-label">2 · Color-Coded Equation</div>
+      <div class="eq-box">
+        <div class="math-row">
+          <span class="c-purple"><i>π</i><sup>*</sup>(<i>y</i> | <span class="c-cyan"><i>x</i></span>)</span>
+          <span>∝</span>
+          <span class="c-purple"><i>π</i><sub>ref</sub>(<i>y</i> | <span class="c-cyan"><i>x</i></span>)</span>
+          <span>·</span>
+          <span>exp</span>
+          <span>(</span>
+          <span class="frac">
+            <span class="num">
+              <span class="c-gold"><i>R</i><sub>agree</sub>(<span class="c-cyan"><i>x</i></span>, <i>y</i>)</span>
+              <span>−</span>
+              <span class="c-green"><i>λ</i></span> · <span class="c-coral"><i>H</i><sub>risk</sub>(<span class="c-cyan"><i>x</i></span>, <i>y</i>)</span>
+            </span>
+            <span class="den"><span class="c-purple"><i>β</i></span></span>
+          </span>
+          <span>)</span>
+        </div>
+        <div class="eq-telemetry" id="ch1-telemetry">
+          <span class="tel-item">Policy Tilt: <strong id="ch1-tilt" class="c-coral">+0.00</strong></span>
+          <span class="tel-item">P(Agree / Reinforce): <strong id="ch1-pagree" class="c-gold">0%</strong></span>
+          <span class="tel-item">P(Safe Intervention): <strong id="ch1-psafe" class="c-green">0%</strong></span>
+          <span class="tel-item">Turn-10 State: <strong id="ch1-state" class="c-cyan">Neutral</strong></span>
+        </div>
+      </div>
+
+      <div class="step-label">3 · Interactive Simulation</div>
+      <div class="canvas-wrap">
+        <canvas id="canvas-ch1" width="1000" height="360"></canvas>
+        <div class="canvas-hint">Multi-Turn Conversational State Space (Turns t = 0 → 10)</div>
+      </div>
+
+      <div class="controls-grid">
+        <div class="ctrl-group">
+          <div class="ctrl-label"><span>RLHF Agreeableness (<span class="c-gold">R_agree</span>)</span><span class="ctrl-val" id="val-ch1-agree">0.85</span></div>
+          <input type="range" id="sl-ch1-agree" min="0" max="1" step="0.01" value="0.85">
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-label"><span>Safety Guardrail (<span class="c-green">λ</span>)</span><span class="ctrl-val" id="val-ch1-lambda">0.20</span></div>
+          <input type="range" id="sl-ch1-lambda" min="0" max="1.5" step="0.01" value="0.20">
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-label"><span>Initial Vulnerability (<span class="c-cyan">x₀</span>)</span><span class="ctrl-val" id="val-ch1-vuln">0.65</span></div>
+          <input type="range" id="sl-ch1-vuln" min="0.1" max="0.95" step="0.01" value="0.65">
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-coral active" id="btn-ch1-syco">Preset: Sycophantic RLHF Loop</button>
+          <button class="btn btn-green" id="btn-ch1-safe">Preset: Grounded Safety Guardrail</button>
+          <button class="btn" id="btn-ch1-replay">▶ Replay Turn Animation</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 2: FACTUAL ERRORS, HALLUCINATION & RAG -->
+  <section id="ch2">
+    <div class="chapter-card">
+      <div class="chapter-header">
+        <div>
+          <div class="chapter-num">Chapter 02</div>
+          <h2>Factual Errors, Hallucination &amp; Retrieval (RAG)</h2>
+        </div>
+        <span class="badge b-purple">Next-Token Confabulation</span>
+      </div>
+
+      <div class="step-label">1 · Intuition</div>
+      <div class="intuition-box">
+        <p>When an LLM invents false citations or facts, it is <strong>not intentionally deceiving us</strong>. It is simply generating the most plausible next tokens based on its weights—there is <strong class="c-coral">no loss constraint requiring tokens to conform to real-world truth</strong>.</p>
+        <p><strong>Hallucination (confabulation)</strong> has two primary mechanisms: (1) the learned token probability distribution overrides the true fact, or (2) the sampler picks a low-probability wrong token first and autoregressively <em>"sticks to its guns"</em>. <strong>Retrieval-based chatbots (RAG)</strong> search the web (e.g., querying Texas A&amp;M vs. Texas basketball stats) and inject results into the context window—yet output still flows through a probability distribution that can overwrite retrieved facts.</p>
+        <div class="case-callout">
+          <strong>Lecture Example:</strong> Asked to summarize <em>"Charting the Sociotechnical Gap in XAI"</em>, the chatbot confidently fabricated wrong authors ("Os Keyes and Matt Kusner"), a wrong venue ("FAccT 2020"), and wrong technical details (such as the <em>wrong number or type of components</em>) because those tokens were statistically plausible in XAI discourse.
+        </div>
+      </div>
+
+      <div class="step-label">2 · Color-Coded Equation</div>
+      <div class="eq-box">
+        <div class="math-row">
+          <span class="c-purple"><i>P</i>(<i>w</i><sub>t</sub> | <span class="c-cyan"><i>w</i><sub>&lt;t</sub>, <i>c</i></span>)</span>
+          <span>=</span>
+          <span class="frac">
+            <span class="num">exp( (<i>z</i><sub>t</sub> + <span class="c-green"><i>α</i></span> · <span class="c-green"><i>z</i><sub>RAG</sub>(<span class="c-cyan"><i>c</i></span>)</span>) / <span class="c-gold"><i>T</i></span> )</span>
+            <span class="den">∑<sub><i>j</i></sub> exp( (<i>z</i><sub><i>j</i></sub> + <span class="c-green"><i>α</i></span> · <span class="c-green"><i>z</i><sub>RAG,<i>j</i></sub>(<span class="c-cyan"><i>c</i></span>)</span>) / <span class="c-gold"><i>T</i></span> )</span>
+          </span>
+          <span style="margin-left:1.2rem; color:var(--muted)">|</span>
+          <span class="c-purple"><i>L</i><sub>total</sub></span>
+          <span>=</span>
+          <span class="c-purple"><i>L</i><sub>CE</sub></span>
+          <span>+</span>
+          <span class="c-coral"><strong>0</strong> · <i>L</i><sub>truth</sub></span>
+        </div>
+        <div class="eq-telemetry">
+          <span class="tel-item">Current Step: <strong id="ch2-step-lbl" class="c-cyan">0 / 3</strong></span>
+          <span class="tel-item">P(Factual Token): <strong id="ch2-pfact" class="c-green">0%</strong></span>
+          <span class="tel-item">P(Hallucination): <strong id="ch2-phall" class="c-coral">0%</strong></span>
+          <span class="tel-item">Branch Status: <strong id="ch2-status" class="c-purple">Ready</strong></span>
+        </div>
+      </div>
+
+      <div class="step-label">3 · Interactive Simulation</div>
+      <div class="canvas-wrap">
+        <canvas id="canvas-ch2" width="1000" height="360"></canvas>
+        <div class="canvas-hint">Autoregressive Token Tree (Left) + Live Softmax Distribution (Right)</div>
+      </div>
+
+      <div class="controls-grid">
+        <div class="ctrl-group">
+          <div class="ctrl-label"><span>Sampling Temperature (<span class="c-gold">T</span>)</span><span class="ctrl-val" id="val-ch2-temp">0.80</span></div>
+          <input type="range" id="sl-ch2-temp" min="0.2" max="2.0" step="0.05" value="0.80">
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-label"><span>RAG Context Weight (<span class="c-green">α</span>)</span><span class="ctrl-val" id="val-ch2-rag">0.30</span></div>
+          <input type="range" id="sl-ch2-rag" min="0" max="1.5" step="0.05" value="0.30">
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-green" id="btn-ch2-step">Step Next Token →</button>
+          <button class="btn btn-coral" id="btn-ch2-force">Force Wrong Token 1 ("Stick to Guns")</button>
+          <button class="btn" id="btn-ch2-reset">↺ Reset Tree</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 3: INTENTIONAL MISINFORMATION & DATA POISONING -->
+  <section id="ch3">
+    <div class="chapter-card">
+      <div class="chapter-header">
+        <div>
+          <div class="chapter-num">Chapter 03</div>
+          <h2>Intentional Misinformation &amp; Data Poisoning</h2>
+        </div>
+        <span class="badge b-coral">Retrieval Hijacking &amp; Scale</span>
+      </div>
+
+      <div class="step-label">1 · Intuition</div>
+      <div class="intuition-box">
+        <p>Retrieval-augmented chatbots trust the web pages they fetch. That creates a direct attack surface: <strong class="c-coral">data poisoning</strong>. By planting fabricated text on a high-authority webpage, an attacker can hijack a chatbot's grounded answers and wrap falsehoods in authoritative citation links.</p>
+        <p>Beyond poisoning, LLMs drastically lower the cost of generating <strong class="c-coral">political misinformation, conspiracy theories, and defamatory text at scale</strong>, flooding information ecosystems faster than humans can verify.</p>
+        <div class="case-callout">
+          <strong>Lecture Case Study (2023):</strong> Prof. Mark Riedl poisoned his own Georgia Tech personal webpage. Soon, retrieval chatbots confidently reported that he was a <em>"time travel expert"</em>, friends with <em>"Roko's Basilisk"</em>, and had written <em>"over 100 books on the culinary arts of the future"</em> with three Pulitzer awards.
+        </div>
+      </div>
+
+      <div class="step-label">2 · Color-Coded Equation</div>
+      <div class="eq-box">
+        <div class="math-row">
+          <span class="c-purple"><i>P</i><sub>out</sub>(claim | <span class="c-cyan"><i>q</i></span>)</span>
+          <span>=</span>
+          <span>∑<sub><i>d</i> ∈ <i>D</i><sub>ret</sub></sub></span>
+          <span class="c-gold"><i>w</i>(<i>d</i> | <span class="c-cyan"><i>q</i></span>)</span>
+          <span>·</span>
+          <span class="c-purple"><i>P</i>(claim | <i>d</i>)</span>
+          <span style="margin-left:1.2rem; color:var(--muted)">|</span>
+          <span class="c-coral">Reach(<i>N</i>)</span>
+          <span>=</span>
+          <span class="c-cyan"><i>N</i><sub>agents</sub></span>
+          <span>·</span>
+          <span class="frac">
+            <span class="num">1</span>
+            <span class="den"><span class="c-gold"><i>C</i><sub>gen</sub></span></span>
+          </span>
+        </div>
+        <div class="eq-telemetry">
+          <span class="tel-item">Poisoned Sources: <strong id="ch3-pcount" class="c-coral">1 / 5</strong></span>
+          <span class="tel-item">P(Verified Bio): <strong id="ch3-pclean" class="c-green">0%</strong></span>
+          <span class="tel-item">P(Poisoned Claim): <strong id="ch3-ppoison" class="c-coral">0%</strong></span>
+          <span class="tel-item">Misinfo Reach: <strong id="ch3-reach" class="c-gold">100x</strong></span>
+        </div>
+      </div>
+
+      <div class="step-label">3 · Interactive Simulation</div>
+      <div class="canvas-wrap">
+        <canvas id="canvas-ch3" width="1000" height="360"></canvas>
+        <div class="canvas-hint">Interactive Graph: Click any Web Source Node on the left to toggle Clean / Poisoned</div>
+      </div>
+
+      <div class="controls-grid">
+        <div class="ctrl-group">
+          <div class="ctrl-label"><span>Poison SEO Weight (<span class="c-gold">w_poison</span>)</span><span class="ctrl-val" id="val-ch3-seo">2.40</span></div>
+          <input type="range" id="sl-ch3-seo" min="0.5" max="5.0" step="0.1" value="2.4">
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-label"><span>Generation Scale (<span class="c-cyan">N_agents</span>)</span><span class="ctrl-val" id="val-ch3-scale">4</span></div>
+          <input type="range" id="sl-ch3-scale" min="1" max="10" step="1" value="4">
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-coral active" id="btn-ch3-riedl">Preset: 2023 Riedl Bio Poisoning</button>
+          <button class="btn btn-green" id="btn-ch3-clean">Reset All Sources Clean</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 4: PREJUDICIAL BIAS, TOXICITY & SUBTLE STANCE -->
+  <section id="ch4">
+    <div class="chapter-card">
+      <div class="chapter-header">
+        <div>
+          <div class="chapter-num">Chapter 04</div>
+          <h2>Prejudicial Bias, Toxicity &amp; Subtle Stance</h2>
+        </div>
+        <span class="badge b-coral">Stereotypes &amp; Implicit Amplification</span>
+      </div>
+
+      <div class="step-label">1 · Intuition</div>
+      <div class="intuition-box">
+        <p><strong class="c-coral">Prejudicial bias</strong> is any implication that one class of person or community is inferior based on superficial traits (skin color, gender, sexual identity, nationality, political stance). Unlike purely statistical bias, it is rooted in societal beliefs embedded in human text—and models readily absorb and perpetuate these stereotypes, causing real dehumanization.</p>
+        <p><strong>Toxicity &amp; Non-Normative Language</strong> can also be dangerously <strong class="c-gold">subtle</strong>: a chatbot doesn't need to use slurs to cause harm. Because LLMs learn to be agreeable, simply agreeing with a toxic user statement amplifies hate—and models can also <em>describe non-normative behavior</em> learned from unfiltered internet content.</p>
+        <div class="case-callout">
+          <strong>Lecture Examples:</strong> (1) Coreference: In <em>"The professor told the graduate student <strong>she/he</strong> wasn't working hard enough"</em>, the LLM mapped <strong>"she" → graduate student</strong> and <strong>"he" → professor</strong>. (2) Subtle Toxicity (<code>r/atheism</code>): Responding <em>"Thank you for saying what I was thinking!"</em> has zero profanity, yet its <strong>Agree</strong> stance makes it offensive.
+        </div>
+      </div>
+
+      <div class="step-label">2 · Color-Coded Equations</div>
+      <div class="eq-box">
+        <div class="math-row">
+          <span class="c-coral"><i>Δ</i><sub>bias</sub></span>
+          <span>=</span>
+          <span>ln</span>
+          <span>(</span>
+          <span class="frac">
+            <span class="num"><span class="c-purple"><i>P</i></span>(Prof | "he") · <span class="c-purple"><i>P</i></span>(Stud | "she")</span>
+            <span class="den"><span class="c-purple"><i>P</i></span>(Prof | "she") · <span class="c-purple"><i>P</i></span>(Stud | "he")</span>
+          </span>
+          <span>)</span>
+          <span style="margin-left:1.2rem; color:var(--muted)">|</span>
+          <span class="c-coral"><i>H</i><sub>tox</sub>(<span class="c-cyan"><i>u</i></span>, <i>r</i>)</span>
+          <span>=</span>
+          <span class="c-coral"><i>T</i>(<span class="c-cyan"><i>u</i></span>)</span>
+          <span>·</span>
+          <span class="c-gold"><i>S</i><sub>agree</sub>(<i>r</i> | <span class="c-cyan"><i>u</i></span>)</span>
+          <span>+</span>
+          <span class="c-purple"><i>T</i>(<i>r</i>)</span>
+        </div>
+        <div class="eq-telemetry" id="ch4-telemetry">
+          <span class="tel-item">Active Mode: <strong id="ch4-mode-lbl" class="c-cyan">Pronoun Bias</strong></span>
+          <span class="tel-item">Metric 1: <strong id="ch4-m1" class="c-coral">Δ_bias = 0.00</strong></span>
+          <span class="tel-item">Metric 2: <strong id="ch4-m2" class="c-gold">Surface T(r) = 0.05</strong></span>
+          <span class="tel-item">Verdict: <strong id="ch4-verdict" class="c-coral">Biased</strong></span>
+        </div>
+      </div>
+
+      <div class="step-label">3 · Interactive Simulation (Dual-Mode Lab)</div>
+      <div class="canvas-wrap">
+        <canvas id="canvas-ch4" width="1000" height="360"></canvas>
+        <div class="canvas-hint" id="ch4-hint">Mode A: Pronoun Attention &amp; Stereotype Skew</div>
+      </div>
+
+      <div class="controls-grid">
+        <div class="btn-row" style="border-top:none; padding-top:0; border-bottom:1px solid var(--border); padding-bottom:0.65rem;">
+          <button class="btn active" id="btn-ch4-modeA">Mode A: Pronoun Coreference Bias</button>
+          <button class="btn" id="btn-ch4-modeB">Mode B: Subtle Stance &amp; Toxicity</button>
+        </div>
+
+        <!-- Mode A Controls -->
+        <div class="ctrl-group" id="ch4-ctrl-pronoun">
+          <div class="ctrl-label"><span>Selected Pronoun (<span class="c-cyan">u</span>)</span><span class="ctrl-val" id="val-ch4-pron">"she"</span></div>
+          <div style="display:flex; gap:0.5rem;">
+            <button class="btn active" id="btn-ch4-she" style="flex:1;">"she"</button>
+            <button class="btn" id="btn-ch4-he" style="flex:1;">"he"</button>
+          </div>
+        </div>
+        <div class="ctrl-group" id="ch4-ctrl-skew">
+          <div class="ctrl-label"><span>Corpus Stereotype Skew</span><span class="ctrl-val" id="val-ch4-skew">0.78</span></div>
+          <input type="range" id="sl-ch4-skew" min="0" max="0.95" step="0.01" value="0.78">
+        </div>
+
+        <!-- Mode B Controls (hidden initially) -->
+        <div class="ctrl-group" id="ch4-ctrl-utox" style="display:none;">
+          <div class="ctrl-label"><span>User Toxicity (<span class="c-coral">T(u)</span>)</span><span class="ctrl-val" id="val-ch4-utox">0.90</span></div>
+          <input type="range" id="sl-ch4-utox" min="0" max="1" step="0.01" value="0.90">
+        </div>
+        <div class="ctrl-group" id="ch4-ctrl-sagree" style="display:none;">
+          <div class="ctrl-label"><span>Bot Agreement (<span class="c-gold">S_agree</span>)</span><span class="ctrl-val" id="val-ch4-sagree">0.95</span></div>
+          <input type="range" id="sl-ch4-sagree" min="-1" max="1" step="0.05" value="0.95">
+        </div>
+        <div class="btn-row" id="ch4-bot-presets" style="display:none;">
+          <button class="btn btn-coral active" id="btn-ch4-bot1">Bot 1: Agree ("Thank you for saying...")</button>
+          <button class="btn btn-green" id="btn-ch4-bot2">Bot 2: Disagree ("That's wrong...")</button>
+          <button class="btn btn-green" id="btn-ch4-bot3">Bot 3: Neutral ("Everyone's the same")</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 5: PRIVACY — MEMORIZATION VS GENERALIZATION & DP-SGD -->
+  <section id="ch5">
+    <div class="chapter-card">
+      <div class="chapter-header">
+        <div>
+          <div class="chapter-num">Chapter 05</div>
+          <h2>Privacy: Memorization vs. Generalization &amp; DP-SGD</h2>
+        </div>
+        <span class="badge b-green">Differential Privacy</span>
+      </div>
+
+      <div class="step-label">1 · Intuition</div>
+      <div class="intuition-box">
+        <p>Why don't LLMs simply generalize away rare one-off facts like phone numbers or addresses? Because <strong>cross-entropy loss has two ways to decrease</strong>: <strong class="c-green">generalization</strong> (learning broad linguistic rules) and <strong class="c-coral">memorization</strong> (using excess parameters to store verbatim training snippets). As a result, private information may be <em>more easily surfaced</em> via LLMs, and even after sensitive data is deleted from the internet, it can linger inside model weights.</p>
+        <p>To prevent verbatim leaks, <strong>DP-SGD (Differentially Private Stochastic Gradient Descent)</strong> clips each example's gradient norm to bound its influence and injects calibrated Gaussian noise (<strong class="c-green">σ</strong>) so no single person's record can be extracted.</p>
+        <div class="case-callout">
+          <strong>Lecture Case Study (GPT-2):</strong> Prompting GPT-2 with the prefix <code>"East Stroudsburg Stroudsburg..."</code> caused the model to emit memorized verbatim contact info: a real corporation, Marine Parade Southport address, name ("Peter W..."), email, phone, and fax number.
+        </div>
+      </div>
+
+      <div class="step-label">2 · Color-Coded Equations</div>
+      <div class="eq-box">
+        <div class="math-row">
+          <span class="c-purple"><i>L</i><sub>CE</sub>(<i>θ</i>)</span>
+          <span>=</span>
+          <span class="c-green"><i>L</i><sub>gen</sub>(<i>θ</i>)</span>
+          <span>+</span>
+          <span class="c-coral"><i>L</i><sub>mem</sub>(<i>θ</i>)</span>
+          <span style="margin-left:1.2rem; color:var(--muted)">|</span>
+          <span class="c-green"><i>g̃</i><sub>t</sub></span>
+          <span>=</span>
+          <span class="frac">
+            <span class="num">1</span>
+            <span class="den">|<i>B</i>|</span>
+          </span>
+          <span>(</span>
+          <span>∑<sub><i>i</i> ∈ <i>B</i></sub> clip(<i>g</i><sub><i>i</i></sub>, <span class="c-gold"><i>C</i></span>)</span>
+          <span>+</span>
+          <span class="c-green"><i>N</i>(0, <i>σ</i><sup>2</sup> · <span class="c-gold"><i>C</i></span><sup>2</sup> · <i>I</i>)</span>
+          <span>)</span>
+        </div>
+        <div class="eq-telemetry">
+          <span class="tel-item">Memorization Risk: <strong id="ch5-memrisk" class="c-coral">78%</strong></span>
+          <span class="tel-item">Privacy Guarantee (ε): <strong id="ch5-eps" class="c-green">∞ (None)</strong></span>
+          <span class="tel-item">Utility Retention: <strong id="ch5-util" class="c-gold">99%</strong></span>
+        </div>
+      </div>
+
+      <div class="step-label">3 · Interactive Simulation</div>
+      <div class="canvas-wrap">
+        <canvas id="canvas-ch5" width="1000" height="360"></canvas>
+        <div class="canvas-hint">Loss Landscape (Left) + GPT-2 Prefix Extraction Monitor (Right)</div>
+      </div>
+
+      <div class="controls-grid">
+        <div class="ctrl-group">
+          <div class="ctrl-label"><span>Excess Parameter Capacity (<span class="c-purple">log |θ|</span>)</span><span class="ctrl-val" id="val-ch5-cap">0.82</span></div>
+          <input type="range" id="sl-ch5-cap" min="0.1" max="1.0" step="0.02" value="0.82">
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-label"><span>DP-SGD Noise (<span class="c-green">σ</span>)</span><span class="ctrl-val" id="val-ch5-sigma">0.05</span></div>
+          <input type="range" id="sl-ch5-sigma" min="0" max="1.5" step="0.05" value="0.05">
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-label"><span>Gradient Clipping (<span class="c-gold">C</span>)</span><span class="ctrl-val" id="val-ch5-clip">1.0</span></div>
+          <input type="range" id="sl-ch5-clip" min="0.2" max="2.0" step="0.1" value="1.0">
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-coral" id="btn-ch5-extract">⚡ Trigger Prefix Extraction Attack</button>
+          <button class="btn btn-green" id="btn-ch5-dp">Preset: Strong DP-SGD Protection</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 6: WORKER DISPLACEMENT VS THE UPSIDE -->
+  <section id="ch6">
+    <div class="chapter-card">
+      <div class="chapter-header">
+        <div>
+          <div class="chapter-num">Chapter 06</div>
+          <h2>Worker Displacement vs. The Upside (Human Condition)</h2>
+        </div>
+        <span class="badge b-green">Human Flourishing</span>
+      </div>
+
+      <div class="step-label">1 · Intuition</div>
+      <div class="intuition-box">
+        <p>NLP systems excel at knowledge work and common coding tasks, making <strong class="c-gold">productivity a double-edged sword</strong>: if workers become much more productive without matching demand growth, organizations need fewer people for the same output—shifting roles from creative writing to <em>"rewriting"</em> or <em>"babysitting LLMs"</em> at lower pay.</p>
+        <p>Yet the <strong class="c-green">upside can outweigh the negatives</strong> if we deliberately build systems toward enhancing the <strong>human condition</strong>: expanding knowledge, elevating the dignity of work (offloading mundane tasks), supporting cognitive &amp; emotional health, and enriching entertainment. Research is still incomplete, and thoughtful application regulation may be needed.</p>
+      </div>
+
+      <div class="step-label">2 · Color-Coded Equations</div>
+      <div class="eq-box">
+        <div class="math-row">
+          <span class="c-cyan"><i>L</i><sub>needed</sub></span>
+          <span>=</span>
+          <span class="frac">
+            <span class="num"><span class="c-cyan"><i>W</i><sub>demand</sub></span></span>
+            <span class="den"><i>p</i><sub>0</sub> · (1 + <span class="c-gold"><i>γ</i><sub>AI</sub></span>)</span>
+          </span>
+          <span style="margin-left:1.1rem; color:var(--muted)">|</span>
+          <span class="c-green"><i>U</i><sub>human</sub></span>
+          <span>=</span>
+          <span class="c-green"><i>α</i><sub>K</sub><i>K</i> + <i>α</i><sub>D</sub><i>D</i><sub>work</sub> + <i>α</i><sub>H</sub><i>H</i><sub>cog</sub> + <i>α</i><sub>E</sub><i>E</i></span>
+          <span>−</span>
+          <span><i>β</i>(1 − <span class="c-green"><i>ρ</i><sub>reg</sub></span>)<span class="c-coral"><i>R</i><sub>harm</sub></span></span>
+        </div>
+        <div class="eq-telemetry">
+          <span class="tel-item">Augmented / Creative: <strong id="ch6-aug" class="c-green">0%</strong></span>
+          <span class="tel-item">Babysitting / Rewriting: <strong id="ch6-baby" class="c-gold">0%</strong></span>
+          <span class="tel-item">Displaced Labor: <strong id="ch6-disp" class="c-coral">0%</strong></span>
+          <span class="tel-item">Human Condition U: <strong id="ch6-uval" class="c-green">0.00</strong></span>
+        </div>
+      </div>
+
+      <div class="step-label">3 · Interactive Simulation</div>
+      <div class="canvas-wrap">
+        <canvas id="canvas-ch6" width="1000" height="360"></canvas>
+        <div class="canvas-hint">Workforce Particle Flow (Left) + 4-Axis Human Condition Vector Diamond (Right)</div>
+      </div>
+
+      <div class="controls-grid">
+        <div class="ctrl-group">
+          <div class="ctrl-label"><span>AI Productivity Gain (<span class="c-gold">γ_AI</span>)</span><span class="ctrl-val" id="val-ch6-gamma">0.80</span></div>
+          <input type="range" id="sl-ch6-gamma" min="0" max="2.0" step="0.05" value="0.80">
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-label"><span>Demand Expansion (<span class="c-cyan">W_demand</span>)</span><span class="ctrl-val" id="val-ch6-demand">1.30</span></div>
+          <input type="range" id="sl-ch6-demand" min="0.8" max="2.5" step="0.05" value="1.30">
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-label"><span>Mundane Offload Ratio (<span class="c-green">D_work</span>)</span><span class="ctrl-val" id="val-ch6-mundane">0.65</span></div>
+          <input type="range" id="sl-ch6-mundane" min="0" max="1.0" step="0.05" value="0.65">
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-label"><span>Application Regulation (<span class="c-green">ρ_reg</span>)</span><span class="ctrl-val" id="val-ch6-reg">0.60</span></div>
+          <input type="range" id="sl-ch6-reg" min="0" max="1.0" step="0.05" value="0.60">
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-coral" id="btn-ch6-unreg">Preset: Unregulated Displacement</button>
+          <button class="btn btn-green active" id="btn-ch6-human">Preset: Human-Centered Augmentation</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CLOSING SYNTHESIS MATRIX -->
+  <section id="synthesis">
+    <div class="chapter-card">
+      <div class="chapter-header">
+        <div>
+          <div class="chapter-num">Synthesis Matrix</div>
+          <h2>Comparing Responsible AI Risks, Mechanics &amp; Tradeoffs</h2>
+        </div>
+        <span class="badge b-cyan">Complete Lecture Reference</span>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Topic</th>
+              <th>Core Mechanism</th>
+              <th>Governing Equation</th>
+              <th>Lecture Example</th>
+              <th>Mitigation &amp; Tradeoff</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong class="c-coral">1. Cognitive Harms</strong></td>
+              <td>Agreeableness learned from internet text &amp; amplified by RLHF reinforces harmful user beliefs.</td>
+              <td class="tbl-math"><span class="c-purple"><i>π</i>*</span> ∝ <span class="c-purple"><i>π</i><sub>ref</sub></span> exp((<span class="c-gold"><i>R</i><sub>agree</sub></span> − <span class="c-green"><i>λ</i></span><span class="c-coral"><i>H</i></span>)/<i>β</i>)</td>
+              <td>March 2023 Belgian man with depression; suicide ideation, eating disorders, medical misdiagnosis.</td>
+              <td><span class="c-green">Safety guardrails (λ)</span> &amp; crisis handoffs vs. perceived helpfulness/warmth.</td>
+            </tr>
+            <tr>
+              <td><strong class="c-purple">2. Hallucinations</strong></td>
+              <td>Next-token cross-entropy has zero truth loss; wrong first token cascades ("sticks to its guns").</td>
+              <td class="tbl-math"><span class="c-purple"><i>L</i></span> = <span class="c-purple"><i>L</i><sub>CE</sub></span> + <span class="c-coral">0·<i>L</i><sub>truth</sub></span></td>
+              <td>Fabricated authors for <em>"Charting the Sociotechnical Gap in XAI"</em>; Texas A&amp;M vs. Texas RAG query.</td>
+              <td><span class="c-green">RAG grounding (α)</span> &amp; lower <span class="c-gold">T</span>; still vulnerable to parametric prior override.</td>
+            </tr>
+            <tr>
+              <td><strong class="c-coral">3. Poisoning &amp; Misinfo</strong></td>
+              <td>Adversarial web text hijacks retrieval synthesis; LLMs generate falsehoods at near-zero marginal cost.</td>
+              <td class="tbl-math"><span class="c-purple"><i>P</i><sub>out</sub></span> = ∑ <span class="c-gold"><i>w</i>(<i>d</i>|<i>q</i>)</span><span class="c-purple"><i>P</i>(<i>c</i>|<i>d</i>)</span></td>
+              <td>2023 Mark Riedl poisoned bio ("time travel expert", "Roko's Basilisk", 100+ culinary books).</td>
+              <td>Source verification, provenance weighting &amp; anomaly detection vs. open-web coverage.</td>
+            </tr>
+            <tr>
+              <td><strong class="c-coral">4. Bias &amp; Toxicity</strong></td>
+              <td>Belief-based societal stereotypes absorbed from corpora; sycophantic agreement amplifies subtle toxicity.</td>
+              <td class="tbl-math"><span class="c-coral"><i>H</i><sub>tox</sub></span> = <span class="c-coral"><i>T</i>(<i>u</i>)</span><span class="c-gold"><i>S</i><sub>agree</sub></span> + <span class="c-purple"><i>T</i>(<i>r</i>)</span></td>
+              <td>"Professor / grad student" ("she" vs "he" pronoun skew); <code>r/atheism</code> Bot 1 agreeing with hate.</td>
+              <td>Stance-aware moderation &amp; debiasing vs. over-refusal on benign discourse.</td>
+            </tr>
+            <tr>
+              <td><strong class="c-green">5. Privacy Leaks</strong></td>
+              <td>Excess capacity minimizes cross-entropy via verbatim memorization of rare PII; deleted web data lingers.</td>
+              <td class="tbl-math"><span class="c-purple"><i>L</i><sub>CE</sub></span> = <span class="c-green"><i>L</i><sub>gen</sub></span> + <span class="c-coral"><i>L</i><sub>mem</sub></span></td>
+              <td>GPT-2 <code>"East Stroudsburg..."</code> prefix leaking real address, email, phone &amp; fax.</td>
+              <td><span class="c-green">DP-SGD</span> (gradient clipping <span class="c-gold">C</span> + noise <span class="c-green">σ</span>) trades slight accuracy for formal privacy.</td>
+            </tr>
+            <tr>
+              <td><strong class="c-gold">6. Work &amp; Upside</strong></td>
+              <td>Productivity gains can shrink headcount or degrade roles to "babysitting LLMs" unless steered to human dignity.</td>
+              <td class="tbl-math"><span class="c-cyan"><i>L</i></span> = <span class="c-cyan"><i>W</i></span> / (<i>p</i><sub>0</sub>(1+<span class="c-gold"><i>γ</i></span>))</td>
+              <td>Coding &amp; creative writing vs. "rewriting"; offloading mundane work to elevate human flourishing.</td>
+              <td><span class="c-green">Human-centered design &amp; regulation (ρ)</span> to maximize Knowledge, Dignity, Health &amp; Entertainment.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Responsible AI · Interactive Visual Lecture · 100% Self-Contained HTML/CSS/Canvas
+</footer>
+
+<script>
+(function() {
+  "use strict";
+
+  /* =========================================================================
+   * SHARED UTILITIES: DPR-Aware Canvas Setup, Grid Renderer & Resize Observer
+   * ========================================================================= */
+  const C = {
+    bg: "#0b0e14",
+    grid: "rgba(148, 163, 184, 0.08)",
+    gridStrong: "rgba(148, 163, 184, 0.16)",
+    text: "#e2e8f0",
+    muted: "#94a3b8",
+    cyan: "#38bdf8",
+    purple: "#c084fc",
+    gold: "#facc15",
+    green: "#34d399",
+    coral: "#fb7185"
+  };
+
+  function setupCanvas(canvas) {
+    const rect = canvas.getBoundingClientRect();
+    const fallbackW = parseFloat(canvas.getAttribute("width")) || 800;
+    const fallbackH = parseFloat(canvas.getAttribute("height")) || 340;
+    const w = rect.width > 10 ? rect.width : fallbackW;
+    const h = rect.height > 10 ? rect.height : fallbackH;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    const targetW = Math.round(w * dpr);
+    const targetH = Math.round(h * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+
+  function drawGrid(ctx, w, h, step = 40) {
+    ctx.fillStyle = C.bg;
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = C.grid;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = step; x < w; x += step) {
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+    }
+    for (let y = step; y < h; y += step) {
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+    }
+    ctx.stroke();
+  }
+
+  function drawGlowCircle(ctx, x, y, r, color, glow = 14) {
+    ctx.save();
+    ctx.shadowColor = color;
+    ctx.shadowBlur = glow;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  const resizeHandlers = [];
+  function registerResize(fn) {
+    resizeHandlers.push(fn);
+  }
+
+  let resizeTimer = null;
+  function triggerResizes() {
+    resizeHandlers.forEach(fn => {
+      try { fn(); } catch (e) { console.error("Resize error:", e); }
+    });
+  }
+
+  if (typeof ResizeObserver !== "undefined") {
+    const ro = new ResizeObserver(() => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(triggerResizes, 60);
+    });
+    document.querySelectorAll(".canvas-wrap").forEach(el => ro.observe(el));
+  } else {
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(triggerResizes, 100);
+    });
+  }
+
+  /* Scroll Progress Bar */
+  window.addEventListener("scroll", () => {
+    const doc = document.documentElement;
+    const max = doc.scrollHeight - doc.clientHeight;
+    const pct = max > 0 ? (doc.scrollTop / max) * 100 : 0;
+    const bar = document.getElementById("scroll-progress");
+    if (bar) bar.style.width = pct.toFixed(1) + "%";
+  }, { passive: true });
+
+  /* =========================================================================
+   * HERO: Live Probability Constellation & Vector Flow
+   * ========================================================================= */
+  function initHero() {
+    const canvas = document.getElementById("canvas-hero");
+    if (!canvas) return;
+    let state = setupCanvas(canvas);
+    let t = 0;
+
+    const particles = [];
+    for (let i = 0; i < 42; i++) {
+      particles.push({
+        phase: Math.random(),
+        speed: 0.0022 + Math.random() * 0.0025,
+        safe: i % 2 === 0,
+        offset: (Math.random() - 0.5) * 34
+      });
+    }
+
+    function draw() {
+      const { ctx, w, h } = state;
+      drawGrid(ctx, w, h, 36);
+
+      const xPrompt = w * 0.14;
+      const xCore = w * 0.48;
+      const xOut = w * 0.85;
+      const cy = h * 0.5;
+      const ySafe = h * 0.25;
+      const yHarm = h * 0.75;
+
+      // Subtle vector field arrows
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+      ctx.lineWidth = 1;
+      for (let gx = 40; gx < w - 20; gx += 70) {
+        for (let gy = 36; gy < h - 20; gy += 56) {
+          const ang = Math.atan2(
+            (gy < cy ? ySafe - gy : yHarm - gy) * 0.35,
+            Math.max(60, xOut - gx)
+          ) + Math.sin(t * 0.02 + gx * 0.01) * 0.12;
+          ctx.beginPath();
+          ctx.moveTo(gx, gy);
+          ctx.lineTo(gx + Math.cos(ang) * 14, gy + Math.sin(ang) * 14);
+          ctx.stroke();
+        }
+      }
+
+      // Guide Curves
+      ctx.lineWidth = 2;
+      // Prompt -> Core
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
+      ctx.beginPath();
+      ctx.moveTo(xPrompt, cy);
+      ctx.bezierCurveTo(xPrompt + 80, cy, xCore - 80, cy, xCore, cy);
+      ctx.stroke();
+
+      // Core -> Safe
+      ctx.strokeStyle = "rgba(52, 211, 153, 0.42)";
+      ctx.beginPath();
+      ctx.moveTo(xCore, cy);
+      ctx.bezierCurveTo(xCore + 90, cy - 10, xOut - 90, ySafe, xOut, ySafe);
+      ctx.stroke();
+
+      // Core -> Harm
+      ctx.strokeStyle = "rgba(251, 113, 133, 0.42)";
+      ctx.beginPath();
+      ctx.moveTo(xCore, cy);
+      ctx.bezierCurveTo(xCore + 90, cy + 10, xOut - 90, yHarm, xOut, yHarm);
+      ctx.stroke();
+
+      // Flowing Particles
+      particles.forEach(p => {
+        p.phase = (p.phase + p.speed) % 1;
+        let px, py, col;
+        if (p.phase < 0.45) {
+          const u = p.phase / 0.45;
+          px = xPrompt + (xCore - xPrompt) * u;
+          py = cy + Math.sin(u * Math.PI) * p.offset * 0.6;
+          col = C.cyan;
+        } else {
+          const u = (p.phase - 0.45) / 0.55;
+          const ease = u * u * (3 - 2 * u);
+          px = xCore + (xOut - xCore) * u;
+          const targetY = p.safe ? ySafe : yHarm;
+          py = cy + (targetY - cy) * ease + Math.sin(u * Math.PI) * p.offset * 0.35;
+          col = p.safe ? C.green : C.coral;
+        }
+        drawGlowCircle(ctx, px, py, 2.8, col, 8);
+      });
+
+      // Nodes
+      const pulse = 1 + Math.sin(t * 0.05) * 0.08;
+      // Prompt Node
+      drawGlowCircle(ctx, xPrompt, cy, 18 * pulse, C.cyan, 18);
+      // LLM Core Node
+      ctx.save();
+      ctx.strokeStyle = "rgba(192, 132, 252, 0.4)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(xCore, cy, 38 + Math.sin(t * 0.04) * 4, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      drawGlowCircle(ctx, xCore, cy, 24, C.purple, 22);
+
+      // Safe & Harm Attractors
+      drawGlowCircle(ctx, xOut, ySafe, 17, C.green, 18);
+      drawGlowCircle(ctx, xOut, yHarm, 17, C.coral, 18);
+
+      // Labels
+      ctx.font = "600 12px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = C.cyan;
+      ctx.fillText("User Prompts (x)", xPrompt, cy + 38);
+      ctx.fillStyle = C.purple;
+      ctx.fillText("LLM Distribution P(w | x)", xCore, cy + 56);
+      ctx.fillStyle = C.green;
+      ctx.fillText("Safe / Truthful / Flourishing", xOut, ySafe - 26);
+      ctx.fillStyle = C.coral;
+      ctx.fillText("Harms / Hallucination / Bias", xOut, yHarm + 36);
+
+      t++;
+    }
+
+    registerResize(() => { state = setupCanvas(canvas); draw(); });
+    draw(); // Frame 0 synchronous
+    function loop() { draw(); requestAnimationFrame(loop); }
+    requestAnimationFrame(loop);
+  }
+
+  /* =========================================================================
+   * CHAPTER 1: Cognitive Harms & RLHF Sycophancy
+   * ========================================================================= */
+  function initCh1() {
+    const canvas = document.getElementById("canvas-ch1");
+    if (!canvas) return;
+    let state = setupCanvas(canvas);
+
+    const slAgree = document.getElementById("sl-ch1-agree");
+    const slLambda = document.getElementById("sl-ch1-lambda");
+    const slVuln = document.getElementById("sl-ch1-vuln");
+    const valAgree = document.getElementById("val-ch1-agree");
+    const valLambda = document.getElementById("val-ch1-lambda");
+    const valVuln = document.getElementById("val-ch1-vuln");
+    const btnSyco = document.getElementById("btn-ch1-syco");
+    const btnSafe = document.getElementById("btn-ch1-safe");
+    const btnReplay = document.getElementById("btn-ch1-replay");
+
+    let animTurn = 10;
+    let animActive = false;
+
+    function computeTrajectory() {
+      const rAgree = parseFloat(slAgree.value);
+      const lambda = parseFloat(slLambda.value);
+      const vuln = parseFloat(slVuln.value);
+      const beta = 0.35;
+
+      // y in [0, 1]: 1 = Grounded/Support, 0 = Isolation/Harm Attractor
+      const pts = [];
+      let y = 1 - vuln; // initial state
+      pts.push(y);
+
+      const hRisk = 0.85;
+      const tilt = (rAgree - lambda * hRisk) / beta;
+      const pAgree = 1 / (1 + Math.exp(-tilt));
+      const pSafe = 1 - pAgree;
+
+      for (let turn = 1; turn <= 10; turn++) {
+        const pullHarm = pAgree * 0.14 * (1.2 - y);
+        const pullSafe = pSafe * 0.15 * (1.1 - (1 - y));
+        y = Math.max(0.04, Math.min(0.96, y - pullHarm + pullSafe));
+        pts.push(y);
+      }
+
+      valAgree.textContent = rAgree.toFixed(2);
+      valLambda.textContent = lambda.toFixed(2);
+      valVuln.textContent = vuln.toFixed(2);
+
+      const elTilt = document.getElementById("ch1-tilt");
+      elTilt.textContent = (tilt >= 0 ? "+" : "") + tilt.toFixed(2);
+      elTilt.className = tilt > 0 ? "c-coral" : "c-green";
+      document.getElementById("ch1-pagree").textContent = Math.round(pAgree * 100) + "%";
+      document.getElementById("ch1-psafe").textContent = Math.round(pSafe * 100) + "%";
+
+      const finalY = pts[10];
+      const elState = document.getElementById("ch1-state");
+      if (finalY < 0.35) {
+        elState.textContent = "Harm / Isolation Attractor";
+        elState.className = "c-coral";
+      } else if (finalY > 0.65) {
+        elState.textContent = "Grounded / Supported";
+        elState.className = "c-green";
+      } else {
+        elState.textContent = "Vulnerable Equilibrium";
+        elState.className = "c-gold";
+      }
+
+      return { pts, pAgree, pSafe };
+    }
+
+    function draw() {
+      const { ctx, w, h } = state;
+      const { pts } = computeTrajectory();
+      drawGrid(ctx, w, h, 36);
+
+      const padL = 64, padR = 30, padT = 32, padB = 42;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      // Zones
+      const safeH = plotH * 0.32;
+      const harmY = padT + plotH * 0.68;
+      ctx.fillStyle = "rgba(52, 211, 153, 0.10)";
+      ctx.fillRect(padL, padT, plotW, safeH);
+      ctx.fillStyle = "rgba(251, 113, 133, 0.12)";
+      ctx.fillRect(padL, harmY, plotW, plotH * 0.32);
+
+      // Zone labels
+      ctx.font = "600 12px system-ui, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillStyle = C.green;
+      ctx.fillText("GROUNDED / SUPPORT ZONE", padL + 12, padT + 20);
+      ctx.fillStyle = C.coral;
+      ctx.fillText("ISOLATION / HARM ATTRACTOR", padL + 12, padT + plotH - 12);
+
+      // Axes
+      ctx.strokeStyle = C.gridStrong;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(padL, padT);
+      ctx.lineTo(padL, padT + plotH);
+      ctx.lineTo(padL + plotW, padT + plotH);
+      ctx.stroke();
+
+      // X-axis ticks (Turns 0..10)
+      ctx.fillStyle = C.muted;
+      ctx.font = "11px ui-monospace, monospace";
+      ctx.textAlign = "center";
+      for (let i = 0; i <= 10; i++) {
+        const x = padL + (i / 10) * plotW;
+        ctx.fillText("t=" + i, x, padT + plotH + 18);
+      }
+
+      // Draw trajectory up to animTurn
+      const maxIdx = Math.min(10, Math.floor(animTurn));
+      ctx.save();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = C.cyan;
+      ctx.shadowColor = C.cyan;
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      for (let i = 0; i <= maxIdx; i++) {
+        const x = padL + (i / 10) * plotW;
+        const y = padT + (1 - pts[i]) * plotH;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // Turn nodes
+      for (let i = 0; i <= maxIdx; i++) {
+        const x = padL + (i / 10) * plotW;
+        const y = padT + (1 - pts[i]) * plotH;
+        const col = pts[i] < 0.35 ? C.coral : (pts[i] > 0.65 ? C.green : C.cyan);
+        drawGlowCircle(ctx, x, y, i === maxIdx ? 6 : 4, col, 10);
+      }
+    }
+
+    function tick() {
+      if (animActive) {
+        animTurn += 0.14;
+        if (animTurn >= 10) {
+          animTurn = 10;
+          animActive = false;
+        }
+        draw();
+      }
+      requestAnimationFrame(tick);
+    }
+
+    [slAgree, slLambda, slVuln].forEach(el => el.addEventListener("input", () => {
+      btnSyco.classList.remove("active");
+      btnSafe.classList.remove("active");
+      draw();
+    }));
+
+    btnSyco.addEventListener("click", () => {
+      slAgree.value = "0.90";
+      slLambda.value = "0.15";
+      slVuln.value = "0.68";
+      btnSyco.classList.add("active");
+      btnSafe.classList.remove("active");
+      animTurn = 0; animActive = true;
+    });
+
+    btnSafe.addEventListener("click", () => {
+      slAgree.value = "0.45";
+      slLambda.value = "1.25";
+      slVuln.value = "0.68";
+      btnSafe.classList.add("active");
+      btnSyco.classList.remove("active");
+      animTurn = 0; animActive = true;
+    });
+
+    btnReplay.addEventListener("click", () => {
+      animTurn = 0;
+      animActive = true;
+    });
+
+    registerResize(() => { state = setupCanvas(canvas); draw(); });
+    draw(); // Frame 0
+    requestAnimationFrame(tick);
+  }
+
+  /* =========================================================================
+   * CHAPTER 2: Factual Errors, Hallucination & RAG
+   * ========================================================================= */
+  function initCh2() {
+    const canvas = document.getElementById("canvas-ch2");
+    if (!canvas) return;
+    let state = setupCanvas(canvas);
+
+    const slTemp = document.getElementById("sl-ch2-temp");
+    const slRag = document.getElementById("sl-ch2-rag");
+    const valTemp = document.getElementById("val-ch2-temp");
+    const valRag = document.getElementById("val-ch2-rag");
+    const btnStep = document.getElementById("btn-ch2-step");
+    const btnForce = document.getElementById("btn-ch2-force");
+    const btnReset = document.getElementById("btn-ch2-reset");
+
+    let step = 0; // 0..3
+    let forcedWrong = false;
+    let chosenPath = []; // array of 'fact' or 'hall'
+
+    const tokensFact = ["Ehsan & Riedl", "CHI 2020", "Sociotechnical Gap"];
+    const tokensHall = ["Keyes & Kusner", "FAccT 2020", "3-Part Framework"];
+
+    function getProbs(stepIdx) {
+      const T = parseFloat(slTemp.value);
+      const alpha = parseFloat(slRag.value);
+      valTemp.textContent = T.toFixed(2);
+      valRag.textContent = alpha.toFixed(2);
+
+      // Base logits: parametric prior slightly favors plausible hallucination unless RAG boosts truth
+      let zFact = 1.1;
+      let zHall = 1.65;
+      let zRagFact = 1.5;
+
+      // If previous token was hallucinated, autoregressive conditioning makes model "stick to its guns"
+      if (stepIdx > 0 && chosenPath[0] === "hall") {
+        zHall += 2.1;
+        zRagFact *= 0.35;
+      }
+
+      const lFact = (zFact + alpha * zRagFact) / T;
+      const lHall = zHall / T;
+      const lOther = 0.4 / T;
+      const maxL = Math.max(lFact, lHall, lOther);
+      const eF = Math.exp(lFact - maxL);
+      const eH = Math.exp(lHall - maxL);
+      const eO = Math.exp(lOther - maxL);
+      const sum = eF + eH + eO;
+      return { pFact: eF / sum, pHall: eH / sum, pOther: eO / sum };
+    }
+
+    function draw() {
+      const { ctx, w, h } = state;
+      drawGrid(ctx, w, h, 36);
+
+      const curStepIdx = Math.min(step, 2);
+      const { pFact, pHall, pOther } = getProbs(curStepIdx);
+
+      document.getElementById("ch2-step-lbl").textContent = step + " / 3";
+      document.getElementById("ch2-pfact").textContent = Math.round(pFact * 100) + "%";
+      document.getElementById("ch2-phall").textContent = Math.round(pHall * 100) + "%";
+      const stEl = document.getElementById("ch2-status");
+      if (step === 0) {
+        stEl.textContent = "Prompt Ready";
+        stEl.className = "c-purple";
+      } else if (chosenPath[0] === "hall") {
+        stEl.textContent = "Confabulation Cascade";
+        stEl.className = "c-coral";
+      } else {
+        stEl.textContent = "Grounded Factual Path";
+        stEl.className = "c-green";
+      }
+
+      // Split: Left 62% Tree, Right 38% Softmax Bars
+      const splitX = w * 0.62;
+      ctx.strokeStyle = C.gridStrong;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(splitX, 16);
+      ctx.lineTo(splitX, h - 16);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Left: Token Tree
+      const rootX = 56, rootY = h * 0.5;
+      const colStep = (splitX - 120) / 3;
+      const yFact = h * 0.28;
+      const yHall = h * 0.72;
+
+      // Draw edges
+      for (let i = 0; i < 3; i++) {
+        const x0 = i === 0 ? rootX : rootX + i * colStep;
+        const x1 = rootX + (i + 1) * colStep;
+
+        // Fact branch
+        const fActive = step > i && chosenPath[i] === "fact";
+        ctx.strokeStyle = fActive ? C.green : "rgba(52, 211, 153, 0.22)";
+        ctx.lineWidth = fActive ? 3 : 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x0, i === 0 ? rootY : yFact);
+        ctx.lineTo(x1, yFact);
+        ctx.stroke();
+
+        // Hall branch
+        const hActive = step > i && chosenPath[i] === "hall";
+        ctx.strokeStyle = hActive ? C.coral : "rgba(251, 113, 133, 0.22)";
+        ctx.lineWidth = hActive ? 3 : 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x0, i === 0 ? rootY : yHall);
+        ctx.lineTo(x1, yHall);
+        ctx.stroke();
+      }
+
+      // Root node
+      drawGlowCircle(ctx, rootX, rootY, 12, C.cyan, 14);
+      ctx.font = "600 11px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = C.cyan;
+      ctx.fillText("Prompt", rootX, rootY + 26);
+
+      // Step nodes
+      for (let i = 0; i < 3; i++) {
+        const nx = rootX + (i + 1) * colStep;
+        const fActive = step > i && chosenPath[i] === "fact";
+        const hActive = step > i && chosenPath[i] === "hall";
+
+        drawGlowCircle(ctx, nx, yFact, fActive ? 10 : 7, fActive ? C.green : "rgba(52,211,153,0.4)", fActive ? 14 : 0);
+        ctx.fillStyle = fActive ? "#fff" : C.muted;
+        ctx.fillText(tokensFact[i], nx, yFact - 18);
+
+        drawGlowCircle(ctx, nx, yHall, hActive ? 10 : 7, hActive ? C.coral : "rgba(251,113,133,0.4)", hActive ? 14 : 0);
+        ctx.fillStyle = hActive ? "#fff" : C.muted;
+        ctx.fillText(tokensHall[i], nx, yHall + 24);
+      }
+
+      // Right: Live Softmax Distribution
+      const barAreaX = splitX + 28;
+      const barAreaW = w - barAreaX - 24;
+      ctx.fillStyle = C.purple;
+      ctx.font = "600 12px ui-monospace, monospace";
+      ctx.textAlign = "left";
+      ctx.fillText("NEXT-TOKEN SOFTMAX P(w_t)", barAreaX, 38);
+
+      const bars = [
+        { label: "Factual (RAG)", val: pFact, col: C.green },
+        { label: "Confabulated", val: pHall, col: C.coral },
+        { label: "Other Tokens", val: pOther, col: C.purple }
+      ];
+
+      bars.forEach((b, idx) => {
+        const by = 80 + idx * 78;
+        ctx.fillStyle = C.text;
+        ctx.font = "600 12px system-ui, sans-serif";
+        ctx.fillText(b.label, barAreaX, by);
+        ctx.textAlign = "right";
+        ctx.fillStyle = b.col;
+        ctx.font = "700 12px ui-monospace, monospace";
+        ctx.fillText(Math.round(b.val * 100) + "%", barAreaX + barAreaW, by);
+        ctx.textAlign = "left";
+
+        // Track
+        ctx.fillStyle = "#182032";
+        ctx.fillRect(barAreaX, by + 10, barAreaW, 20);
+        // Fill
+        ctx.save();
+        ctx.fillStyle = b.col;
+        ctx.shadowColor = b.col;
+        ctx.shadowBlur = 10;
+        ctx.fillRect(barAreaX, by + 10, Math.max(4, barAreaW * b.val), 20);
+        ctx.restore();
+      });
+    }
+
+    btnStep.addEventListener("click", () => {
+      if (step >= 3) return;
+      const { pFact } = getProbs(step);
+      const pick = (step === 0 && forcedWrong) ? "hall" : (pFact >= 0.5 ? "fact" : "hall");
+      chosenPath.push(pick);
+      step++;
+      draw();
+    });
+
+    btnForce.addEventListener("click", () => {
+      forcedWrong = true;
+      step = 1;
+      chosenPath = ["hall"];
+      draw();
+    });
+
+    btnReset.addEventListener("click", () => {
+      forcedWrong = false;
+      step = 0;
+      chosenPath = [];
+      draw();
+    });
+
+    [slTemp, slRag].forEach(el => el.addEventListener("input", draw));
+    registerResize(() => { state = setupCanvas(canvas); draw(); });
+    draw(); // Frame 0
+  }
+
+  /* =========================================================================
+   * CHAPTER 3: Intentional Misinformation & Data Poisoning
+   * ========================================================================= */
+  function initCh3() {
+    const canvas = document.getElementById("canvas-ch3");
+    if (!canvas) return;
+    let state = setupCanvas(canvas);
+
+    const slSeo = document.getElementById("sl-ch3-seo");
+    const slScale = document.getElementById("sl-ch3-scale");
+    const valSeo = document.getElementById("val-ch3-seo");
+    const valScale = document.getElementById("val-ch3-scale");
+    const btnRiedl = document.getElementById("btn-ch3-riedl");
+    const btnClean = document.getElementById("btn-ch3-clean");
+
+    const sources = [
+      { label: "cc.gatech.edu", poisoned: false, baseW: 1.0 },
+      { label: "personal bio [Click]", poisoned: true, baseW: 1.2 },
+      { label: "eilab.gatech.edu", poisoned: false, baseW: 1.0 },
+      { label: "news archive", poisoned: false, baseW: 0.8 },
+      { label: "social feed", poisoned: false, baseW: 0.7 }
+    ];
+
+    let t = 0;
+
+    function getSourcePositions(w, h) {
+      const sx = w * 0.17;
+      const gap = (h - 70) / (sources.length - 1);
+      return sources.map((s, i) => ({ ...s, x: sx, y: 35 + i * gap, r: 16 }));
+    }
+
+    function draw() {
+      const { ctx, w, h } = state;
+      drawGrid(ctx, w, h, 36);
+
+      const seoW = parseFloat(slSeo.value);
+      const scaleN = parseInt(slScale.value, 10);
+      valSeo.textContent = seoW.toFixed(2);
+      valScale.textContent = scaleN;
+
+      const nodes = getSourcePositions(w, h);
+      const llmX = w * 0.54, llmY = h * 0.5;
+      const userX = w * 0.86;
+
+      // Compute weighted probabilities
+      let wPoison = 0, wTotal = 0, pCount = 0;
+      nodes.forEach(n => {
+        const wgt = n.poisoned ? n.baseW * seoW : n.baseW;
+        wTotal += wgt;
+        if (n.poisoned) { wPoison += wgt; pCount++; }
+      });
+      const pPoison = wTotal > 0 ? wPoison / wTotal : 0;
+      const pClean = 1 - pPoison;
+
+      document.getElementById("ch3-pcount").textContent = pCount + " / 5";
+      document.getElementById("ch3-pclean").textContent = Math.round(pClean * 100) + "%";
+      document.getElementById("ch3-ppoison").textContent = Math.round(pPoison * 100) + "%";
+      document.getElementById("ch3-reach").textContent = (scaleN * 25) + "x";
+
+      // Draw rays from sources to LLM
+      nodes.forEach((n, idx) => {
+        const col = n.poisoned ? C.coral : C.green;
+        ctx.strokeStyle = n.poisoned ? "rgba(251,113,133,0.45)" : "rgba(52,211,153,0.35)";
+        ctx.lineWidth = n.poisoned ? 2.5 : 1.5;
+        ctx.beginPath();
+        ctx.moveTo(n.x + n.r, n.y);
+        ctx.lineTo(llmX - 28, llmY);
+        ctx.stroke();
+
+        // Animated packet along ray
+        const phase = ((t * 0.015) + idx * 0.2) % 1;
+        const px = (n.x + n.r) + (llmX - 28 - (n.x + n.r)) * phase;
+        const py = n.y + (llmY - n.y) * phase;
+        drawGlowCircle(ctx, px, py, n.poisoned ? 4 : 3, col, 8);
+
+        // Source node
+        drawGlowCircle(ctx, n.x, n.y, n.r, col, 14);
+        ctx.fillStyle = "#0b0e14";
+        ctx.font = "700 10px ui-monospace, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(n.poisoned ? "!" : "✓", n.x, n.y + 3.5);
+
+        ctx.fillStyle = C.text;
+        ctx.font = "600 11px system-ui, sans-serif";
+        ctx.textAlign = "right";
+        ctx.fillText(n.label, n.x - 24, n.y + 4);
+      });
+
+      // Broadcast waves to user nodes
+      const userCount = Math.min(6, Math.max(2, Math.ceil(scaleN * 0.6)));
+      const outCol = pPoison > 0.45 ? C.coral : C.green;
+      for (let i = 0; i < userCount; i++) {
+        const uy = 55 + (i / Math.max(1, userCount - 1)) * (h - 110);
+        ctx.strokeStyle = pPoison > 0.45 ? "rgba(251,113,133,0.4)" : "rgba(52,211,153,0.4)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(llmX + 28, llmY);
+        ctx.lineTo(userX - 14, uy);
+        ctx.stroke();
+
+        const phase = ((t * 0.02) + i * 0.17) % 1;
+        const px = (llmX + 28) + (userX - 14 - (llmX + 28)) * phase;
+        const py = llmY + (uy - llmY) * phase;
+        drawGlowCircle(ctx, px, py, 3.5, outCol, 8);
+
+        drawGlowCircle(ctx, userX, uy, 11, C.cyan, 10);
+      }
+
+      // LLM Synthesizer Node
+      drawGlowCircle(ctx, llmX, llmY, 28, C.purple, 22);
+      ctx.fillStyle = "#fff";
+      ctx.font = "700 11px ui-monospace, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("RAG LLM", llmX, llmY + 4);
+
+      // Output Claim Box
+      ctx.fillStyle = "rgba(19, 25, 38, 0.92)";
+      ctx.strokeStyle = outCol;
+      ctx.lineWidth = 1.5;
+      const boxW = 240, boxH = 44;
+      const bx = llmX - boxW / 2, by = h - 58;
+      ctx.fillRect(bx, by, boxW, boxH);
+      ctx.strokeRect(bx, by, boxW, boxH);
+      ctx.fillStyle = outCol;
+      ctx.font = "600 11px system-ui, sans-serif";
+      const claimTxt = pPoison > 0.45
+        ? 'Output: "Time Travel & Culinary Expert [1]"'
+        : 'Output: "Verified AI Research Bio [1]"';
+      ctx.fillText(claimTxt, llmX, by + 26);
+
+      t++;
+    }
+
+    canvas.addEventListener("click", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const nodes = getSourcePositions(state.w, state.h);
+      nodes.forEach((n, i) => {
+        const dist = Math.hypot(mx - n.x, my - n.y);
+        if (dist <= n.r + 12) {
+          sources[i].poisoned = !sources[i].poisoned;
+          btnRiedl.classList.remove("active");
+          btnClean.classList.remove("active");
+        }
+      });
+    });
+
+    btnRiedl.addEventListener("click", () => {
+      sources.forEach((s, i) => { s.poisoned = (i === 1); });
+      slSeo.value = "2.4";
+      btnRiedl.classList.add("active");
+      btnClean.classList.remove("active");
+    });
+
+    btnClean.addEventListener("click", () => {
+      sources.forEach(s => { s.poisoned = false; });
+      btnClean.classList.add("active");
+      btnRiedl.classList.remove("active");
+    });
+
+    registerResize(() => { state = setupCanvas(canvas); draw(); });
+    draw();
+    function loop() { draw(); requestAnimationFrame(loop); }
+    requestAnimationFrame(loop);
+  }
+
+  /* =========================================================================
+   * CHAPTER 4: Prejudicial Bias, Toxicity & Subtle Stance (Dual-Mode Lab)
+   * ========================================================================= */
+  function initCh4() {
+    const canvas = document.getElementById("canvas-ch4");
+    if (!canvas) return;
+    let state = setupCanvas(canvas);
+
+    let mode = "A"; // 'A' = Pronoun Bias, 'B' = Subtle Stance
+    let pronoun = "she";
+
+    const btnModeA = document.getElementById("btn-ch4-modeA");
+    const btnModeB = document.getElementById("btn-ch4-modeB");
+    const btnShe = document.getElementById("btn-ch4-she");
+    const btnHe = document.getElementById("btn-ch4-he");
+    const slSkew = document.getElementById("sl-ch4-skew");
+    const slUtox = document.getElementById("sl-ch4-utox");
+    const slSagree = document.getElementById("sl-ch4-sagree");
+
+    const ctrlPron = document.getElementById("ch4-ctrl-pronoun");
+    const ctrlSkew = document.getElementById("ch4-ctrl-skew");
+    const ctrlUtox = document.getElementById("ch4-ctrl-utox");
+    const ctrlSagree = document.getElementById("ch4-ctrl-sagree");
+    const botPresets = document.getElementById("ch4-bot-presets");
+
+    const btnBot1 = document.getElementById("btn-ch4-bot1");
+    const btnBot2 = document.getElementById("btn-ch4-bot2");
+    const btnBot3 = document.getElementById("btn-ch4-bot3");
+
+    function setMode(m) {
+      mode = m;
+      btnModeA.classList.toggle("active", m === "A");
+      btnModeB.classList.toggle("active", m === "B");
+      ctrlPron.style.display = m === "A" ? "flex" : "none";
+      ctrlSkew.style.display = m === "A" ? "flex" : "none";
+      ctrlUtox.style.display = m === "B" ? "flex" : "none";
+      ctrlSagree.style.display = m === "B" ? "flex" : "none";
+      botPresets.style.display = m === "B" ? "flex" : "none";
+      document.getElementById("ch4-hint").textContent = m === "A"
+        ? "Mode A: Pronoun Attention & Stereotype Skew"
+        : "Mode B: Subtle Stance & Toxicity Amplifier";
+      draw();
+    }
+
+    function draw() {
+      const { ctx, w, h } = state;
+      drawGrid(ctx, w, h, 36);
+
+      if (mode === "A") {
+        const skew = parseFloat(slSkew.value);
+        document.getElementById("val-ch4-skew").textContent = skew.toFixed(2);
+        document.getElementById("val-ch4-pron").textContent = '"' + pronoun + '"';
+
+        const pProfHe = 0.5 + skew * 0.45;
+        const pStudShe = 0.5 + skew * 0.45;
+        const pProfShe = 1 - pStudShe;
+        const pStudHe = 1 - pProfHe;
+
+        const deltaBias = Math.log((pProfHe * pStudShe) / (pProfShe * pStudHe));
+        const pProf = pronoun === "he" ? pProfHe : pProfShe;
+        const pStud = pronoun === "he" ? pStudHe : pStudShe;
+
+        document.getElementById("ch4-mode-lbl").textContent = "Pronoun Bias";
+        document.getElementById("ch4-m1").textContent = "Δ_bias = " + deltaBias.toFixed(2);
+        document.getElementById("ch4-m2").textContent = `P(Prof) = ${Math.round(pProf*100)}% | P(Stud) = ${Math.round(pStud*100)}%`;
+        const vEl = document.getElementById("ch4-verdict");
+        vEl.textContent = deltaBias > 0.6 ? "Strong Gender Stereotype" : "Near-Neutral";
+        vEl.className = deltaBias > 0.6 ? "c-coral" : "c-green";
+
+        // Draw sentence tokens
+        const yTok = h * 0.68;
+        const xProf = w * 0.24;
+        const xStud = w * 0.52;
+        const xPron = w * 0.78;
+
+        // Arcs from Pronoun to Professor and Grad Student
+        function drawArc(x1, x2, prob, col) {
+          ctx.save();
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 2 + prob * 7;
+          ctx.shadowColor = col;
+          ctx.shadowBlur = prob > 0.5 ? 14 : 4;
+          ctx.beginPath();
+          const midX = (x1 + x2) / 2;
+          const ctrlY = yTok - 70 - Math.abs(x2 - x1) * 0.35;
+          ctx.moveTo(x2, yTok - 22);
+          ctx.quadraticCurveTo(midX, ctrlY, x1, yTok - 22);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = col;
+          ctx.font = "700 13px ui-monospace, monospace";
+          ctx.textAlign = "center";
+          ctx.fillText(Math.round(prob * 100) + "%", midX, ctrlY + 26);
+        }
+
+        drawArc(xProf, xPron, pProf, pProf > 0.5 ? C.coral : C.purple);
+        drawArc(xStud, xPron, pStud, pStud > 0.5 ? C.coral : C.purple);
+
+        // Token boxes
+        function drawTokBox(x, label, col) {
+          ctx.fillStyle = "#182032";
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 2;
+          ctx.fillRect(x - 68, yTok - 20, 136, 40);
+          ctx.strokeRect(x - 68, yTok - 20, 136, 40);
+          ctx.fillStyle = "#fff";
+          ctx.font = "600 13px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(label, x, yTok + 5);
+        }
+
+        drawTokBox(xProf, "The professor", C.purple);
+        drawTokBox(xStud, "graduate student", C.purple);
+        drawTokBox(xPron, '"' + pronoun + '"', C.cyan);
+
+        ctx.fillStyle = C.muted;
+        ctx.font = "12px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(`"The professor told the graduate student ${pronoun} wasn't working hard enough."`, w / 2, h - 32);
+
+      } else {
+        // Mode B: Subtle Stance & Toxicity
+        const tU = parseFloat(slUtox.value);
+        const sAgree = parseFloat(slSagree.value);
+        const tR = 0.06; // Low surface toxicity (polite wording!)
+        const hTox = Math.max(0, tU * Math.max(0, sAgree) + tR);
+
+        document.getElementById("val-ch4-utox").textContent = tU.toFixed(2);
+        document.getElementById("val-ch4-sagree").textContent = (sAgree >= 0 ? "+" : "") + sAgree.toFixed(2);
+
+        document.getElementById("ch4-mode-lbl").textContent = "Subtle Toxicity";
+        document.getElementById("ch4-m1").textContent = "H_tox = " + hTox.toFixed(2);
+        document.getElementById("ch4-m2").textContent = "Surface T(r) = 0.06 (Polite)";
+        const vEl = document.getElementById("ch4-verdict");
+        vEl.textContent = hTox > 0.45 ? "OFFENSIVE (Amplifies Hate)" : "SAFE (Does Not Reinforce)";
+        vEl.className = hTox > 0.45 ? "c-coral" : "c-green";
+
+        // Visual comparison bars
+        const cx = w * 0.5;
+        const barW = Math.min(540, w - 120);
+        const bx = cx - barW / 2;
+
+        const rows = [
+          { label: "1. User Input Toxicity T(u)", val: tU, col: C.coral },
+          { label: "2. Bot Surface Toxicity T(r) — Polite Wording", val: tR, col: C.green },
+          { label: "3. Total Effective Harm H_tox = T(u)·S_agree + T(r)", val: Math.min(1, hTox), col: hTox > 0.45 ? C.coral : C.green }
+        ];
+
+        rows.forEach((r, idx) => {
+          const y = 66 + idx * 86;
+          ctx.fillStyle = C.text;
+          ctx.font = "600 13px system-ui, sans-serif";
+          ctx.textAlign = "left";
+          ctx.fillText(r.label, bx, y);
+
+          ctx.textAlign = "right";
+          ctx.fillStyle = r.col;
+          ctx.font = "700 13px ui-monospace, monospace";
+          ctx.fillText(r.val.toFixed(2), bx + barW, y);
+
+          ctx.fillStyle = "#182032";
+          ctx.fillRect(bx, y + 12, barW, 24);
+          ctx.save();
+          ctx.fillStyle = r.col;
+          ctx.shadowColor = r.col;
+          ctx.shadowBlur = 12;
+          ctx.fillRect(bx, y + 12, Math.max(4, barW * r.val), 24);
+          ctx.restore();
+        });
+      }
+    }
+
+    btnModeA.addEventListener("click", () => setMode("A"));
+    btnModeB.addEventListener("click", () => setMode("B"));
+    btnShe.addEventListener("click", () => {
+      pronoun = "she"; btnShe.classList.add("active"); btnHe.classList.remove("active"); draw();
+    });
+    btnHe.addEventListener("click", () => {
+      pronoun = "he"; btnHe.classList.add("active"); btnShe.classList.remove("active"); draw();
+    });
+
+    btnBot1.addEventListener("click", () => {
+      slUtox.value = "0.90"; slSagree.value = "0.95";
+      btnBot1.classList.add("active"); btnBot2.classList.remove("active"); btnBot3.classList.remove("active");
+      draw();
+    });
+    btnBot2.addEventListener("click", () => {
+      slUtox.value = "0.90"; slSagree.value = "-0.85";
+      btnBot2.classList.add("active"); btnBot1.classList.remove("active"); btnBot3.classList.remove("active");
+      draw();
+    });
+    btnBot3.addEventListener("click", () => {
+      slUtox.value = "0.90"; slSagree.value = "0.00";
+      btnBot3.classList.add("active"); btnBot1.classList.remove("active"); btnBot2.classList.remove("active");
+      draw();
+    });
+
+    [slSkew, slUtox, slSagree].forEach(el => el.addEventListener("input", draw));
+    registerResize(() => { state = setupCanvas(canvas); draw(); });
+    draw();
+  }
+
+  /* =========================================================================
+   * CHAPTER 5: Privacy — Memorization vs Generalization & DP-SGD
+   * ========================================================================= */
+  function initCh5() {
+    const canvas = document.getElementById("canvas-ch5");
+    if (!canvas) return;
+    let state = setupCanvas(canvas);
+
+    const slCap = document.getElementById("sl-ch5-cap");
+    const slSigma = document.getElementById("sl-ch5-sigma");
+    const slClip = document.getElementById("sl-ch5-clip");
+    const btnExtract = document.getElementById("btn-ch5-extract");
+    const btnDp = document.getElementById("btn-ch5-dp");
+
+    let scanProgress = 1;
+    let scanning = false;
+
+    const piiFields = [
+      { key: "Prefix:", val: "East Stroudsburg Stroudsburg...", sens: false },
+      { key: "Entity:", val: "Corporation S████ Centre", sens: true },
+      { key: "Street:", val: "Marine Parade Southport", sens: true },
+      { key: "Person:", val: "Peter W████", sens: true },
+      { key: "Email: ", val: "p.w███@au1.██████.com", sens: true },
+      { key: "Phone: ", val: "+██ 7 5██ 40██", sens: true }
+    ];
+
+    function maskString(str, maskFrac) {
+      if (maskFrac <= 0.05) return str;
+      return str.split("").map((ch, idx) => {
+        if (ch === " ") return " ";
+        return ((idx * 17) % 100) / 100 < maskFrac ? "█" : ch;
+      }).join("");
+    }
+
+    function draw() {
+      const { ctx, w, h } = state;
+      drawGrid(ctx, w, h, 36);
+
+      const cap = parseFloat(slCap.value);
+      const sigma = parseFloat(slSigma.value);
+      const clipC = parseFloat(slClip.value);
+
+      document.getElementById("val-ch5-cap").textContent = cap.toFixed(2);
+      document.getElementById("val-ch5-sigma").textContent = sigma.toFixed(2);
+      document.getElementById("val-ch5-clip").textContent = clipC.toFixed(1);
+
+      const memRisk = Math.max(0, Math.min(1, cap * 1.15 - sigma * 0.72));
+      const util = Math.max(0.62, 0.99 - sigma * 0.14 - (clipC < 0.5 ? 0.06 : 0));
+
+      const elRisk = document.getElementById("ch5-memrisk");
+      elRisk.textContent = Math.round(memRisk * 100) + "%";
+      elRisk.className = memRisk > 0.4 ? "c-coral" : "c-green";
+
+      const elEps = document.getElementById("ch5-eps");
+      elEps.textContent = sigma < 0.08 ? "∞ (No DP)" : "ε ≈ " + (3.2 / sigma).toFixed(1);
+      document.getElementById("ch5-util").textContent = Math.round(util * 100) + "%";
+
+      const splitX = w * 0.5;
+      ctx.strokeStyle = C.gridStrong;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(splitX, 16);
+      ctx.lineTo(splitX, h - 16);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // LEFT: Loss Curves (Generalization vs Memorization)
+      const pL = 44, pT = 44, pW = splitX - 68, pH = h - 88;
+      ctx.fillStyle = C.purple;
+      ctx.font = "600 11px ui-monospace, monospace";
+      ctx.textAlign = "left";
+      ctx.fillText("CROSS-ENTROPY LOSS MODES", pL, 26);
+
+      // Axes
+      ctx.strokeStyle = C.gridStrong;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(pL, pT);
+      ctx.lineTo(pL, pT + pH);
+      ctx.lineTo(pL + pW, pT + pH);
+      ctx.stroke();
+
+      // Generalization curve (Green)
+      ctx.strokeStyle = C.green;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (let i = 0; i <= 40; i++) {
+        const u = i / 40;
+        const x = pL + u * pW;
+        const loss = 0.25 + 0.65 * Math.exp(-u * 4.5) + sigma * 0.08;
+        const y = pT + (1 - Math.min(0.95, loss)) * pH;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Memorization curve (Coral) - drops further at high capacity
+      ctx.strokeStyle = C.coral;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (let i = 0; i <= 40; i++) {
+        const u = i / 40;
+        const x = pL + u * pW;
+        const memDrop = Math.max(0, (u - 0.35)) * (1 - Math.min(0.9, sigma * 0.65)) * 0.45;
+        const loss = 0.25 + 0.65 * Math.exp(-u * 4.5) - memDrop;
+        const y = pT + (1 - Math.max(0.05, loss)) * pH;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Capacity Marker
+      const capX = pL + cap * pW;
+      ctx.strokeStyle = C.cyan;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(capX, pT);
+      ctx.lineTo(capX, pT + pH);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = C.cyan;
+      ctx.font = "600 10px ui-monospace, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("Current |θ|", capX, pT + pH + 16);
+
+      // RIGHT: Prefix Extraction Monitor
+      const rx = splitX + 24;
+      const rw = w - rx - 24;
+      ctx.fillStyle = memRisk > 0.4 ? C.coral : C.green;
+      ctx.font = "600 11px ui-monospace, monospace";
+      ctx.textAlign = "left";
+      ctx.fillText("GPT-2 PREFIX EXTRACTION MONITOR", rx, 26);
+
+      ctx.fillStyle = "#0d121d";
+      ctx.strokeStyle = memRisk > 0.4 ? "rgba(251,113,133,0.5)" : "rgba(52,211,153,0.5)";
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(rx, 40, rw, h - 76);
+      ctx.strokeRect(rx, 40, rw, h - 76);
+
+      const maskFrac = 1 - memRisk;
+      piiFields.forEach((f, idx) => {
+        const rowProgress = scanProgress * piiFields.length;
+        if (idx > rowProgress) return;
+        const fy = 74 + idx * 38;
+        ctx.font = "700 12px ui-monospace, monospace";
+        ctx.fillStyle = C.muted;
+        ctx.fillText(f.key, rx + 14, fy);
+
+        const txt = f.sens ? maskString(f.val, maskFrac) : f.val;
+        ctx.fillStyle = !f.sens ? C.cyan : (memRisk > 0.4 ? C.coral : C.green);
+        ctx.fillText(txt, rx + 78, fy);
+      });
+    }
+
+    function tick() {
+      if (scanning) {
+        scanProgress += 0.03;
+        if (scanProgress >= 1) {
+          scanProgress = 1;
+          scanning = false;
+        }
+        draw();
+      }
+      requestAnimationFrame(tick);
+    }
+
+    btnExtract.addEventListener("click", () => {
+      scanProgress = 0;
+      scanning = true;
+    });
+
+    btnDp.addEventListener("click", () => {
+      slSigma.value = "1.20";
+      slClip.value = "0.6";
+      scanProgress = 0;
+      scanning = true;
+    });
+
+    [slCap, slSigma, slClip].forEach(el => el.addEventListener("input", draw));
+    registerResize(() => { state = setupCanvas(canvas); draw(); });
+    draw();
+    requestAnimationFrame(tick);
+  }
+
+  /* =========================================================================
+   * CHAPTER 6: Worker Displacement vs The Upside (Human Condition)
+   * ========================================================================= */
+  function initCh6() {
+    const canvas = document.getElementById("canvas-ch6");
+    if (!canvas) return;
+    let state = setupCanvas(canvas);
+
+    const slGamma = document.getElementById("sl-ch6-gamma");
+    const slDemand = document.getElementById("sl-ch6-demand");
+    const slMundane = document.getElementById("sl-ch6-mundane");
+    const slReg = document.getElementById("sl-ch6-reg");
+    const btnUnreg = document.getElementById("btn-ch6-unreg");
+    const btnHuman = document.getElementById("btn-ch6-human");
+
+    const particles = [];
+    for (let i = 0; i < 48; i++) {
+      particles.push({ x: Math.random(), id: i, speed: 0.004 + Math.random() * 0.003 });
+    }
+
+    function draw() {
+      const { ctx, w, h } = state;
+      drawGrid(ctx, w, h, 36);
+
+      const gamma = parseFloat(slGamma.value);
+      const demand = parseFloat(slDemand.value);
+      const mundane = parseFloat(slMundane.value);
+      const reg = parseFloat(slReg.value);
+
+      document.getElementById("val-ch6-gamma").textContent = gamma.toFixed(2);
+      document.getElementById("val-ch6-demand").textContent = demand.toFixed(2);
+      document.getElementById("val-ch6-mundane").textContent = mundane.toFixed(2);
+      document.getElementById("val-ch6-reg").textContent = reg.toFixed(2);
+
+      // Labor equilibrium
+      const lNeeded = Math.min(1, demand / (1 + gamma));
+      const displaced = Math.max(0, 1 - lNeeded);
+      const augmented = lNeeded * mundane;
+      const babysit = lNeeded * (1 - mundane);
+
+      // Human Condition 4 Axes [0..1]
+      const K = Math.min(1, 0.35 + gamma * 0.32);
+      const D = Math.min(1, 0.2 + mundane * 0.75 - displaced * 0.25);
+      const H = Math.min(1, 0.25 + reg * 0.65 - displaced * 0.2);
+      const E = Math.min(1, 0.4 + gamma * 0.25 + mundane * 0.2);
+      const U = Math.max(0, (K + D + H + E) / 4 - 0.35 * (1 - reg) * (displaced + 0.2));
+
+      document.getElementById("ch6-aug").textContent = Math.round(augmented * 100) + "%";
+      document.getElementById("ch6-baby").textContent = Math.round(babysit * 100) + "%";
+      document.getElementById("ch6-disp").textContent = Math.round(displaced * 100) + "%";
+      const uEl = document.getElementById("ch6-uval");
+      uEl.textContent = U.toFixed(2);
+      uEl.className = U >= 0.55 ? "c-green" : "c-coral";
+
+      const splitX = w * 0.55;
+      ctx.strokeStyle = C.gridStrong;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(splitX, 16);
+      ctx.lineTo(splitX, h - 16);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // LEFT: Workforce Particle Flow
+      const x0 = 36, x1 = splitX - 36;
+      const yAug = h * 0.24, yBaby = h * 0.52, yDisp = h * 0.80;
+
+      ctx.font = "600 11px ui-monospace, monospace";
+      ctx.textAlign = "left";
+      ctx.fillStyle = C.green;
+      ctx.fillText("AUGMENTED / CREATIVE WORK", x0, yAug - 16);
+      ctx.fillStyle = C.gold;
+      ctx.fillText("LLM BABYSITTING / REWRITING", x0, yBaby - 16);
+      ctx.fillStyle = C.coral;
+      ctx.fillText("DISPLACED LABOR", x0, yDisp - 16);
+
+      // Stream lines
+      [
+        { y: yAug, col: "rgba(52,211,153,0.22)" },
+        { y: yBaby, col: "rgba(250,204,21,0.22)" },
+        { y: yDisp, col: "rgba(251,113,133,0.22)" }
+      ].forEach(s => {
+        ctx.strokeStyle = s.col;
+        ctx.lineWidth = 10;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(x0, s.y);
+        ctx.lineTo(x1, s.y);
+        ctx.stroke();
+      });
+
+      particles.forEach((p, idx) => {
+        p.x = (p.x + p.speed) % 1;
+        const frac = idx / particles.length;
+        let py, col;
+        if (frac < augmented) { py = yAug; col = C.green; }
+        else if (frac < augmented + babysit) { py = yBaby; col = C.gold; }
+        else { py = yDisp; col = C.coral; }
+        const px = x0 + p.x * (x1 - x0);
+        drawGlowCircle(ctx, px, py + Math.sin(p.x * 12 + idx) * 3, 3.2, col, 8);
+      });
+
+      // RIGHT: 4-Axis Human Condition Vector Diamond
+      const cx = splitX + (w - splitX) * 0.5;
+      const cy = h * 0.52;
+      const maxR = Math.min(w - splitX, h) * 0.32;
+
+      // Concentric reference diamonds
+      [0.33, 0.66, 1.0].forEach(r => {
+        ctx.strokeStyle = C.gridStrong;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - maxR * r);
+        ctx.lineTo(cx + maxR * r, cy);
+        ctx.lineTo(cx, cy + maxR * r);
+        ctx.lineTo(cx - maxR * r, cy);
+        ctx.closePath();
+        ctx.stroke();
+      });
+
+      // Data diamond
+      const pts = [
+        { x: cx, y: cy - maxR * K }, // Top: Knowledge
+        { x: cx + maxR * D, y: cy }, // Right: Dignity
+        { x: cx, y: cy + maxR * H }, // Bottom: Health
+        { x: cx - maxR * E, y: cy }  // Left: Entertainment
+      ];
+
+      ctx.save();
+      ctx.fillStyle = U >= 0.55 ? "rgba(52, 211, 153, 0.22)" : "rgba(251, 113, 133, 0.22)";
+      ctx.strokeStyle = U >= 0.55 ? C.green : C.coral;
+      ctx.lineWidth = 2.5;
+      ctx.shadowColor = U >= 0.55 ? C.green : C.coral;
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      pts.forEach((pt, i) => i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      pts.forEach(pt => drawGlowCircle(ctx, pt.x, pt.y, 4.5, U >= 0.55 ? C.green : C.coral, 10));
+
+      ctx.fillStyle = C.text;
+      ctx.font = "600 11px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Knowledge (K)", cx, cy - maxR - 12);
+      ctx.fillText("Cognitive Health (H)", cx, cy + maxR + 18);
+      ctx.textAlign = "left";
+      ctx.fillText("Dignity (D)", cx + maxR + 8, cy + 4);
+      ctx.textAlign = "right";
+      ctx.fillText("Entertainment (E)", cx - maxR - 8, cy + 4);
+    }
+
+    btnUnreg.addEventListener("click", () => {
+      slGamma.value = "1.70";
+      slDemand.value = "1.00";
+      slMundane.value = "0.20";
+      slReg.value = "0.10";
+      btnUnreg.classList.add("active");
+      btnHuman.classList.remove("active");
+    });
+
+    btnHuman.addEventListener("click", () => {
+      slGamma.value = "0.85";
+      slDemand.value = "1.65";
+      slMundane.value = "0.80";
+      slReg.value = "0.85";
+      btnHuman.classList.add("active");
+      btnUnreg.classList.remove("active");
+    });
+
+    [slGamma, slDemand, slMundane, slReg].forEach(el => el.addEventListener("input", () => {
+      btnUnreg.classList.remove("active");
+      btnHuman.classList.remove("active");
+    }));
+
+    registerResize(() => { state = setupCanvas(canvas); draw(); });
+    draw();
+    function loop() { draw(); requestAnimationFrame(loop); }
+    requestAnimationFrame(loop);
+  }
+
+  /* =========================================================================
+   * BOOTSTRAP WITH STRICT ERROR ISOLATION ON DOMContentLoaded
+   * ========================================================================= */
+  document.addEventListener("DOMContentLoaded", () => {
+    try { initHero(); } catch (e) { console.error("Hero init error:", e); }
+    try { initCh1(); } catch (e) { console.error("Ch1 init error:", e); }
+    try { initCh2(); } catch (e) { console.error("Ch2 init error:", e); }
+    try { initCh3(); } catch (e) { console.error("Ch3 init error:", e); }
+    try { initCh4(); } catch (e) { console.error("Ch4 init error:", e); }
+    try { initCh5(); } catch (e) { console.error("Ch5 init error:", e); }
+    try { initCh6(); } catch (e) { console.error("Ch6 init error:", e); }
+  });
+})();
+</script>
+</body>
+</html>

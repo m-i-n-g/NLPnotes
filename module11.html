@@ -1,0 +1,3326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Open-Domain Question Answering &amp; Multi-Hop Retrieval — Visual Explainer</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --bg-elev: #111622;
+    --card: #131926;
+    --card-border: rgba(148, 163, 184, 0.14);
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --dim: #64748b;
+
+    /* Semantic Color System */
+    --c-query: #38bdf8;       /* Cyan/Blue: Questions, Queries, Encoders */
+    --c-query-bg: rgba(56, 189, 248, 0.12);
+    --c-ans: #fbbf24;         /* Gold/Amber: Answers, Spans, Objectives, Rewards */
+    --c-ans-bg: rgba(251, 191, 36, 0.12);
+    --c-pos: #34d399;         /* Emerald/Green: Positive Passages, Optimal Paths */
+    --c-pos-bg: rgba(52, 211, 153, 0.12);
+    --c-neg: #fb7185;         /* Coral/Red: Distractors, Non-Answer, Penalties */
+    --c-neg-bg: rgba(251, 113, 133, 0.12);
+    --c-prob: #a78bfa;        /* Violet/Purple: Probabilities, Policies, Dense Vectors */
+    --c-prob-bg: rgba(167, 139, 250, 0.12);
+
+    --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-math: "Cambria Math", "STIX Two Math", Georgia, "Times New Roman", serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html {
+    scroll-behavior: smooth;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    line-height: 1.65;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(rgba(148, 163, 184, 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148, 163, 184, 0.035) 1px, transparent 1px);
+    background-size: 36px 36px;
+    overflow-x: hidden;
+  }
+
+  /* Sticky Navigation */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(11, 14, 20, 0.88);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--card-border);
+  }
+
+  .topbar-inner {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0.7rem 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    font-weight: 700;
+    font-size: 0.95rem;
+    letter-spacing: 0.02em;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    color: #f8fafc;
+    text-decoration: none;
+  }
+
+  .brand-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--c-query);
+    box-shadow: 0 0 12px var(--c-query);
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+  }
+
+  .nav-links a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.82rem;
+    font-weight: 500;
+    padding: 0.32rem 0.65rem;
+    border-radius: 999px;
+    transition: all 0.2s ease;
+    border: 1px solid transparent;
+  }
+
+  .nav-links a:hover,
+  .nav-links a.active {
+    color: #f8fafc;
+    background: rgba(56, 189, 248, 0.12);
+    border-color: rgba(56, 189, 248, 0.3);
+  }
+
+  .progress-track {
+    width: 100%;
+    height: 3px;
+    background: rgba(148, 163, 184, 0.12);
+  }
+
+  .progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--c-query), var(--c-prob), var(--c-pos), var(--c-ans));
+    transition: width 0.08s linear;
+  }
+
+  /* Main Container */
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0 1.25rem 5rem;
+  }
+
+  /* Semantic Inline Colors */
+  .t-query { color: var(--c-query); font-weight: 600; }
+  .t-ans { color: var(--c-ans); font-weight: 600; }
+  .t-pos { color: var(--c-pos); font-weight: 600; }
+  .t-neg { color: var(--c-neg); font-weight: 600; }
+  .t-prob { color: var(--c-prob); font-weight: 600; }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    border: 1px solid transparent;
+  }
+  .pill-query { color: var(--c-query); background: var(--c-query-bg); border-color: rgba(56, 189, 248, 0.3); }
+  .pill-ans   { color: var(--c-ans);   background: var(--c-ans-bg);   border-color: rgba(251, 191, 36, 0.3); }
+  .pill-pos   { color: var(--c-pos);   background: var(--c-pos-bg);   border-color: rgba(52, 211, 153, 0.3); }
+  .pill-neg   { color: var(--c-neg);   background: var(--c-neg-bg);   border-color: rgba(251, 113, 133, 0.3); }
+  .pill-prob  { color: var(--c-prob);  background: var(--c-prob-bg);  border-color: rgba(167, 139, 250, 0.3); }
+
+  /* Hero Section */
+  .hero {
+    padding: 3.2rem 0 2.5rem;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.75rem;
+  }
+
+  .hero-kicker {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--c-query);
+    margin-bottom: 0.5rem;
+  }
+
+  .hero h1 {
+    margin: 0 0 0.85rem;
+    font-size: clamp(1.9rem, 4vw, 3rem);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    background: linear-gradient(120deg, #f8fafc 20%, #93c5fd 65%, #a78bfa 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .hero-lead {
+    font-size: 1.08rem;
+    color: var(--muted);
+    max-width: 780px;
+    margin: 0 0 1.25rem;
+  }
+
+  .unifying-q {
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.08), rgba(167, 139, 250, 0.08));
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    border-left: 4px solid var(--c-query);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.25rem;
+    font-size: 1rem;
+    color: #f1f5f9;
+  }
+
+  .legend-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+  }
+
+  /* Chapter Sections */
+  section.chapter {
+    margin-top: 3.5rem;
+    scroll-margin-top: 76px;
+  }
+
+  .chapter-card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 18px;
+    padding: 1.8rem;
+    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.42);
+  }
+
+  .chapter-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    border-bottom: 1px solid var(--card-border);
+    padding-bottom: 1rem;
+    margin-bottom: 1.4rem;
+  }
+
+  .chapter-num {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--c-query);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .chapter-title {
+    margin: 0.2rem 0 0;
+    font-size: clamp(1.35rem, 2.5vw, 1.85rem);
+    color: #f8fafc;
+    letter-spacing: -0.015em;
+  }
+
+  .stage-label {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--dim);
+    margin-bottom: 0.45rem;
+  }
+
+  .intuition-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.4rem;
+  }
+
+  .mini-card {
+    background: rgba(11, 14, 20, 0.55);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 0.95rem 1.1rem;
+  }
+
+  .mini-card h4 {
+    margin: 0 0 0.35rem;
+    font-size: 0.94rem;
+    color: #f1f5f9;
+  }
+
+  .mini-card p {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+
+  /* Pure HTML/CSS Math Typography */
+  .eq-box {
+    background: #0d121c;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 14px;
+    padding: 1.15rem 1.4rem;
+    margin: 1.25rem 0 1.4rem;
+    overflow-x: auto;
+  }
+
+  .eq-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .math-expr {
+    font-family: var(--font-math);
+    font-size: 1.22rem;
+    line-height: 1.5;
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.32rem;
+    color: #f8fafc;
+  }
+
+  .math-var { font-style: italic; }
+
+  .math-frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    margin: 0 0.2rem;
+    font-size: 0.92em;
+  }
+
+  .math-frac > .num {
+    padding: 0 0.35rem 0.15rem;
+    border-bottom: 1.5px solid rgba(226, 232, 240, 0.65);
+    text-align: center;
+  }
+
+  .math-frac > .den {
+    padding: 0.15rem 0.35rem 0;
+    text-align: center;
+  }
+
+  .math-op-stack {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1;
+    margin: 0 0.15rem;
+    vertical-align: middle;
+  }
+
+  .math-op-stack .lim-top,
+  .math-op-stack .lim-bot {
+    font-size: 0.62em;
+    font-family: var(--font-math);
+    color: var(--muted);
+  }
+
+  .math-op-stack .op-sym {
+    font-size: 1.35em;
+    line-height: 1.05;
+  }
+
+  .live-readout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+  }
+
+  .stat-chip {
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 8px;
+    padding: 0.35rem 0.65rem;
+    color: #e2e8f0;
+  }
+
+  /* Canvas Wrappers (Explicit Heights to guarantee Frame 0) */
+  .canvas-frame {
+    position: relative;
+    width: 100%;
+    height: 360px;
+    background: #090c12;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .canvas-frame.hero-frame { height: 320px; }
+  .canvas-frame.tall-frame { height: 410px; }
+
+  .canvas-frame canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Interactive Controls */
+  .controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.15rem;
+    margin-top: 1rem;
+    padding: 0.9rem 1.1rem;
+    background: rgba(11, 14, 20, 0.68);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+  }
+
+  .btn-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  button.ctrl-btn {
+    appearance: none;
+    background: #1a2234;
+    color: #cbd5e1;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 8px;
+    padding: 0.44rem 0.82rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    font-family: var(--font-sans);
+  }
+
+  button.ctrl-btn:hover {
+    background: #232e46;
+    color: #ffffff;
+    border-color: rgba(56, 189, 248, 0.5);
+  }
+
+  button.ctrl-btn.active {
+    background: rgba(56, 189, 248, 0.18);
+    color: var(--c-query);
+    border-color: var(--c-query);
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.2);
+  }
+
+  button.ctrl-btn.active-pos {
+    background: rgba(52, 211, 153, 0.18);
+    color: var(--c-pos);
+    border-color: var(--c-pos);
+  }
+
+  button.ctrl-btn.active-ans {
+    background: rgba(251, 191, 36, 0.18);
+    color: var(--c-ans);
+    border-color: var(--c-ans);
+  }
+
+  .slider-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+
+  .slider-wrap input[type="range"] {
+    accent-color: var(--c-query);
+    width: 130px;
+    cursor: pointer;
+  }
+
+  .slider-val {
+    font-family: var(--font-mono);
+    color: #f8fafc;
+    min-width: 3.1rem;
+    text-align: right;
+  }
+
+  .sim-caption {
+    margin-top: 0.75rem;
+    font-size: 0.86rem;
+    color: var(--muted);
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  /* Synthesis Matrix Table */
+  .matrix-wrap {
+    overflow-x: auto;
+    border-radius: 12px;
+    border: 1px solid var(--card-border);
+    background: #0d121c;
+  }
+
+  table.synth-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.86rem;
+    text-align: left;
+  }
+
+  table.synth-table th {
+    background: #151d2e;
+    color: #f8fafc;
+    font-weight: 600;
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+    white-space: nowrap;
+  }
+
+  table.synth-table td {
+    padding: 0.8rem 1rem;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+    color: #cbd5e1;
+    vertical-align: top;
+  }
+
+  table.synth-table tr:last-child td { border-bottom: none; }
+  table.synth-table tr:hover td { background: rgba(56, 189, 248, 0.04); }
+
+  .code-tag {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    background: rgba(148, 163, 184, 0.12);
+    padding: 0.12rem 0.4rem;
+    border-radius: 5px;
+    color: #f1f5f9;
+  }
+
+  footer {
+    text-align: center;
+    padding: 2.5rem 1rem 1rem;
+    color: var(--dim);
+    font-size: 0.82rem;
+  }
+
+  @media (max-width: 720px) {
+    .chapter-card { padding: 1.2rem; }
+    .canvas-frame { height: 330px; }
+    .canvas-frame.tall-frame { height: 390px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Sticky Top Navigation -->
+<nav class="topbar" aria-label="Chapter Navigation">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html" title="Back to CS 7650 Course Index">
+      <span class="brand-dot"></span>
+      <span>Open-Domain QA &amp; Multi-Hop Retrieval</span>
+    </a>
+    <div class="nav-links">
+      <a href="#ch1">1. QA Formats</a>
+      <a href="#ch2">2. BERT &amp; BERTserini</a>
+      <a href="#ch3">3. Shared Norm</a>
+      <a href="#ch4">4. Re-Rank &amp; R&sup3;</a>
+      <a href="#ch5">5. Sparse vs Dense &amp; RAG</a>
+      <a href="#ch6">6. Multi-Hop MDR</a>
+      <a href="#matrix">Matrix</a>
+    </div>
+  </div>
+  <div class="progress-track"><div class="progress-bar" id="scroll-progress"></div></div>
+</nav>
+
+<main class="container">
+
+  <!-- HERO SECTION -->
+  <header class="hero" id="hero">
+    <div>
+      <div class="hero-kicker">Interactive Visual Lecture Notes</div>
+      <h1>From Lexical Search to Multi-Hop Neural Reasoning</h1>
+      <p class="hero-lead">
+        Modern Open-Domain Question Answering bridges massive unstructured corpora like Wikipedia with deep neural comprehension. Explore how two-stage <span class="t-query">Retriever</span>–<span class="t-ans">Reader</span> pipelines evolved through <span class="t-pos">Shared Normalization</span>, <span class="t-prob">Reinforced Re-Ranking</span>, <span class="t-prob">Dense MIPS Vector Spaces</span>, <span class="t-ans">RAG</span>, and <span class="t-pos">Multi-Hop Dense Retrieval</span>.
+      </p>
+      <div class="unifying-q">
+        <strong>Unifying Question:</strong> Given millions of unstructured passages and an arbitrary natural-language <span class="t-query">question <i>q</i></span>, how does a system retrieve the right <span class="t-pos">evidence passages <i>p</i></span>, suppress <span class="t-neg">distractors</span>, chain hidden <span class="t-prob">bridge entities</span>, and synthesize or extract the exact <span class="t-ans">answer <i>a</i></span>?
+      </div>
+      <div class="legend-row">
+        <span class="pill pill-query">&#9679; Query / Encoder (q)</span>
+        <span class="pill pill-pos">&#9679; Positive Evidence / Passage (p)</span>
+        <span class="pill pill-ans">&#9679; Answer Span / Objective / Reward (a, r)</span>
+        <span class="pill pill-neg">&#9679; Non-Answer / Distractor / Penalty</span>
+        <span class="pill pill-prob">&#9679; Probability / Policy / Dense Space (P, &pi;)</span>
+      </div>
+    </div>
+
+    <div class="canvas-frame hero-frame">
+      <canvas id="hero-canvas" width="1080" height="320"></canvas>
+    </div>
+  </header>
+
+  <!-- CHAPTER 1: OPEN-DOMAIN QA & FORMATS -->
+  <section class="chapter" id="ch1">
+    <div class="chapter-card">
+      <div class="chapter-header">
+        <div>
+          <div class="chapter-num">Chapter 01</div>
+          <h2 class="chapter-title">Open-Domain QA Formats &amp; The Two-Stage Paradigm</h2>
+        </div>
+        <span class="pill pill-query">Classical 5-Stage &rarr; 2-Stage Retriever-Reader</span>
+      </div>
+
+      <span class="stage-label">1. Intuition</span>
+      <div class="intuition-grid">
+        <div class="mini-card">
+          <h4>Flavors of Open-Domain QA</h4>
+          <p>Relies on general ontologies (time, space, events, objects) and world knowledge across pre-crafted KBs like <strong>DBPedia</strong> &amp; <strong>ConceptNet</strong>, semi-structured tables, and unstructured Wikipedia/web text: <strong>Factoid QA</strong> (who/where/when), <strong>Opinion QA</strong> (reviews/sentiment), and <strong>Community QA</strong> (forums). Standard <strong>search engines</strong> serve as a baseline QA tool (keyword query &rarr; web page/answer).</p>
+        </div>
+        <div class="mini-card">
+          <h4>Four Core QA Formats</h4>
+          <p><strong>Multiple Choice</strong> (MCTest, RACE &mdash; e.g., reading a full passage <em>&ldquo;Timmy liked to play games&hellip;&rdquo;</em> to answer <em>&ldquo;What did he like most?&rdquo; &rarr; A. collect things</em> from one sentence, where precision is key), <strong>Span Selection</strong> (SQuAD, TriviaQA), <strong>Cloze</strong> (CNN/DailyMail with anonymized entities like <span class="code-tag">ent193</span> to prevent co-occurrence shortcuts), and <strong>Generative QA</strong> (NarrativeQA free-form generation).</p>
+        </div>
+        <div class="mini-card">
+          <h4>Why Two-Stage Won &amp; Silver Data</h4>
+          <p>Classical QA required 5 brittle stages (analysis, generation, filtering, scoring, ranking). The modern <span class="t-query">Retriever</span>&ndash;<span class="t-ans">Reader</span> pipeline collapses this into <strong>(1) Retrieve candidate passages</strong> and <strong>(2) Read &amp; extract/rank answers</strong>. When only (<i>Q</i>, <i>A</i>) pairs exist, retrieving matching passages creates a distantly supervised <strong>&ldquo;silver dataset&rdquo;</strong> of noisy (<i>P</i>, <i>Q</i>, <i>A</i>) triples.</p>
+        </div>
+      </div>
+
+      <span class="stage-label">2. Color-Coded Formulation</span>
+      <div class="eq-box">
+        <div class="eq-row">
+          <div class="math-expr">
+            <span class="t-prob"><i>D</i><sub>rc</sub></span>
+            <span>=</span>
+            <span>{ (</span>
+            <span class="t-pos"><i>P</i><sub>i</sub></span><span>,</span>
+            <span class="t-query"><i>Q</i><sub>i</sub></span><span>,</span>
+            <span class="t-ans"><i>A</i><sub>i</sub></span>
+            <span>) }</span>
+            <span style="margin: 0 0.6rem; color: var(--dim);">|</span>
+            <span class="t-query"><i>q</i></span>
+            <span>&rarr;</span>
+            <span class="t-prob">Retriever</span><span>(</span><span class="t-query"><i>q</i></span><span>, &#119966;)</span>
+            <span>&rarr;</span>
+            <span>{</span><span class="t-pos"><i>p</i><sub>1</sub></span><span>, &hellip;,</span> <span class="t-pos"><i>p</i><sub>K</sub></span><span>}</span>
+            <span>&rarr;</span>
+            <span class="t-ans">Reader</span>
+            <span>&rarr;</span>
+            <span class="t-ans">[BEG, END]</span>
+          </div>
+          <div class="live-readout">
+            <span class="stat-chip" id="ch1-mode-badge">Mode: Two-Stage Span (SQuAD)</span>
+          </div>
+        </div>
+      </div>
+
+      <span class="stage-label">3. Interactive Architecture Explorer</span>
+      <div class="canvas-frame">
+        <canvas id="ch1-canvas" width="1040" height="360"></canvas>
+      </div>
+      <div class="controls-bar">
+        <div class="btn-group" id="ch1-modes">
+          <button class="ctrl-btn active" data-mode="span">2-Stage Span (SQuAD)</button>
+          <button class="ctrl-btn" data-mode="classical">Classical 5-Stage QA</button>
+          <button class="ctrl-btn" data-mode="cloze">Cloze (Anonymized)</button>
+          <button class="ctrl-btn" data-mode="gen">Generative QA (NarrativeQA)</button>
+        </div>
+        <button class="ctrl-btn active-pos" id="ch1-pulse">Replay Signal Pulse</button>
+      </div>
+      <div class="sim-caption" id="ch1-caption">
+        <span>&#9656;</span>
+        <span>In <strong>Span Selection</strong> (SQuAD), a vanilla TF-IDF/BM25 Retriever needs zero training and scales incrementally; the Reader extracts exact <span class="t-ans">[BEG, END]</span> spans directly from the retrieved Wikipedia paragraph.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 2: BERT READER & BERTSERINI -->
+  <section class="chapter" id="ch2">
+    <div class="chapter-card">
+      <div class="chapter-header">
+        <div>
+          <div class="chapter-num">Chapter 02</div>
+          <h2 class="chapter-title">BERT Reader Span Prediction &amp; BERTserini Hybrid Scoring</h2>
+        </div>
+        <span class="pill pill-ans">Extractive Reading Comprehension</span>
+      </div>
+
+      <span class="stage-label">1. Intuition</span>
+      <div class="intuition-grid">
+        <div class="mini-card">
+          <h4>Joint Input Formatting</h4>
+          <p>BERT fuses the <span class="t-query">Question (Segment A)</span> and <span class="t-pos">Paragraph (Segment B)</span> into a single sequence: <span class="code-tag">[CLS] Q<sub>1</sub>..Q<sub>N</sub> [SEP] P<sub>1</sub>..P<sub>M</sub></span>. Because BERT is bidirectional, every paragraph token vector <i>T<sub>i</sub></i> attends directly to the question.</p>
+        </div>
+        <div class="mini-card">
+          <h4>Start / End Span Prediction &amp; Distant Supervision</h4>
+          <p>For each token in Segment B, BERT predicts two probabilities: <i>P</i><sub>start</sub> and <i>P</i><sub>end</sub>, snipping the highest-scoring <span class="t-ans">answer span</span>. When only (<i>Q</i>, <i>A</i>) trivia pairs exist, <strong>Distant Supervision</strong> searches Wikipedia for passages containing <i>A</i> to synthesize a <strong>silver dataset</strong> of (<i>P</i>, <i>Q</i>, <i>A</i>) triplets (requiring re-ranking since multiple passages may match).</p>
+        </div>
+        <div class="mini-card">
+          <h4>BERTserini (Yang et al., 2019) &amp; Indexing Granularity</h4>
+          <p>Uses <strong>single-stage retrieval</strong> (Lucene <strong>Anserini BM25</strong> directly over segments, rather than multi-stage doc &rarr; paragraph ranking) paired with a SQuAD fine-tuned <strong>BERT Reader</strong> (final softmax removed so logits compare across segments), boosting SQuAD open EM from <strong>27.1</strong> (DrQA) to <strong>38.6</strong>. Indexing <strong>paragraphs</strong> (29.5M) outperforms whole <strong>articles</strong> (too noisy/long for BERT) and <strong>sentences</strong> (too narrow, losing context).</p>
+        </div>
+      </div>
+
+      <span class="stage-label">2. Color-Coded Equation (BERTserini Combined Score)</span>
+      <div class="eq-box">
+        <div class="eq-row">
+          <div class="math-expr">
+            <span class="t-ans"><i>S</i></span>
+            <span>=</span>
+            <span>(1 &minus;</span> <span class="t-prob"><i>&mu;</i></span><span>) &middot;</span>
+            <span class="t-query"><i>S</i><sub>Anserini</sub></span>
+            <span>+</span>
+            <span class="t-prob"><i>&mu;</i></span>
+            <span>&middot;</span>
+            <span class="t-pos"><i>S</i><sub>BERT</sub></span>
+          </div>
+          <div class="live-readout" id="ch2-live-eq">
+            <span class="stat-chip"><span class="t-prob">&mu;</span> = <span id="ch2-mu-txt">0.55</span></span>
+            <span class="stat-chip">Winner: <span class="t-ans" id="ch2-win-txt">Denver Broncos</span></span>
+            <span class="stat-chip"><span class="t-ans">S</span> = <span id="ch2-score-txt">8.42</span></span>
+          </div>
+        </div>
+      </div>
+
+      <span class="stage-label">3. Interactive BERT Span &amp; BERTserini Simulator</span>
+      <div class="canvas-frame tall-frame">
+        <canvas id="ch2-canvas" width="1040" height="410"></canvas>
+      </div>
+      <div class="controls-bar">
+        <div class="btn-group" id="ch2-qbtns">
+          <button class="ctrl-btn active" data-q="0">Q1: Super Bowl 50 winner?</button>
+          <button class="ctrl-btn" data-q="1">Q2: What does AFC stand for?</button>
+          <button class="ctrl-btn" data-q="2">Q3: Year of Super Bowl 50?</button>
+        </div>
+        <label class="slider-wrap">
+          <span>BERT weight <span class="t-prob">&mu;</span>:</span>
+          <input type="range" id="ch2-mu" min="0" max="1" step="0.01" value="0.55" />
+          <span class="slider-val" id="ch2-mu-val">0.55</span>
+        </label>
+        <button class="ctrl-btn active-pos" id="ch2-attn-toggle">Attention Beams: ON</button>
+      </div>
+      <div class="sim-caption">
+        <span>&#9656;</span>
+        <span>Slide <span class="t-prob">&mu;</span> from <strong>0</strong> (pure Anserini BM25 retriever score, where a keyword-stuffed distractor passage can win) toward <strong>1</strong> (pure BERT span score) to see how combining both signals isolates the right answer.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 3: MULTI-PASSAGE TRAINING & SHARED NORMALIZATION -->
+  <section class="chapter" id="ch3">
+    <div class="chapter-card">
+      <div class="chapter-header">
+        <div>
+          <div class="chapter-num">Chapter 03</div>
+          <h2 class="chapter-title">Multi-Passage Training &amp; Shared Normalization</h2>
+        </div>
+        <span class="pill pill-neg">Curing the "Forced Guess" Flaw</span>
+      </div>
+
+      <span class="stage-label">1. Intuition</span>
+      <div class="intuition-grid">
+        <div class="mini-card">
+          <h4>The "Forced Guess" Flaw</h4>
+          <p>Standard single-passage softmax forces probabilities inside <em>each</em> paragraph to sum to 100%. Hand it a <span class="t-neg">paragraph about dogs</span> for <em>"What is the capital of France?"</em> and it confidently picks <span class="t-neg">"Golden Retriever"</span> just because it had the least-bad logit in that paragraph.</p>
+        </div>
+        <div class="mini-card">
+          <h4>Grading on a Global Curve</h4>
+          <p><strong>Shared Normalization</strong> processes each passage in a mini-batch independently, then applies a single global softmax denominator across <em>all spans in all passages</em> simultaneously—making cross-passage scores directly comparable.</p>
+        </div>
+        <div class="mini-card">
+          <h4>Power of Non-Answer Paragraphs</h4>
+          <p>Intentionally including irrelevant <span class="t-neg">non-answer paragraphs</span> during training teaches the Reader <strong>restraint</strong>: it learns to assign near-0% probability to bad sources, dramatically stabilizing open-domain QA.</p>
+        </div>
+      </div>
+
+      <span class="stage-label">2. Color-Coded Equation (Local vs. Global Softmax)</span>
+      <div class="eq-box">
+        <div class="eq-row">
+          <div class="math-expr" id="ch3-eq-display">
+            <span class="t-prob"><i>P</i><sub>shared</sub></span><span>(</span><span class="t-ans"><i>s, e</i></span><span>,</span> <span class="t-pos"><i>p<sub>i</sub></i></span> <span>|</span> <span class="t-query"><i>q</i></span><span>, <i>B</i>)</span>
+            <span>=</span>
+            <span class="math-frac">
+              <span class="num">exp( <i>f</i>(<span class="t-ans"><i>s, e</i></span>, <span class="t-pos"><i>p<sub>i</sub></i></span>, <span class="t-query"><i>q</i></span>) )</span>
+              <span class="den">
+                <span class="math-op-stack"><span class="op-sym">&sum;</span><span class="lim-bot"><span class="t-pos"><i>p<sub>j</sub></i></span> &isin; <i>B</i></span></span>
+                <span class="math-op-stack"><span class="op-sym">&sum;</span><span class="lim-bot">(<span class="t-ans"><i>s',e'</i></span>) &isin; <i>p<sub>j</sub></i></span></span>
+                exp( <i>f</i>(<span class="t-ans"><i>s', e'</i></span>, <span class="t-pos"><i>p<sub>j</sub></i></span>, <span class="t-query"><i>q</i></span>) )
+              </span>
+            </span>
+          </div>
+          <div class="live-readout">
+            <span class="stat-chip">Paris: <span class="t-pos" id="ch3-p-paris">92.4%</span></span>
+            <span class="stat-chip">Lyon: <span class="t-ans" id="ch3-p-lyon">7.1%</span></span>
+            <span class="stat-chip">Golden Retriever: <span class="t-neg" id="ch3-p-dog">0.5%</span></span>
+          </div>
+        </div>
+      </div>
+
+      <span class="stage-label">3. Interactive Softmax Normalization Lab</span>
+      <div class="canvas-frame">
+        <canvas id="ch3-canvas" width="1040" height="360"></canvas>
+      </div>
+      <div class="controls-bar">
+        <div class="btn-group" id="ch3-mode-btns">
+          <button class="ctrl-btn" data-norm="single">Single-Passage Softmax (Flawed)</button>
+          <button class="ctrl-btn active-pos" data-norm="shared">Shared Normalization (Global)</button>
+        </div>
+        <label class="slider-wrap">
+          <span>Paris Logit:</span>
+          <input type="range" id="ch3-paris-logit" min="2.0" max="8.0" step="0.1" value="6.2" />
+          <span class="slider-val" id="ch3-paris-val">6.2</span>
+        </label>
+        <label class="slider-wrap">
+          <span>Dog Passage Noise:</span>
+          <input type="range" id="ch3-dog-logit" min="-2.0" max="3.0" step="0.1" value="0.8" />
+          <span class="slider-val" id="ch3-dog-val">0.8</span>
+        </label>
+      </div>
+      <div class="sim-caption" id="ch3-caption">
+        <span>&#9656;</span>
+        <span>Toggle between <strong>Single-Passage Softmax</strong> and <strong>Shared Normalization</strong>. Notice how Single-Passage Softmax forces the irrelevant dog passage to output an absurd ~75%+ confidence on <em>"Golden Retriever"</em>!</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 4: ANSWER RE-RANKING & JOINT TRAINING (R3) -->
+  <section class="chapter" id="ch4">
+    <div class="chapter-card">
+      <div class="chapter-header">
+        <div>
+          <div class="chapter-num">Chapter 04</div>
+          <h2 class="chapter-title">Answer Re-Ranking &amp; Reinforced Ranker-Reader (R&sup3;)</h2>
+        </div>
+        <span class="pill pill-prob">Consensus, Coverage &amp; Policy Gradients</span>
+      </div>
+
+      <span class="stage-label">1. Intuition</span>
+      <div class="intuition-grid">
+        <div class="mini-card">
+          <h4>Answer Re-Ranking: Consensus &amp; Coverage</h4>
+          <p>Every passage returns a candidate answer. A smart Re-ranker balances <strong>(1) Consensus</strong> (supported by multiple independent passages) and <strong>(2) Coverage</strong> (the <em>union</em> of supporting evidence covers all constraints in the question, e.g., both <em>director</em> and <em>release year</em>).</p>
+        </div>
+        <div class="mini-card">
+          <h4>Deep Passage Re-Ranker &amp; Latency Motivation</h4>
+          <p>Running the heavy neural Reader on every retriever candidate is <strong>prohibitively slow (high latency)</strong>. A lightweight second-stage binary BERT classifier scores (<span class="t-query">question</span>, <span class="t-pos">passage</span>) independently to keep only likely answer-bearing passages&mdash;delivering roughly a <strong>+2% gain</strong> over a standard BERT reader (note: explicit sentence-level matching may not help).</p>
+        </div>
+        <div class="mini-card">
+          <h4>Joint Training via R&sup3; (REINFORCE)</h4>
+          <p>In <strong>Reinforced Ranker-Reader (R&sup3;)</strong>, the Ranker samples a passage <span class="t-pos">&tau;</span> ~ <span class="t-prob">&pi;(&tau;|q)</span>, the Reader extracts an answer <span class="t-ans">a<sup>rc</sup></span>, and a bounded reward <span class="t-ans">r</span> measuring answer accuracy updates the Ranker via <strong>policy gradient</strong> while standard backprop updates the Reader.</p>
+        </div>
+      </div>
+
+      <span class="stage-label">2. Color-Coded Equations (R&sup3; Inference &amp; Policy Gradient)</span>
+      <div class="eq-box">
+        <div class="eq-row">
+          <div class="math-expr">
+            <span class="t-prob">Pr</span>(<span class="t-ans"><i>a</i></span>, <span class="t-pos"><i>&tau;</i></span>)
+            <span>=</span>
+            <span class="t-prob">Pr</span>(<span class="t-ans"><i>a</i></span> | <span class="t-pos"><i>&tau;</i></span>) <span class="t-prob">Pr</span>(<span class="t-pos"><i>&tau;</i></span>)
+            <span>=</span>
+            <span class="t-ans"><i>e</i><sup>&minus;<i>L</i>(<i>a</i> | &tau;, <i>q</i>)</sup></span>
+            <span class="t-prob">&pi;</span>(<span class="t-pos"><i>&tau;</i></span> | <span class="t-query"><i>q</i></span>)
+            <span style="margin: 0 0.7rem; color: var(--dim);">|</span>
+            <span>&Delta;<i>&phi;</i> &prop;</span>
+            <span class="t-ans"><i>r</i></span>
+            <span class="math-frac"><span class="num">&part;</span><span class="den">&part;<i>&phi;</i></span></span>
+            <span>log</span> <span class="t-prob">&pi;</span>(<span class="t-pos"><i>&tau;</i></span> | <span class="t-query"><i>q</i></span>)
+          </div>
+          <div class="live-readout" id="ch4-readout">
+            <span class="stat-chip" id="ch4-stat1">Coverage &alpha;: 0.65</span>
+            <span class="stat-chip" id="ch4-stat2">Top Candidate: Nolan (2010)</span>
+          </div>
+        </div>
+      </div>
+
+      <span class="stage-label">3. Interactive Re-Ranker &amp; R&sup3; Simulator</span>
+      <div class="canvas-frame tall-frame">
+        <canvas id="ch4-canvas" width="1040" height="410"></canvas>
+      </div>
+      <div class="controls-bar">
+        <div class="btn-group" id="ch4-tabs">
+          <button class="ctrl-btn active" data-tab="rerank">A: Consensus vs. Coverage</button>
+          <button class="ctrl-btn" data-tab="r3">B: R&sup3; Joint Training Loop</button>
+        </div>
+        <div id="ch4-rerank-ctrls" style="display:inline-flex; align-items:center; gap:0.8rem; flex-wrap:wrap;">
+          <label class="slider-wrap">
+            <span>Coverage Priority <span class="t-prob">&alpha;</span>:</span>
+            <input type="range" id="ch4-alpha" min="0" max="1" step="0.01" value="0.65" />
+            <span class="slider-val" id="ch4-alpha-val">0.65</span>
+          </label>
+        </div>
+        <div id="ch4-r3-ctrls" style="display:none; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+          <button class="ctrl-btn active-pos" id="ch4-step-btn">Step 1 Episode</button>
+          <button class="ctrl-btn" id="ch4-auto-btn">Auto-Train: OFF</button>
+          <button class="ctrl-btn" id="ch4-reset-btn">Reset Policy &pi;</button>
+        </div>
+      </div>
+      <div class="sim-caption" id="ch4-caption">
+        <span>&#9656;</span>
+        <span><strong>Mode A:</strong> Candidate A (<em>"Christopher Nolan"</em>) has 5 passages (high consensus, low coverage). Candidate B (<em>"Christopher Nolan in 2010"</em>) has 2 passages covering both director &amp; year. Slide <span class="t-prob">&alpha;</span> to see how evidence union overtakes raw frequency!</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 5: SPARSE VS DENSE RETRIEVAL & RAG -->
+  <section class="chapter" id="ch5">
+    <div class="chapter-card">
+      <div class="chapter-header">
+        <div>
+          <div class="chapter-num">Chapter 05</div>
+          <h2 class="chapter-title">Sparse vs. Dense Retrieval, MIPS &amp; RAG</h2>
+        </div>
+        <span class="pill pill-pos">DPR &bull; ORQA &bull; REALM &bull; RAG</span>
+      </div>
+
+      <span class="stage-label">1. Intuition</span>
+      <div class="intuition-grid">
+        <div class="mini-card">
+          <h4>Sparse vs. Dense Representations</h4>
+          <p><strong>Sparse (TF-IDF / BM25)</strong> encodes exact lexical presence—great for exact keywords like <em>"penicillin"</em>, but misses synonyms (<em>"bad guy"</em> vs. <em>"villain"</em>). <strong>Dense Vectors</strong> map sentences into continuous semantic space where synonyms and cross-lingual equivalents cluster together, searchable via fast <strong>Maximum Inner Product Search (MIPS)</strong>.</p>
+        </div>
+        <div class="mini-card">
+          <h4>ORQA, REALM &amp; DPR</h4>
+          <p><strong>ORQA (Lee et al., 2019)</strong> first beat BM25 via the expensive <strong>Inverse Cloze Task (ICT)</strong> (mask a sentence, retrieve its surrounding block), but its <em>passage/context encoder is not fine-tuned</em> on (<i>Q</i>, <i>A</i>) pairs, yielding suboptimal vectors. <strong>REALM</strong> backpropagates LM objective feedback directly into the retriever, retrieving on-the-fly from Wikipedia or <strong>ClueWeb</strong> during pre-training and inference. <strong>DPR</strong> showed practical bi-encoder offline indexing + MIPS cleanly beats BM25 without heavy pre-training.</p>
+        </div>
+        <div class="mini-card">
+          <h4>RAG (Lewis et al., 2021): Sequence vs. Token</h4>
+          <p><strong>Retrieval-Augmented Generation</strong> couples a <strong>DPR bi-encoder retriever</strong> with a <strong>BART denoising autoencoder generator</strong>, treating retrieved docs <span class="t-pos"><i>z</i></span> as <strong>latent variables</strong>. <strong>RAG-Sequence</strong> conditions the entire target answer on the <em>same</em> retrieved document, whereas <strong>RAG-Token</strong> can condition each generated token on a <em>different</em> document&mdash;synthesizing across passages and handling unanswerables.</p>
+        </div>
+      </div>
+
+      <span class="stage-label">2. Color-Coded Equations (MIPS Similarity &amp; RAG Marginalization)</span>
+      <div class="eq-box">
+        <div class="eq-row">
+          <div class="math-expr">
+            <span>sim(</span><span class="t-query"><i>q</i></span><span>,</span> <span class="t-pos"><i>p</i></span><span>) =</span>
+            <span class="t-query"><i>E<sub>Q</sub></i>(<i>q</i>)</span><sup>&top;</sup> <span class="t-pos"><i>E<sub>P</sub></i>(<i>p</i>)</span>
+            <span style="margin: 0 0.7rem; color: var(--dim);">|</span>
+            <span class="t-prob"><i>P</i><sub>RAG</sub></span>(<span class="t-ans"><i>y</i></span> | <span class="t-query"><i>x</i></span>)
+            <span>&approx;</span>
+            <span class="math-op-stack"><span class="op-sym">&sum;</span><span class="lim-bot"><span class="t-pos"><i>z</i></span> &isin; top-<i>K</i></span></span>
+            <span class="t-prob"><i>p<sub>&eta;</sub></i></span>(<span class="t-pos"><i>z</i></span> | <span class="t-query"><i>x</i></span>)
+            <span>&middot;</span>
+            <span class="t-ans"><i>p<sub>&theta;</sub></i></span>(<span class="t-ans"><i>y</i></span> | <span class="t-query"><i>x</i></span>, <span class="t-pos"><i>z</i></span>)
+          </div>
+          <div class="live-readout">
+            <span class="stat-chip">Top-K: <span class="t-prob" id="ch5-k-read">3</span></span>
+            <span class="stat-chip">Match: <span class="t-pos" id="ch5-match-read">96% Semantic</span></span>
+          </div>
+        </div>
+      </div>
+
+      <span class="stage-label">3. Interactive Vector Space &amp; RAG Pipeline Lab</span>
+      <div class="canvas-frame tall-frame">
+        <canvas id="ch5-canvas" width="1040" height="410"></canvas>
+      </div>
+      <div class="controls-bar">
+        <div class="btn-group" id="ch5-queries">
+          <button class="ctrl-btn active" data-q="harry">"Bad guy in Harry Potter?"</button>
+          <button class="ctrl-btn" data-q="penicillin">"Who invented penicillin?"</button>
+          <button class="ctrl-btn" data-q="spanish">"¿Villano en Harry Potter?" (ES)</button>
+        </div>
+        <div class="btn-group" id="ch5-modes">
+          <button class="ctrl-btn" data-mode="sparse">Sparse (TF-IDF)</button>
+          <button class="ctrl-btn active-pos" data-mode="dense">Dense (DPR + MIPS)</button>
+          <button class="ctrl-btn" data-mode="rag">RAG (Marginalized Gen)</button>
+        </div>
+        <label class="slider-wrap">
+          <span>Top-<i>K</i>:</span>
+          <input type="range" id="ch5-k" min="1" max="4" step="1" value="3" />
+          <span class="slider-val" id="ch5-k-val">3</span>
+        </label>
+      </div>
+      <div class="sim-caption" id="ch5-caption">
+        <span>&#9656;</span>
+        <span>Notice the <strong>Lexical Gap</strong>: on <em>"Who is the bad guy in Harry Potter?"</em>, Sparse TF-IDF misses the passage saying <em>"Lord Voldemort is the villain"</em>, whereas Dense MIPS lands right on it via semantic proximity!</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 6: MULTI-HOP REASONING & MDR -->
+  <section class="chapter" id="ch6">
+    <div class="chapter-card">
+      <div class="chapter-header">
+        <div>
+          <div class="chapter-num">Chapter 06</div>
+          <h2 class="chapter-title">Multi-Hop Reasoning &amp; Multi-Hop Dense Retrieval (MDR)</h2>
+        </div>
+        <span class="pill pill-ans">Bridge Entities &bull; HotpotQA &bull; FEVER</span>
+      </div>
+
+      <span class="stage-label">1. Intuition</span>
+      <div class="intuition-grid">
+        <div class="mini-card">
+          <h4>Corpus-Dependent Multi-Hop, Coreference &amp; Bridges</h4>
+          <p>Even simple stories need multi-hop links&mdash;e.g. bAbI: <em>&ldquo;Jack went up the hill. Jack put down the pail. Where did <strong>he</strong> put the pail?&rdquo;</em> requires resolving pronoun <span class="t-query">he &rarr; Jack</span> plus a spatial hop (<em>on the hill</em>). In Wikipedia, <em>&ldquo;In which city was Facebook first launched?&rdquo;</em> finds Doc 1 naming <span class="t-ans">Harvard University</span> (<strong>Bridge Entity</strong>) to retrieve Doc 2 revealing <span class="t-pos">Cambridge, Massachusetts</span>.</p>
+        </div>
+        <div class="mini-card">
+          <h4>Hyperlink Baselines, BLINK &amp; MDR</h4>
+          <p>Graph baselines like <strong>Graph Retriever</strong> crawl Wikipedia hyperlinks (failing in medical/open web domains) and rerank 50&ndash;500 chains; <strong>BLINK</strong> uses a bi-encoder inner product between an entity-in-context and its entity description for entity linking, while <strong>Recursive Dense Retriever</strong> boosts EM/F1 via iterative dense search. <strong>MDR (Xiong et al., 2020)</strong> drops hyperlinks altogether: it uses a <strong>shared RoBERTa encoder</strong> (for queries &amp; passages, unlike separate DPR encoders), concatenates <span class="code-tag">[Q, D1]</span> &rarr; MIPS &rarr; <span class="code-tag">D2</span>, and maintains a <strong>frozen memory bank</strong> of passage vectors specifically to <em>increase the number of negative samples</em> during training.</p>
+        </div>
+        <div class="mini-card">
+          <h4>Why Retrieval + Re-Ranking Is Crucial</h4>
+          <p>On HotpotQA, retrieval-free BART scores just <strong>14.5 EM</strong> vs. <strong>60.0 EM</strong> with retrieval. MDR achieves <strong>80.2 R@20</strong> (vs. 36.8 TF-IDF), and adding cross-attention re-ranking jumps Supporting-Fact EM from <strong>65.9 &rarr; 81.2</strong> and Answer Recall from <strong>75.4 &rarr; 88.2</strong>!</p>
+        </div>
+      </div>
+
+      <span class="stage-label">2. Color-Coded Equations (Iterative Sequence Retrieval)</span>
+      <div class="eq-box">
+        <div class="eq-row">
+          <div class="math-expr">
+            <span class="t-prob"><i>P</i></span>(<span class="t-pos"><i>p</i><sub>seq</sub></span> | <span class="t-query"><i>q</i></span>)
+            <span>=</span>
+            <span class="t-prob"><i>P</i></span>(<span class="t-pos"><i>p</i><sub>1</sub></span> | <span class="t-query"><i>q</i></span>)
+            <span class="math-op-stack"><span class="lim-top"><i>n</i></span><span class="op-sym">&prod;</span><span class="lim-bot"><i>t</i>=2</span></span>
+            <span class="t-prob"><i>P</i></span>(<span class="t-pos"><i>p<sub>t</sub></i></span> | <span class="t-query"><i>q</i></span>, <span class="t-pos"><i>p</i><sub><i>t</i>&minus;1</sub></span>)
+            <span style="margin: 0 0.65rem; color: var(--dim);">,</span>
+            <span class="t-prob"><i>P</i></span>(<span class="t-pos"><i>p<sub>t</sub></i></span> | <span class="t-query"><i>q</i></span>, <span class="t-pos"><i>p</i><sub><i>t</i>&minus;1</sub></span>)
+            <span>=</span>
+            <span class="math-frac">
+              <span class="num">exp( <i>f</i>(<span class="t-query"><i>q<sub>t</sub></i></span>, <span class="t-pos"><i>p<sub>t</sub></i></span>) )</span>
+              <span class="den"><span class="math-op-stack"><span class="op-sym">&sum;</span><span class="lim-bot"><i>p</i> &isin; &#119966;</span></span> exp( <i>f</i>(<span class="t-query"><i>q<sub>t</sub></i></span>, <i>p</i>) )</span>
+            </span>
+            <span style="margin-left:0.45rem; font-size:0.9em; color:var(--muted);">where <span class="t-query"><i>q<sub>t</sub></i></span> = <i>g</i>(<span class="t-query"><i>q</i></span>, <span class="t-pos"><i>p</i><sub><i>t</i>&minus;1</sub></span>)</span>
+          </div>
+          <div class="live-readout">
+            <span class="stat-chip" id="ch6-step-badge">Stage: Hop 1 &rarr; Bridge</span>
+            <span class="stat-chip" id="ch6-prob-badge">Chain P = 0.79</span>
+          </div>
+        </div>
+      </div>
+
+      <span class="stage-label">3. Interactive Multi-Hop Dense Retrieval &amp; Benchmarks</span>
+      <div class="canvas-frame tall-frame">
+        <canvas id="ch6-canvas" width="1040" height="410"></canvas>
+      </div>
+      <div class="controls-bar">
+        <div class="btn-group" id="ch6-steps">
+          <button class="ctrl-btn active" data-step="0">1. Hop 1 (RoBERTa[Q])</button>
+          <button class="ctrl-btn" data-step="1">2. Reformulate [Q, D1]</button>
+          <button class="ctrl-btn" data-step="2">3. Hop 2 MIPS &rarr; D2</button>
+          <button class="ctrl-btn" data-step="3">4. Cross-Attn Rerank</button>
+        </div>
+        <button class="ctrl-btn active-ans" id="ch6-bench-btn">View Benchmarks: OFF</button>
+        <button class="ctrl-btn" id="ch6-example-btn">Example: Facebook (Bridge)</button>
+      </div>
+      <div class="sim-caption" id="ch6-caption">
+        <span>&#9656;</span>
+        <span>Step through <strong>Multi-Hop Dense Retrieval (MDR)</strong> using a shared RoBERTa encoder and frozen memory bank of negatives—then toggle <strong>View Benchmarks</strong> to inspect HotpotQA &amp; FEVER gains from the lecture tables.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- QA DATASETS & BENCHMARKS REFERENCE -->
+  <section class="chapter" id="datasets">
+    <div class="chapter-card">
+      <div class="chapter-header">
+        <div>
+          <div class="chapter-num">Reference</div>
+          <h2 class="chapter-title">QA Datasets &amp; Benchmarks Reference</h2>
+        </div>
+        <span class="pill pill-pos">Single-Hop &bull; Multi-Hop &bull; Fact Verification</span>
+      </div>
+
+      <div class="matrix-wrap">
+        <table class="synth-table">
+          <thead>
+            <tr>
+              <th>Dataset</th>
+              <th>Task / Reasoning Type</th>
+              <th>Source &amp; Evidence Construction</th>
+              <th>Key Characteristics</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong class="t-query">SQuAD v1 / v2</strong></td>
+              <td>Extractive Span Selection</td>
+              <td>Wikipedia passage&ndash;question&ndash;answer triples</td>
+              <td>Multiple questions may share the same answer; <strong>v1</strong> has answerable questions only, <strong>v2</strong> adds <strong>unanswerable</strong> questions.</td>
+            </tr>
+            <tr>
+              <td><strong class="t-query">Natural Questions (NQ)</strong></td>
+              <td>Open-Domain Factoid QA</td>
+              <td>Real Google search logs + crowdworker-annotated Wikipedia evidence</td>
+              <td>Captures genuine user information needs rather than questions written while reading a passage.</td>
+            </tr>
+            <tr>
+              <td><strong class="t-ans">TriviaQA</strong></td>
+              <td>Compositional Reading Comp.</td>
+              <td>Trivia enthusiasts&rsquo; QA pairs + independently gathered web docs</td>
+              <td>~<strong>6 evidence documents per question</strong> on average, enabling high-quality distant supervision.</td>
+            </tr>
+            <tr>
+              <td><strong class="t-ans">SearchQA</strong></td>
+              <td>Open-Domain Trivia QA</td>
+              <td><em>Jeopardy!</em> QA archive augmented with web search snippets</td>
+              <td>Search query snippets supply noisy retrieved text evidence around each QA pair.</td>
+            </tr>
+            <tr>
+              <td><strong class="t-ans">Quasar-T</strong></td>
+              <td>Web-Scale Trivia QA</td>
+              <td>Trivia questions over <strong>ClueWeb09</strong> (~1 billion web pages)</td>
+              <td>Tests searching and reading across massive, noisy open-web document collections.</td>
+            </tr>
+            <tr>
+              <td><strong class="t-pos">FEVER</strong></td>
+              <td>Multi-Evidence Fact Verification</td>
+              <td>Wikipedia claims mutated by altering keywords to form test claims</td>
+              <td>3-way classification with evidence retrieval: <strong>Supported</strong>, <strong>Refuted</strong>, or <strong>Not Enough Info</strong>.</td>
+            </tr>
+            <tr>
+              <td><strong class="t-prob">bAbI</strong></td>
+              <td>Synthetic Reasoning / Coreference</td>
+              <td>Automatically generated short story&ndash;question sequences</td>
+              <td>Tests discrete reasoning skills such as pronoun coreference and spatial tracking (e.g., <em>Jack / pail</em>).</td>
+            </tr>
+            <tr>
+              <td><strong class="t-pos">HotpotQA</strong></td>
+              <td>Explainable Multi-Hop QA</td>
+              <td>Crowdsourced multi-document Wikipedia bridge &amp; comparison questions</td>
+              <td>Unconstrained by KB schemas; provides <strong>sentence-level supporting facts</strong> for strong supervision &amp; explainability.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- CLOSING SYNTHESIS MATRIX -->
+  <section class="chapter" id="matrix">
+    <div class="chapter-card">
+      <div class="chapter-header">
+        <div>
+          <div class="chapter-num">Synthesis</div>
+          <h2 class="chapter-title">Complete Comparison Matrix of Open-Domain QA Paradigms</h2>
+        </div>
+        <span class="pill pill-query">Concepts &bull; Formulations &bull; Tradeoffs</span>
+      </div>
+
+      <div class="matrix-wrap">
+        <table class="synth-table">
+          <thead>
+            <tr>
+              <th>Method / Component</th>
+              <th>Core Mechanism / Formula</th>
+              <th>Key Strength</th>
+              <th>Primary Limitation / Tradeoff</th>
+              <th>Lecture Evidence</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong class="t-query">Vanilla Sparse Retriever</strong><br/><span style="color:var(--dim);font-size:0.78rem;">TF-IDF / BM25 (Anserini)</span></td>
+              <td>Inverted index lexical term matching; sparse bag-of-words vectors</td>
+              <td>Zero training required; scales incrementally to new documents &amp; domains</td>
+              <td>Lexical gap: misses synonyms, paraphrases, and out-of-vocabulary words</td>
+              <td>HotpotQA R@20: 36.8; FEVER F1: 19.5</td>
+            </tr>
+            <tr>
+              <td><strong class="t-ans">BERT Extractive Reader</strong><br/><span style="color:var(--dim);font-size:0.78rem;">Span Prediction</span></td>
+              <td><span class="code-tag">[CLS] Q [SEP] P</span> &rarr; bidirectional vectors <i>T<sub>i</sub></i> &rarr; start/end span logits</td>
+              <td>Deep question-passage cross-attention; fast &amp; precise exact span extraction</td>
+              <td>Cannot synthesize across passages; forced guess if trained on 1 passage</td>
+              <td>SQuAD / TriviaQA; Distant Supervision (Q,A)&rarr;(P,Q,A)</td>
+            </tr>
+            <tr>
+              <td><strong class="t-ans">BERTserini</strong><br/><span style="color:var(--dim);font-size:0.78rem;">Yang et al., 2019</span></td>
+              <td><i>S</i> = (1 &minus; &mu;)<i>S</i><sub>Anserini</sub> + &mu;<i>S</i><sub>BERT</sub> (softmax removed across spans)</td>
+              <td>Fuses lexical relevance with neural span confidence across granularities</td>
+              <td>Still limited by sparse Anserini recall on semantic queries</td>
+              <td>SQuAD Open EM: 27.1 (DrQA) &rarr; <strong>38.6</strong></td>
+            </tr>
+            <tr>
+              <td><strong class="t-pos">Shared Normalization</strong><br/><span style="color:var(--dim);font-size:0.78rem;">Multi-Passage Training</span></td>
+              <td>Global softmax denominator pooled over all spans across mini-batch <i>B</i></td>
+              <td>Eliminates forced guesses; non-answer paragraphs teach model restraint</td>
+              <td>Requires larger mini-batches containing sampled negative paragraphs</td>
+              <td>Significantly more stable cross-passage calibration</td>
+            </tr>
+            <tr>
+              <td><strong class="t-prob">Answer Re-Ranker &amp; R&sup3;</strong><br/><span style="color:var(--dim);font-size:0.78rem;">Consensus, Coverage, REINFORCE</span></td>
+              <td>Pr(<i>a</i>,&tau;) = <i>e</i><sup>&minus;<i>L</i>(<i>a</i>|&tau;,<i>q</i>)</sup>&pi;(&tau;|<i>q</i>); Policy gradient <i>r</i>&nabla;<sub>&phi;</sub>log&pi;(&tau;|<i>q</i>)</td>
+              <td>Aggregates multi-passage consensus &amp; info union; aligns ranker to reader accuracy</td>
+              <td>RL policy gradient updates have higher variance than supervised learning</td>
+              <td>Balances frequency vs. full question coverage</td>
+            </tr>
+            <tr>
+              <td><strong class="t-prob">Dense Passage Retrieval</strong><br/><span style="color:var(--dim);font-size:0.78rem;">DPR / ORQA / REALM</span></td>
+              <td>Bi-encoder MIPS: sim(<i>q</i>,<i>p</i>) = <i>E<sub>Q</sub></i>(<i>q</i>)<sup>&top;</sup><i>E<sub>P</sub></i>(<i>p</i>) over offline index</td>
+              <td>Captures synonyms &amp; cross-lingual clusters; fast approximate NN search</td>
+              <td>Needs large query-doc pairs; bi-encoder lacks cross-attention until rerank</td>
+              <td>Outperforms BM25 in Open-Domain QA; complementary to sparse</td>
+            </tr>
+            <tr>
+              <td><strong class="t-ans">RAG</strong><br/><span style="color:var(--dim);font-size:0.78rem;">Lewis et al., 2021</span></td>
+              <td><i>P</i>(<i>y</i>|<i>x</i>) &approx; &sum;<sub><i>z</i></sub> <i>p<sub>&eta;</sub></i>(<i>z</i>|<i>x</i>) <i>p<sub>&theta;</sub></i>(<i>y</i>|<i>x</i>,<i>z</i>) (latent retrieved docs)</td>
+              <td>Synthesizes across multiple docs; flexible formatting; handles unanswerables</td>
+              <td>Higher latency; generative outputs harder to evaluate than exact spans</td>
+              <td>End-to-end backprop through query encoder &amp; generator</td>
+            </tr>
+            <tr>
+              <td><strong class="t-pos">Multi-Hop Dense Retrieval</strong><br/><span style="color:var(--dim);font-size:0.78rem;">MDR (Xiong et al., 2020)</span></td>
+              <td>Iterative <i>q<sub>t</sub></i> = <i>g</i>(<i>q</i>, <i>p</i><sub><i>t</i>&minus;1</sub>) via shared RoBERTa + memory bank + cross-attn rerank</td>
+              <td>No Wikipedia hyperlinks needed; chains bridge entities across 5M+ dense docs</td>
+              <td>Requires cross-attention re-ranking step to maximize multi-doc precision</td>
+              <td>HotpotQA R@20: <strong>80.2</strong>; Rerank SP EM: <strong>81.2</strong>; FEVER F1: <strong>55.0</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="unifying-q" style="margin-top: 1.25rem; margin-bottom: 0;">
+        <strong>Key Lecture Takeaways:</strong> (1) <strong>Simple, efficient Retriever&ndash;Reader pipelining</strong> consistently outperforms complicated end-to-end pre-training schemes while remaining fast enough to optimize for real domains. (2) While dense retrieval is faster and stronger than sparse baselines, <strong>bi-encoder optimization remains challenging</strong> (sensitive to negatives, memory banks, and domain shift).
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Interactive Open-Domain QA &amp; Multi-Hop Retrieval Visual Explainer &bull; Pure HTML5 Canvas &amp; Vanilla JavaScript
+  </footer>
+</main>
+
+<script>
+(function() {
+  "use strict";
+
+  /* =========================================================
+     SHARED CANVAS UTILITIES & THEME CONSTANTS
+     ========================================================= */
+  const COL = {
+    bg: "#090c12",
+    grid: "rgba(148, 163, 184, 0.06)",
+    text: "#e2e8f0",
+    muted: "#94a3b8",
+    dim: "#64748b",
+    query: "#38bdf8",
+    ans: "#fbbf24",
+    pos: "#34d399",
+    neg: "#fb7185",
+    prob: "#a78bfa",
+    card: "#131926",
+    stroke: "rgba(148, 163, 184, 0.25)"
+  };
+
+  function setupCanvas(canvas) {
+    const rect = canvas.getBoundingClientRect();
+    const cssW = rect.width > 0 ? rect.width : (parseInt(canvas.getAttribute("width"), 10) || 960);
+    const cssH = rect.height > 0 ? rect.height : (parseInt(canvas.getAttribute("height"), 10) || 360);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const targetW = Math.round(cssW * dpr);
+    const targetH = Math.round(cssH * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w: cssW, h: cssH, dpr };
+  }
+
+  function drawGrid(ctx, w, h, step) {
+    const s = step || 32;
+    ctx.fillStyle = COL.bg;
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = COL.grid;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = s; x < w; x += s) {
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+    }
+    for (let y = s; y < h; y += s) {
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+    }
+    ctx.stroke();
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    const rad = Math.min(r || 8, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  }
+
+  function drawBox(ctx, x, y, w, h, opts) {
+    const o = opts || {};
+    ctx.save();
+    if (o.glow) {
+      ctx.shadowColor = o.glow;
+      ctx.shadowBlur = o.glowBlur || 16;
+    }
+    roundRect(ctx, x, y, w, h, o.r || 10);
+    ctx.fillStyle = o.fill || "rgba(19, 25, 38, 0.92)";
+    ctx.fill();
+    ctx.lineWidth = o.lineWidth || 1.5;
+    ctx.strokeStyle = o.stroke || COL.stroke;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawArrow(ctx, x1, y1, x2, y2, color, width, dashed) {
+    ctx.save();
+    ctx.strokeStyle = color || COL.muted;
+    ctx.fillStyle = color || COL.muted;
+    ctx.lineWidth = width || 2;
+    if (dashed) ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    const hl = 8;
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - hl * Math.cos(ang - 0.42), y2 - hl * Math.sin(ang - 0.42));
+    ctx.lineTo(x2 - hl * Math.cos(ang + 0.42), y2 - hl * Math.sin(ang + 0.42));
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  const resizeCallbacks = [];
+  let resizeTimer = null;
+  window.addEventListener("resize", function() {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function() {
+      resizeCallbacks.forEach(function(fn) {
+        try { fn(); } catch (e) { console.error(e); }
+      });
+    }, 90);
+  });
+
+  function observeCanvas(canvas, onResize) {
+    resizeCallbacks.push(onResize);
+    if (typeof ResizeObserver !== "undefined" && canvas.parentElement) {
+      try {
+        const ro = new ResizeObserver(function() { onResize(); });
+        ro.observe(canvas.parentElement);
+      } catch (e) { /* fallback already wired */ }
+    }
+  }
+
+  /* Scroll Progress + Active Nav Highlight */
+  function initScrollUI() {
+    const bar = document.getElementById("scroll-progress");
+    const links = Array.from(document.querySelectorAll(".nav-links a"));
+    const targets = links.map(function(a) { return document.querySelector(a.getAttribute("href")); });
+    function onScroll() {
+      const docH = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = docH > 0 ? Math.min(100, Math.max(0, (window.scrollY / docH) * 100)) : 0;
+      if (bar) bar.style.width = pct.toFixed(1) + "%";
+      let activeIdx = -1;
+      targets.forEach(function(el, i) {
+        if (!el) return;
+        const top = el.getBoundingClientRect().top;
+        if (top <= 160) activeIdx = i;
+      });
+      links.forEach(function(a, i) {
+        a.classList.toggle("active", i === activeIdx);
+      });
+    }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+  }
+
+  /* =========================================================
+     HERO CANVAS: LIVE OVERVIEW ANIMATION
+     ========================================================= */
+  function initHero() {
+    const canvas = document.getElementById("hero-canvas");
+    if (!canvas) return;
+    let state = setupCanvas(canvas);
+    observeCanvas(canvas, function() { state = setupCanvas(canvas); });
+
+    // Generate deterministic corpus nodes in the middle band
+    const corpus = [];
+    for (let i = 0; i < 38; i++) {
+      const angle = i * 2.39996;
+      const r = 0.16 + 0.34 * Math.sqrt((i + 1) / 38);
+      corpus.push({
+        nx: 0.44 + Math.cos(angle) * r * 0.42,
+        ny: 0.50 + Math.sin(angle) * r * 0.72,
+        phase: i * 0.45,
+        isHop1: i === 6,
+        isHop2: i === 19,
+        isDist: i === 12 || i === 27
+      });
+    }
+
+    let t = 0;
+    function draw() {
+      const { ctx, w, h } = state;
+      drawGrid(ctx, w, h, 30);
+
+      const qx = w * 0.12, qy = h * 0.5;
+      const ax = w * 0.87, ay = h * 0.5;
+
+      // Subtle semantic halo around corpus
+      const grad = ctx.createRadialGradient(w * 0.44, h * 0.5, 10, w * 0.44, h * 0.5, w * 0.24);
+      grad.addColorStop(0, "rgba(167, 139, 250, 0.12)");
+      grad.addColorStop(1, "rgba(167, 139, 250, 0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Compute hop coordinates
+      let h1 = { x: w * 0.37, y: h * 0.32 };
+      let h2 = { x: w * 0.56, y: h * 0.64 };
+      corpus.forEach(function(n) {
+        const px = n.nx * w;
+        const py = n.ny * h + Math.sin(t * 0.9 + n.phase) * 3;
+        n.px = px; n.py = py;
+        if (n.isHop1) h1 = { x: px, y: py };
+        if (n.isHop2) h2 = { x: px, y: py };
+      });
+
+      // Faint mesh edges
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.08)";
+      ctx.lineWidth = 1;
+      for (let i = 0; i < corpus.length; i++) {
+        for (let j = i + 1; j < corpus.length; j++) {
+          const d = Math.hypot(corpus[i].px - corpus[j].px, corpus[i].py - corpus[j].py);
+          if (d < Math.min(w, h) * 0.24) {
+            ctx.beginPath();
+            ctx.moveTo(corpus[i].px, corpus[i].py);
+            ctx.lineTo(corpus[j].px, corpus[j].py);
+            ctx.stroke();
+          }
+        }
+      }
+
+      // Animated multi-hop cycle (0..1)
+      const cycle = (t * 0.22) % 1;
+
+      // Draw active path segments
+      function drawGlowingBeam(x1, y1, x2, y2, prog, color) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = 0.3;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        if (prog > 0) {
+          const p = Math.min(1, prog);
+          const cx = lerp(x1, x2, p);
+          const cy = lerp(y1, y2, p);
+          ctx.globalAlpha = 0.95;
+          ctx.shadowColor = color;
+          ctx.shadowBlur = 14;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(cx, cy);
+          ctx.stroke();
+
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Segment 1: Query -> Hop 1
+      drawGlowingBeam(qx + 56, qy, h1.x, h1.y, cycle * 3, COL.query);
+      // Segment 2: Hop 1 -> Hop 2 (Bridge Entity)
+      drawGlowingBeam(h1.x, h1.y, h2.x, h2.y, (cycle - 0.33) * 3, COL.prob);
+      // Segment 3: Hop 2 -> Answer
+      drawGlowingBeam(h2.x, h2.y, ax - 58, ay, (cycle - 0.66) * 3, COL.pos);
+
+      // Draw Corpus Nodes
+      corpus.forEach(function(n) {
+        ctx.save();
+        let rad = 3.8;
+        let col = "rgba(148, 163, 184, 0.38)";
+        if (n.isHop1) {
+          rad = 9; col = COL.pos;
+          ctx.shadowColor = COL.pos; ctx.shadowBlur = 16;
+        } else if (n.isHop2) {
+          rad = 9; col = COL.pos;
+          ctx.shadowColor = COL.pos; ctx.shadowBlur = 16;
+        } else if (n.isDist) {
+          rad = 5.5; col = COL.neg;
+        }
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(n.px, n.py, rad, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Labels on Hop 1 & Hop 2
+      ctx.font = "600 11px " + getComputedStyle(document.body).fontFamily;
+      ctx.textAlign = "center";
+      ctx.fillStyle = COL.pos;
+      ctx.fillText("Doc 1 (Bridge Entity)", h1.x, h1.y - 15);
+      ctx.fillText("Doc 2 (Evidence)", h2.x, h2.y + 22);
+
+      // Left Node: Query Box
+      drawBox(ctx, qx - 58, qy - 34, 116, 68, {
+        fill: "rgba(19, 25, 38, 0.95)",
+        stroke: COL.query,
+        glow: COL.query,
+        glowBlur: 14
+      });
+      ctx.fillStyle = COL.query;
+      ctx.font = "700 12px system-ui, sans-serif";
+      ctx.fillText("QUERY (q)", qx, qy - 8);
+      ctx.fillStyle = COL.text;
+      ctx.font = "500 11px system-ui, sans-serif";
+      ctx.fillText("Encode & Search", qx, qy + 12);
+
+      // Right Node: Answer Box
+      const ansLit = cycle > 0.85;
+      drawBox(ctx, ax - 58, ay - 34, 116, 68, {
+        fill: "rgba(19, 25, 38, 0.95)",
+        stroke: COL.ans,
+        glow: ansLit ? COL.ans : "rgba(251, 191, 36, 0.35)",
+        glowBlur: ansLit ? 22 : 10
+      });
+      ctx.fillStyle = COL.ans;
+      ctx.font = "700 12px system-ui, sans-serif";
+      ctx.fillText("ANSWER (a)", ax, ay - 8);
+      ctx.fillStyle = COL.text;
+      ctx.font = "500 11px system-ui, sans-serif";
+      ctx.fillText("Extract / Generate", ax, ay + 12);
+
+      // Top & Bottom headers on canvas
+      ctx.fillStyle = COL.muted;
+      ctx.font = "600 11px ui-monospace, monospace";
+      ctx.fillText("5M+ UNSTRUCTURED WIKIPEDIA PASSAGES (DENSE VECTOR SPACE)", w * 0.46, 26);
+
+      ctx.fillStyle = COL.prob;
+      ctx.fillText("MIPS Hop 1  →  Query Reformulation [q, p₁]  →  MIPS Hop 2  →  Reader / Generator", w * 0.5, h - 16);
+
+      t += 0.016;
+      requestAnimationFrame(draw);
+    }
+    draw();
+  }
+
+  /* =========================================================
+     CHAPTER 1: QA FORMATS & PIPELINES
+     ========================================================= */
+  function initCh1() {
+    const canvas = document.getElementById("ch1-canvas");
+    if (!canvas) return;
+    let state = setupCanvas(canvas);
+    observeCanvas(canvas, function() { state = setupCanvas(canvas); });
+
+    let mode = "span";
+    let pulse = 0;
+
+    const modeMeta = {
+      span: {
+        badge: "Mode: Two-Stage Span (SQuAD)",
+        caption: "In <strong>Span Selection</strong> (SQuAD), a vanilla TF-IDF/BM25 Retriever needs zero training and scales incrementally; the Reader extracts exact <span class='t-ans'>[BEG, END]</span> spans directly from the retrieved Wikipedia paragraph."
+      },
+      classical: {
+        badge: "Mode: Classical 5-Stage QA",
+        caption: "The <strong>Classical QA Pipeline</strong> chains 5 separate modules: (1) Detailed Question Analysis, (2) Multi-Stage Answer Generation, (3) Filtering, (4) Scoring w.r.t. question, and (5) Ranking—complex and prone to cascading errors."
+      },
+      cloze: {
+        badge: "Mode: Cloze QA (CNN/DailyMail)",
+        caption: "<strong>Cloze QA</strong> anonymizes named entities (<span class='code-tag'>Oisin Tymon &rarr; ent193</span>) inside human-written news summaries to prevent lexical co-occurrence shortcuts, creating two coupled tasks: reading + entity de-anonymization."
+      },
+      gen: {
+        badge: "Mode: Generative QA (NarrativeQA)",
+        caption: "<strong>Generative QA</strong> reads long movie scripts or story summaries (e.g., <em>Ghostbusters II</em>) and generates free-form natural language answers (<span class='t-ans'>\"her son\"</span>)—powerful, but hard to evaluate (requires NLG metrics)."
+      }
+    };
+
+    document.querySelectorAll("#ch1-modes button").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        document.querySelectorAll("#ch1-modes button").forEach(function(b) { b.classList.remove("active"); });
+        btn.classList.add("active");
+        mode = btn.getAttribute("data-mode");
+        pulse = 0;
+        document.getElementById("ch1-mode-badge").textContent = modeMeta[mode].badge;
+        document.getElementById("ch1-caption").innerHTML = "<span>&#9656;</span><span>" + modeMeta[mode].caption + "</span>";
+      });
+    });
+
+    document.getElementById("ch1-pulse").addEventListener("click", function() {
+      pulse = 0;
+    });
+
+    function drawPacket(ctx, x1, y1, x2, y2, p, color) {
+      if (p < 0 || p > 1) return;
+      const cx = lerp(x1, x2, p);
+      const cy = lerp(y1, y2, p);
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function draw() {
+      const { ctx, w, h } = state;
+      drawGrid(ctx, w, h, 28);
+      pulse = (pulse + 0.008) % 1;
+
+      const midY = h * 0.44;
+      ctx.textAlign = "center";
+
+      if (mode === "span") {
+        // 2-Stage Retriever-Reader
+        const nodes = [
+          { x: w * 0.11, w: 120, title: "QUESTION", sub: "\"Who won SB 50?\"", col: COL.query },
+          { x: w * 0.34, w: 150, title: "1. RETRIEVER", sub: "TF-IDF / BM25 / Dense", col: COL.prob },
+          { x: w * 0.62, w: 150, title: "2. READER", sub: "Read & Rank Spans", col: COL.pos },
+          { x: w * 0.87, w: 132, title: "ANSWER SPAN", sub: "[Denver Broncos]", col: COL.ans }
+        ];
+        // KB node below retriever
+        drawBox(ctx, nodes[1].x - 65, h * 0.72, 130, 56, { stroke: COL.pos, fill: "rgba(19,25,38,0.95)" });
+        ctx.fillStyle = COL.pos;
+        ctx.font = "700 11px system-ui, sans-serif";
+        ctx.fillText("KNOWLEDGE BASE", nodes[1].x, h * 0.72 + 23);
+        ctx.fillStyle = COL.muted;
+        ctx.font = "500 10.5px system-ui, sans-serif";
+        ctx.fillText("Wikipedia Passages", nodes[1].x, h * 0.72 + 41);
+
+        drawArrow(ctx, nodes[1].x - 12, midY + 34, nodes[1].x - 12, h * 0.72 - 3, COL.query, 1.8);
+        drawArrow(ctx, nodes[1].x + 12, h * 0.72 - 3, nodes[1].x + 12, midY + 34, COL.pos, 1.8);
+
+        for (let i = 0; i < nodes.length - 1; i++) {
+          const x1 = nodes[i].x + nodes[i].w / 2;
+          const x2 = nodes[i + 1].x - nodes[i + 1].w / 2;
+          drawArrow(ctx, x1 + 3, midY, x2 - 4, midY, nodes[i].col, 2.2);
+          const segP = pulse * 3 - i;
+          drawPacket(ctx, x1 + 3, midY, x2 - 4, midY, segP, nodes[i + 1].col);
+        }
+
+        nodes.forEach(function(n) {
+          drawBox(ctx, n.x - n.w / 2, midY - 34, n.w, 68, { stroke: n.col, glow: n.col, glowBlur: 10 });
+          ctx.fillStyle = n.col;
+          ctx.font = "700 11.5px system-ui, sans-serif";
+          ctx.fillText(n.title, n.x, midY - 7);
+          ctx.fillStyle = COL.text;
+          ctx.font = "500 11px system-ui, sans-serif";
+          ctx.fillText(n.sub, n.x, midY + 14);
+        });
+
+        // Bottom snippet preview
+        drawBox(ctx, w * 0.50, h * 0.72, w * 0.44, 56, { stroke: "rgba(251,191,36,0.4)" });
+        ctx.textAlign = "left";
+        ctx.fillStyle = COL.muted;
+        ctx.font = "500 11px system-ui, sans-serif";
+        ctx.fillText("Passage: \"...AFC champion ", w * 0.52, h * 0.72 + 24);
+        ctx.fillStyle = COL.ans;
+        ctx.font = "700 11px system-ui, sans-serif";
+        ctx.fillText("Denver Broncos", w * 0.52 + 138, h * 0.72 + 24);
+        ctx.fillStyle = COL.muted;
+        ctx.font = "500 11px system-ui, sans-serif";
+        ctx.fillText("defeated the Carolina Panthers 24-10 on Feb 7, 2016.\"", w * 0.52, h * 0.72 + 43);
+
+      } else if (mode === "classical") {
+        // Classical 5-Stage Pipeline
+        const stages = [
+          { t: "1. Question", s: "Analysis", col: COL.query },
+          { t: "2. Multi-Stage", s: "Ans Generation", col: COL.prob },
+          { t: "3. Filtering", s: "Q & Ans Texts", col: COL.neg },
+          { t: "4. Scoring", s: "w.r.t. Question", col: COL.pos },
+          { t: "5. Ranking", s: "Candidates", col: COL.ans }
+        ];
+        const margin = w * 0.06;
+        const spanW = w - margin * 2;
+        const boxW = Math.min(148, spanW / 5 - 22);
+        stages.forEach(function(st, i) {
+          const cx = margin + boxW / 2 + i * ((spanW - boxW) / 4);
+          if (i < stages.length - 1) {
+            const nx = margin + boxW / 2 + (i + 1) * ((spanW - boxW) / 4);
+            drawArrow(ctx, cx + boxW / 2 + 2, midY, nx - boxW / 2 - 4, midY, st.col, 2);
+            drawPacket(ctx, cx + boxW / 2 + 2, midY, nx - boxW / 2 - 4, midY, pulse * 4 - i, stages[i + 1].col);
+          }
+          drawBox(ctx, cx - boxW / 2, midY - 36, boxW, 72, { stroke: st.col, glow: st.col, glowBlur: 8 });
+          ctx.fillStyle = st.col;
+          ctx.font = "700 11.5px system-ui, sans-serif";
+          ctx.fillText(st.t, cx, midY - 6);
+          ctx.fillStyle = COL.text;
+          ctx.font = "500 11px system-ui, sans-serif";
+          ctx.fillText(st.s, cx, midY + 15);
+        });
+        drawBox(ctx, w * 0.14, h * 0.72, w * 0.72, 54, { stroke: COL.neg });
+        ctx.fillStyle = COL.neg;
+        ctx.font = "700 11.5px system-ui, sans-serif";
+        ctx.fillText("TRADEOFF: 5 HAND-ENGINEERED STAGES", w * 0.5, h * 0.72 + 21);
+        ctx.fillStyle = COL.muted;
+        ctx.font = "500 11px system-ui, sans-serif";
+        ctx.fillText("Errors in Question Analysis or Filtering cascade downstream — replaced by 2-Stage Neural Retriever-Reader.", w * 0.5, h * 0.72 + 40);
+
+      } else if (mode === "cloze") {
+        // Cloze Anonymization Flow
+        drawBox(ctx, w * 0.05, h * 0.16, w * 0.40, 145, { stroke: COL.muted });
+        ctx.textAlign = "left";
+        ctx.fillStyle = COL.query;
+        ctx.font = "700 11.5px system-ui, sans-serif";
+        ctx.fillText("ORIGINAL NEWS CONTEXT (BBC / DailyMail)", w * 0.07, h * 0.16 + 24);
+        ctx.fillStyle = COL.text;
+        ctx.font = "500 11px system-ui, sans-serif";
+        ctx.fillText("\"The BBC producer allegedly struck by Jeremy", w * 0.07, h * 0.16 + 50);
+        ctx.fillText("Clarkson... subjected producer Oisin Tymon", w * 0.07, h * 0.16 + 68);
+        ctx.fillText("to an unprovoked attack.\"", w * 0.07, h * 0.16 + 86);
+        ctx.fillStyle = COL.ans;
+        ctx.font = "600 11px system-ui, sans-serif";
+        ctx.fillText("Query: Producer X will not press charges...", w * 0.07, h * 0.16 + 114);
+        ctx.fillText("Answer: Oisin Tymon", w * 0.07, h * 0.16 + 132);
+
+        drawArrow(ctx, w * 0.46, h * 0.36, w * 0.54, h * 0.36, COL.prob, 2.5);
+        drawPacket(ctx, w * 0.46, h * 0.36, w * 0.54, h * 0.36, (pulse * 2) % 1, COL.prob);
+        ctx.textAlign = "center";
+        ctx.fillStyle = COL.prob;
+        ctx.font = "700 10.5px ui-monospace, monospace";
+        ctx.fillText("ANONYMIZE", w * 0.50, h * 0.36 - 12);
+
+        drawBox(ctx, w * 0.55, h * 0.16, w * 0.40, 145, { stroke: COL.prob, glow: COL.prob, glowBlur: 10 });
+        ctx.textAlign = "left";
+        ctx.fillStyle = COL.prob;
+        ctx.font = "700 11.5px system-ui, sans-serif";
+        ctx.fillText("ANONYMIZED CLOZE VERSION (No Co-Occurrence)", w * 0.57, h * 0.16 + 24);
+        ctx.fillStyle = COL.text;
+        ctx.font = "500 11px ui-monospace, monospace";
+        ctx.fillText("\"the ent381 producer struck by ent212...", w * 0.57, h * 0.16 + 50);
+        ctx.fillText("subjected producer ent193 to an attack.\"", w * 0.57, h * 0.16 + 68);
+        ctx.fillStyle = COL.pos;
+        ctx.fillText("Query: producer X will not press charges", w * 0.57, h * 0.16 + 104);
+        ctx.fillStyle = COL.ans;
+        ctx.fillText("Answer: ent193  (then de-anonymize!)", w * 0.57, h * 0.16 + 128);
+
+        drawBox(ctx, w * 0.16, h * 0.72, w * 0.68, 52, { stroke: COL.pos });
+        ctx.textAlign = "center";
+        ctx.fillStyle = COL.text;
+        ctx.font = "600 11.5px system-ui, sans-serif";
+        ctx.fillText("Two Coupled Problems: (1) Contextual Comprehension  +  (2) Entity Extraction / De-Anonymization", w * 0.5, h * 0.72 + 30);
+
+      } else {
+        // Generative QA (NarrativeQA)
+        drawBox(ctx, w * 0.05, h * 0.18, w * 0.33, 150, { stroke: COL.pos });
+        ctx.textAlign = "left";
+        ctx.fillStyle = COL.pos;
+        ctx.font = "700 11.5px system-ui, sans-serif";
+        ctx.fillText("CONTEXT: Ghostbusters II Script", w * 0.07, h * 0.18 + 24);
+        ctx.fillStyle = COL.muted;
+        ctx.font = "500 10.5px system-ui, sans-serif";
+        ctx.fillText("Summary: \"Dana Barrett has had a son,", w * 0.07, h * 0.18 + 48);
+        ctx.fillText("Oscar...\"", w * 0.07, h * 0.18 + 64);
+        ctx.fillText("FRANK: \"Hiya, Oscar. What do you say?\"", w * 0.07, h * 0.18 + 90);
+        ctx.fillText("FRANK (to Dana): \"That's a good-looking", w * 0.07, h * 0.18 + 108);
+        ctx.fillText("kid you got there, Ms. Barrett.\"", w * 0.07, h * 0.18 + 124);
+
+        drawBox(ctx, w * 0.44, h * 0.25, w * 0.21, 100, { stroke: COL.prob, glow: COL.prob, glowBlur: 12 });
+        ctx.textAlign = "center";
+        ctx.fillStyle = COL.prob;
+        ctx.font = "700 12px system-ui, sans-serif";
+        ctx.fillText("SEQ2SEQ / LLM", w * 0.545, h * 0.25 + 32);
+        ctx.fillStyle = COL.query;
+        ctx.font = "500 10.5px system-ui, sans-serif";
+        ctx.fillText("Q: How is Oscar", w * 0.545, h * 0.25 + 56);
+        ctx.fillText("related to Dana?", w * 0.545, h * 0.25 + 73);
+
+        drawBox(ctx, w * 0.72, h * 0.25, w * 0.23, 100, { stroke: COL.ans, glow: COL.ans, glowBlur: 14 });
+        ctx.fillStyle = COL.ans;
+        ctx.font = "700 12px system-ui, sans-serif";
+        ctx.fillText("GENERATED ANSWER", w * 0.835, h * 0.25 + 30);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "700 15px system-ui, sans-serif";
+        ctx.fillText("\"her son\"", w * 0.835, h * 0.25 + 62);
+        ctx.fillStyle = COL.muted;
+        ctx.font = "500 10px system-ui, sans-serif";
+        ctx.fillText("(Not an exact verbatim span!)", w * 0.835, h * 0.25 + 84);
+
+        drawArrow(ctx, w * 0.385, h * 0.38, w * 0.435, h * 0.38, COL.pos, 2.2);
+        drawArrow(ctx, w * 0.655, h * 0.38, w * 0.715, h * 0.38, COL.ans, 2.2);
+        drawPacket(ctx, w * 0.385, h * 0.38, w * 0.435, h * 0.38, (pulse * 2) % 1, COL.pos);
+        drawPacket(ctx, w * 0.655, h * 0.38, w * 0.715, h * 0.38, (pulse * 2 + 0.5) % 1, COL.ans);
+
+        drawBox(ctx, w * 0.16, h * 0.74, w * 0.68, 48, { stroke: COL.neg });
+        ctx.fillStyle = COL.text;
+        ctx.font = "600 11px system-ui, sans-serif";
+        ctx.fillText("Similar to Query-Based Summarization — Harder to evaluate (requires NLG metrics like BLEU / ROUGE / METEOR)", w * 0.5, h * 0.74 + 28);
+      }
+
+      requestAnimationFrame(draw);
+    }
+    draw();
+  }
+
+  /* =========================================================
+     CHAPTER 2: BERT READER & BERTSERINI
+     ========================================================= */
+  function initCh2() {
+    const canvas = document.getElementById("ch2-canvas");
+    if (!canvas) return;
+    let state = setupCanvas(canvas);
+    observeCanvas(canvas, function() { state = setupCanvas(canvas); });
+
+    const questions = [
+      {
+        qTokens: ["[CLS]", "Which", "team", "won", "SB50?", "[SEP]"],
+        pTokens: ["AFC", "champ", "Denver", "Broncos", "beat", "Panthers", "in", "2016"],
+        begIdx: 2, endIdx: 3, ans: "Denver Broncos",
+        sAnseriniGood: 6.2, sBertGood: 9.8,
+        sAnseriniDist: 8.6, sBertDist: 2.1, distAns: "Super Bowl 50"
+      },
+      {
+        qTokens: ["[CLS]", "What", "does", "AFC", "stand?", "[SEP]"],
+        pTokens: ["American", "Football", "Conf.", "(AFC)", "champ", "Denver", "Broncos", "won"],
+        begIdx: 0, endIdx: 2, ans: "American Football Conf.",
+        sAnseriniGood: 5.9, sBertGood: 9.5,
+        sAnseriniDist: 8.1, sBertDist: 2.4, distAns: "NFC"
+      },
+      {
+        qTokens: ["[CLS]", "What", "year", "was", "SB50?", "[SEP]"],
+        pTokens: ["Game", "played", "Feb", "7,", "2016", "at", "Levi's", "Stadium"],
+        begIdx: 4, endIdx: 4, ans: "2016",
+        sAnseriniGood: 6.4, sBertGood: 9.6,
+        sAnseriniDist: 8.5, sBertDist: 1.9, distAns: "2015 season"
+      }
+    ];
+
+    let qIdx = 0;
+    let mu = 0.55;
+    let showAttn = true;
+    let t = 0;
+
+    function updateReadout() {
+      const q = questions[qIdx];
+      const scGood = (1 - mu) * q.sAnseriniGood + mu * q.sBertGood;
+      const scDist = (1 - mu) * q.sAnseriniDist + mu * q.sBertDist;
+      const goodWins = scGood >= scDist;
+      document.getElementById("ch2-mu-txt").textContent = mu.toFixed(2);
+      document.getElementById("ch2-mu-val").textContent = mu.toFixed(2);
+      const winEl = document.getElementById("ch2-win-txt");
+      winEl.textContent = goodWins ? q.ans : q.distAns + " (Distractor!)";
+      winEl.style.color = goodWins ? COL.ans : COL.neg;
+      document.getElementById("ch2-score-txt").textContent = Math.max(scGood, scDist).toFixed(2);
+    }
+
+    document.querySelectorAll("#ch2-qbtns button").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        document.querySelectorAll("#ch2-qbtns button").forEach(function(b) { b.classList.remove("active"); });
+        btn.classList.add("active");
+        qIdx = parseInt(btn.getAttribute("data-q"), 10) || 0;
+        updateReadout();
+      });
+    });
+
+    document.getElementById("ch2-mu").addEventListener("input", function(e) {
+      mu = parseFloat(e.target.value);
+      updateReadout();
+    });
+
+    document.getElementById("ch2-attn-toggle").addEventListener("click", function(e) {
+      showAttn = !showAttn;
+      e.target.textContent = "Attention Beams: " + (showAttn ? "ON" : "OFF");
+      e.target.classList.toggle("active-pos", showAttn);
+    });
+
+    updateReadout();
+
+    function draw() {
+      const { ctx, w, h } = state;
+      drawGrid(ctx, w, h, 28);
+      t += 0.025;
+
+      const q = questions[qIdx];
+      const allToks = q.qTokens.concat(q.pTokens);
+      const n = allToks.length;
+      const qLen = q.qTokens.length;
+
+      // Layout left 68% for BERT architecture, right 30% for BERTserini comparison
+      const bertW = w * 0.67;
+      const padX = 24;
+      const slotW = (bertW - padX * 2) / n;
+
+      // Row Y positions (bottom-up: Tokens -> Embeddings -> BERT -> Contextual T -> Span Prob)
+      const yProb = 54;
+      const yOut = 128;
+      const yBertTop = 172;
+      const yBertBot = 242;
+      const yEmb = 286;
+      const yTok = 342;
+
+      // BERT central box
+      drawBox(ctx, padX, yBertTop, bertW - padX * 2, yBertBot - yBertTop, {
+        fill: "rgba(30, 41, 59, 0.9)",
+        stroke: COL.prob,
+        glow: "rgba(167, 139, 250, 0.35)",
+        glowBlur: 16
+      });
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "800 18px system-ui, sans-serif";
+      ctx.fillText("BERT (Bidirectional Transformer Encoder)", bertW / 2, (yBertTop + yBertBot) / 2 + 6);
+
+      // Bidirectional Attention Beams inside BERT
+      if (showAttn) {
+        ctx.save();
+        for (let qi = 1; qi < qLen - 1; qi++) {
+          const xq = padX + (qi + 0.5) * slotW;
+          for (let pi = q.begIdx; pi <= q.endIdx; pi++) {
+            const xp = padX + (qLen + pi + 0.5) * slotW;
+            const alpha = 0.25 + 0.25 * Math.sin(t * 2 + qi + pi);
+            ctx.strokeStyle = "rgba(251, 191, 36, " + alpha.toFixed(2) + ")";
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(xq, yBertBot - 4);
+            ctx.bezierCurveTo(xq, yBertTop + 10, xp, yBertBot - 10, xp, yBertTop + 4);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      // Draw each token column
+      for (let i = 0; i < n; i++) {
+        const cx = padX + (i + 0.5) * slotW;
+        const bw = Math.max(26, slotW - 5);
+        const isQ = i < qLen;
+        const pIdx = i - qLen;
+        const isSpan = !isQ && pIdx >= q.begIdx && pIdx <= q.endIdx;
+        const isBeg = !isQ && pIdx === q.begIdx;
+        const isEnd = !isQ && pIdx === q.endIdx;
+
+        // 1. Gray Token Input Box
+        const tokCol = (i === 0 || i === qLen - 1) ? COL.prob : (isQ ? COL.query : (isSpan ? COL.ans : COL.pos));
+        drawBox(ctx, cx - bw / 2, yTok - 14, bw, 28, {
+          r: 6,
+          fill: isSpan ? "rgba(251, 191, 36, 0.18)" : "rgba(30, 41, 59, 0.85)",
+          stroke: tokCol,
+          lineWidth: isSpan ? 2 : 1.1
+        });
+        ctx.fillStyle = isSpan ? COL.ans : COL.text;
+        ctx.font = "600 9.5px ui-monospace, monospace";
+        ctx.fillText(allToks[i].slice(0, 7), cx, yTok + 3);
+
+        // 2. Orange Input Embedding Box
+        drawBox(ctx, cx - bw / 2, yEmb - 12, bw, 24, {
+          r: 5,
+          fill: "rgba(249, 115, 22, 0.2)",
+          stroke: "#fb923c",
+          lineWidth: 1.1
+        });
+        ctx.fillStyle = "#fdba74";
+        ctx.font = "700 9.5px Georgia, serif";
+        ctx.fillText(i === 0 ? "E[C]" : (i === qLen - 1 ? "E[S]" : "E" + i), cx, yEmb + 3);
+
+        // 3. Blue Contextual Output Vector Box
+        drawBox(ctx, cx - bw / 2, yOut - 13, bw, 26, {
+          r: 5,
+          fill: isSpan ? "rgba(251, 191, 36, 0.22)" : "rgba(56, 189, 248, 0.16)",
+          stroke: isSpan ? COL.ans : COL.query,
+          glow: isSpan ? COL.ans : null,
+          glowBlur: 10
+        });
+        ctx.fillStyle = isSpan ? COL.ans : "#bae6fd";
+        ctx.font = "700 9.5px Georgia, serif";
+        ctx.fillText(i === 0 ? "C" : "T" + i, cx, yOut + 3);
+
+        // Vertical connector lines
+        ctx.strokeStyle = "rgba(148,163,184,0.28)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx, yTok - 14); ctx.lineTo(cx, yEmb + 12);
+        ctx.moveTo(cx, yEmb - 12); ctx.lineTo(cx, yBertBot);
+        ctx.moveTo(cx, yBertTop); ctx.lineTo(cx, yOut + 13);
+        ctx.stroke();
+
+        // 4. Start / End Probability Bars above Segment B
+        if (!isQ) {
+          const pStart = isBeg ? 0.89 : (Math.abs(pIdx - q.begIdx) === 1 ? 0.05 : 0.01);
+          const pEnd = isEnd ? 0.91 : (Math.abs(pIdx - q.endIdx) === 1 ? 0.04 : 0.01);
+          const maxBarH = 54;
+          const barW = Math.max(6, bw * 0.28);
+
+          // Start prob (emerald)
+          const sh = pStart * maxBarH;
+          ctx.fillStyle = COL.pos;
+          ctx.fillRect(cx - barW - 1, yProb + maxBarH - sh, barW, sh);
+
+          // End prob (amber)
+          const eh = pEnd * maxBarH;
+          ctx.fillStyle = COL.ans;
+          ctx.fillRect(cx + 1, yProb + maxBarH - eh, barW, eh);
+
+          if (isBeg) {
+            ctx.fillStyle = COL.pos;
+            ctx.font = "700 9.5px ui-monospace, monospace";
+            ctx.fillText("BEG", cx - 4, yProb - 4);
+          }
+          if (isEnd) {
+            ctx.fillStyle = COL.ans;
+            ctx.font = "700 9.5px ui-monospace, monospace";
+            ctx.fillText("END", cx + (isBeg ? 20 : 4), yProb - 4);
+          }
+        }
+      }
+
+      // Segment A / Segment B Brackets at bottom
+      const segAEnd = padX + qLen * slotW - 4;
+      const segBStart = padX + qLen * slotW + 4;
+      const segBEnd = padX + n * slotW - 2;
+      ctx.strokeStyle = COL.query;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(padX, yTok + 24); ctx.lineTo(segAEnd, yTok + 24);
+      ctx.stroke();
+      ctx.fillStyle = COL.query;
+      ctx.font = "700 10.5px system-ui, sans-serif";
+      ctx.fillText("Segment A: Question", (padX + segAEnd) / 2, yTok + 42);
+
+      ctx.strokeStyle = COL.pos;
+      ctx.beginPath();
+      ctx.moveTo(segBStart, yTok + 24); ctx.lineTo(segBEnd, yTok + 24);
+      ctx.stroke();
+      ctx.fillStyle = COL.pos;
+      ctx.fillText("Segment B: Retrieved Paragraph (Answer Span)", (segBStart + segBEnd) / 2, yTok + 42);
+
+      // Legend for Start/End bars
+      ctx.textAlign = "left";
+      ctx.fillStyle = COL.pos;
+      ctx.fillRect(padX, 18, 10, 10);
+      ctx.fillStyle = COL.muted;
+      ctx.font = "600 10.5px system-ui, sans-serif";
+      ctx.fillText("P(start)", padX + 14, 27);
+      ctx.fillStyle = COL.ans;
+      ctx.fillRect(padX + 74, 18, 10, 10);
+      ctx.fillStyle = COL.muted;
+      ctx.fillText("P(end)", padX + 88, 27);
+
+      // RIGHT PANEL: BERTserini Scoring Race
+      const rx = bertW + 14;
+      const rw = w - rx - 18;
+      drawBox(ctx, rx, 20, rw, h - 40, { fill: "rgba(15, 21, 33, 0.94)", stroke: "rgba(148,163,184,0.22)" });
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = COL.text;
+      ctx.font = "700 12.5px system-ui, sans-serif";
+      ctx.fillText("BERTserini Hybrid Scoring", rx + rw / 2, 46);
+      ctx.fillStyle = COL.muted;
+      ctx.font = "500 10.5px ui-monospace, monospace";
+      ctx.fillText("S = (1-μ)·S_Anserini + μ·S_BERT", rx + rw / 2, 66);
+
+      const scGood = (1 - mu) * q.sAnseriniGood + mu * q.sBertGood;
+      const scDist = (1 - mu) * q.sAnseriniDist + mu * q.sBertDist;
+      const goodWins = scGood >= scDist;
+
+      function drawCandidateCard(cy, title, ansText, sAns, sBert, total, isGood, isWinner) {
+        const col = isGood ? COL.pos : COL.neg;
+        drawBox(ctx, rx + 14, cy, rw - 28, 118, {
+          fill: isWinner ? (isGood ? "rgba(52, 211, 153, 0.1)" : "rgba(251, 113, 133, 0.12)") : "rgba(11, 14, 20, 0.7)",
+          stroke: isWinner ? col : "rgba(148,163,184,0.2)",
+          glow: isWinner ? col : null,
+          glowBlur: 12
+        });
+        ctx.textAlign = "left";
+        ctx.fillStyle = col;
+        ctx.font = "700 11px system-ui, sans-serif";
+        ctx.fillText(title + (isWinner ? "  ★ WINNER" : ""), rx + 24, cy + 20);
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "600 11.5px system-ui, sans-serif";
+        ctx.fillText("Span: \"" + ansText + "\"", rx + 24, cy + 40);
+
+        // Component mini-bars
+        const barMaxW = rw - 60;
+        ctx.fillStyle = COL.muted;
+        ctx.font = "500 10px ui-monospace, monospace";
+        ctx.fillText("Anserini BM25: " + sAns.toFixed(1) + "  |  BERT: " + sBert.toFixed(1), rx + 24, cy + 60);
+
+        // Stacked contribution bar
+        const wAnserini = ((1 - mu) * sAns / 10.5) * barMaxW;
+        const wBert = (mu * sBert / 10.5) * barMaxW;
+        ctx.fillStyle = "rgba(148,163,184,0.12)";
+        roundRect(ctx, rx + 24, cy + 72, barMaxW, 14, 4);
+        ctx.fill();
+
+        ctx.fillStyle = COL.query;
+        ctx.fillRect(rx + 24, cy + 72, wAnserini, 14);
+        ctx.fillStyle = COL.pos;
+        ctx.fillRect(rx + 24 + wAnserini, cy + 72, wBert, 14);
+
+        ctx.fillStyle = COL.ans;
+        ctx.font = "700 12px ui-monospace, monospace";
+        ctx.fillText("Combined S = " + total.toFixed(2), rx + 24, cy + 106);
+      }
+
+      drawCandidateCard(84, "Passage 1 (True Evidence)", q.ans, q.sAnseriniGood, q.sBertGood, scGood, true, goodWins);
+      drawCandidateCard(216, "Passage 2 (BM25 Distractor)", q.distAns, q.sAnseriniDist, q.sBertDist, scDist, false, !goodWins);
+
+      // Footer note
+      ctx.textAlign = "center";
+      ctx.fillStyle = COL.muted;
+      ctx.font = "500 10px system-ui, sans-serif";
+      ctx.fillText("SQuAD Open-Domain EM: 27.1 → 38.6", rx + rw / 2, h - 32);
+
+      requestAnimationFrame(draw);
+    }
+    draw();
+  }
+
+  /* =========================================================
+     CHAPTER 3: MULTI-PASSAGE TRAINING & SHARED NORMALIZATION
+     ========================================================= */
+  function initCh3() {
+    const canvas = document.getElementById("ch3-canvas");
+    if (!canvas) return;
+    let state = setupCanvas(canvas);
+    observeCanvas(canvas, function() { state = setupCanvas(canvas); });
+
+    let normMode = "shared"; // "single" | "shared"
+    let parisLogit = 6.2;
+    let dogLogit = 0.8;
+
+    const animProbs = [0, 0, 0, 0, 0, 0];
+
+    function computeProbs() {
+      // 3 passages, 2 salient spans each
+      const logits = [
+        [parisLogit, 1.5],     // P1: "Paris" vs "Seine"
+        [3.6, 1.4],            // P2: "Lyon" vs "Marseille"
+        [dogLogit, -1.2]       // P3 (Dog): "Golden Retriever" vs "bark"
+      ];
+      const probs = [];
+      if (normMode === "single") {
+        // Independent softmax per passage (sums to 100% EACH!)
+        logits.forEach(function(pair) {
+          const m = Math.max(pair[0], pair[1]);
+          const e0 = Math.exp(pair[0] - m);
+          const e1 = Math.exp(pair[1] - m);
+          const s = e0 + e1;
+          probs.push(e0 / s, e1 / s);
+        });
+      } else {
+        // Shared Normalization across ALL spans in ALL passages
+        const flat = [logits[0][0], logits[0][1], logits[1][0], logits[1][1], logits[2][0], logits[2][1]];
+        const m = Math.max.apply(null, flat);
+        const exps = flat.map(function(v) { return Math.exp(v - m); });
+        const sum = exps.reduce(function(a, b) { return a + b; }, 0);
+        exps.forEach(function(e) { probs.push(e / sum); });
+      }
+      return { logits, probs };
+    }
+
+    function updateUI() {
+      const { probs } = computeProbs();
+      document.getElementById("ch3-paris-val").textContent = parisLogit.toFixed(1);
+      document.getElementById("ch3-dog-val").textContent = dogLogit.toFixed(1);
+      document.getElementById("ch3-p-paris").textContent = (probs[0] * 100).toFixed(1) + "%";
+      document.getElementById("ch3-p-lyon").textContent = (probs[2] * 100).toFixed(1) + "%";
+      document.getElementById("ch3-p-dog").textContent = (probs[4] * 100).toFixed(1) + "%";
+
+      const eqEl = document.getElementById("ch3-eq-display");
+      if (normMode === "single") {
+        eqEl.innerHTML =
+          '<span class="t-neg"><i>P</i><sub>local</sub></span><span>(</span><span class="t-ans"><i>s, e</i></span> <span>|</span> <span class="t-pos"><i>p<sub>i</sub></i></span><span>,</span> <span class="t-query"><i>q</i></span><span>) = </span>' +
+          '<span class="math-frac"><span class="num">exp( <i>f</i>(<span class="t-ans"><i>s, e</i></span>, <span class="t-pos"><i>p<sub>i</sub></i></span>, <span class="t-query"><i>q</i></span>) )</span>' +
+          '<span class="den"><span class="math-op-stack"><span class="op-sym">&sum;</span><span class="lim-bot">(<span class="t-ans"><i>s\',e\'</i></span>) &isin; <span class="t-neg">only <i>p<sub>i</sub></i></span></span></span> exp( <i>f</i>(&hellip;) )</span></span>';
+      } else {
+        eqEl.innerHTML =
+          '<span class="t-prob"><i>P</i><sub>shared</sub></span><span>(</span><span class="t-ans"><i>s, e</i></span><span>,</span> <span class="t-pos"><i>p<sub>i</sub></i></span> <span>|</span> <span class="t-query"><i>q</i></span><span>, <i>B</i>) = </span>' +
+          '<span class="math-frac"><span class="num">exp( <i>f</i>(<span class="t-ans"><i>s, e</i></span>, <span class="t-pos"><i>p<sub>i</sub></i></span>, <span class="t-query"><i>q</i></span>) )</span>' +
+          '<span class="den"><span class="math-op-stack"><span class="op-sym">&sum;</span><span class="lim-bot"><span class="t-pos"><i>p<sub>j</sub></i></span> &isin; <i>B</i></span></span>' +
+          '<span class="math-op-stack"><span class="op-sym">&sum;</span><span class="lim-bot">(<span class="t-ans"><i>s\',e\'</i></span>) &isin; <i>p<sub>j</sub></i></span></span> exp( <i>f</i>(&hellip;) )</span></span>';
+      }
+    }
+
+    document.querySelectorAll("#ch3-mode-btns button").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        document.querySelectorAll("#ch3-mode-btns button").forEach(function(b) {
+          b.classList.remove("active", "active-pos");
+        });
+        normMode = btn.getAttribute("data-norm");
+        btn.classList.add(normMode === "shared" ? "active-pos" : "active");
+        updateUI();
+      });
+    });
+
+    document.getElementById("ch3-paris-logit").addEventListener("input", function(e) {
+      parisLogit = parseFloat(e.target.value);
+      updateUI();
+    });
+
+    document.getElementById("ch3-dog-logit").addEventListener("input", function(e) {
+      dogLogit = parseFloat(e.target.value);
+      updateUI();
+    });
+
+    updateUI();
+
+    function draw() {
+      const { ctx, w, h } = state;
+      drawGrid(ctx, w, h, 28);
+
+      const { logits, probs } = computeProbs();
+      for (let i = 0; i < 6; i++) animProbs[i] = lerp(animProbs[i], probs[i], 0.14);
+
+      // Header Banner
+      ctx.textAlign = "center";
+      ctx.fillStyle = COL.query;
+      ctx.font = "700 13px system-ui, sans-serif";
+      ctx.fillText("Query q: \"What is the capital of France?\"  —  Mini-Batch B (3 Passages)", w / 2, 28);
+
+      const cards = [
+        {
+          title: "Passage 1 (Answer Passage)",
+          snippet: "\"...Paris is the capital of France, along the Seine...\"",
+          spans: ["Paris", "Seine"],
+          raw: logits[0],
+          p: [animProbs[0], animProbs[1]],
+          col: COL.pos
+        },
+        {
+          title: "Passage 2 (Hard Distractor)",
+          snippet: "\"...Lyon and Marseille are major French cities...\"",
+          spans: ["Lyon", "Marseille"],
+          raw: logits[1],
+          p: [animProbs[2], animProbs[3]],
+          col: COL.ans
+        },
+        {
+          title: "Passage 3 (Non-Answer: Dogs!)",
+          snippet: "\"...The Golden Retriever is known for a gentle bark...\"",
+          spans: ["Golden Retriever", "bark"],
+          raw: logits[2],
+          p: [animProbs[4], animProbs[5]],
+          col: COL.neg
+        }
+      ];
+
+      const gap = 18;
+      const pad = 24;
+      const cardW = (w - pad * 2 - gap * 2) / 3;
+      const cardY = 52;
+      const cardH = h - 116;
+
+      // Global Normalization Pool Bracket if shared
+      if (normMode === "shared") {
+        drawBox(ctx, pad - 8, cardY - 8, w - (pad - 8) * 2, cardH + 16, {
+          r: 14,
+          fill: "rgba(52, 211, 153, 0.04)",
+          stroke: "rgba(52, 211, 153, 0.45)",
+          lineWidth: 1.5
+        });
+      }
+
+      cards.forEach(function(c, idx) {
+        const x = pad + idx * (cardW + gap);
+        const isFlawedDog = (idx === 2 && normMode === "single");
+        drawBox(ctx, x, cardY, cardW, cardH, {
+          fill: "rgba(15, 21, 33, 0.94)",
+          stroke: isFlawedDog ? COL.neg : c.col,
+          glow: isFlawedDog ? COL.neg : null,
+          glowBlur: 18
+        });
+
+        ctx.textAlign = "left";
+        ctx.fillStyle = c.col;
+        ctx.font = "700 11.5px system-ui, sans-serif";
+        ctx.fillText(c.title, x + 14, cardY + 24);
+
+        ctx.fillStyle = COL.muted;
+        ctx.font = "500 10.5px system-ui, sans-serif";
+        ctx.fillText(c.snippet.slice(0, 42), x + 14, cardY + 44);
+        if (c.snippet.length > 42) ctx.fillText(c.snippet.slice(42), x + 14, cardY + 59);
+
+        // Two candidate span probability bars
+        const barAreaTop = cardY + 80;
+        const maxBarW = cardW - 28;
+        c.spans.forEach(function(sp, sIdx) {
+          const by = barAreaTop + sIdx * 66;
+          ctx.fillStyle = COL.text;
+          ctx.font = "600 11.5px system-ui, sans-serif";
+          ctx.fillText("\"" + sp + "\"", x + 14, by);
+
+          ctx.textAlign = "right";
+          ctx.fillStyle = COL.dim;
+          ctx.font = "500 10px ui-monospace, monospace";
+          ctx.fillText("logit = " + c.raw[sIdx].toFixed(1), x + cardW - 14, by);
+          ctx.textAlign = "left";
+
+          // Track
+          ctx.fillStyle = "rgba(148, 163, 184, 0.12)";
+          roundRect(ctx, x + 14, by + 8, maxBarW, 22, 5);
+          ctx.fill();
+
+          // Filled bar
+          const fillW = Math.max(2, c.p[sIdx] * maxBarW);
+          ctx.fillStyle = sIdx === 0 ? c.col : "rgba(148, 163, 184, 0.45)";
+          roundRect(ctx, x + 14, by + 8, fillW, 22, 5);
+          ctx.fill();
+
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "700 11px ui-monospace, monospace";
+          ctx.fillText((c.p[sIdx] * 100).toFixed(1) + "%", x + 22, by + 23);
+        });
+
+        // Per-card sum badge
+        const cardSum = (c.p[0] + c.p[1]) * 100;
+        ctx.textAlign = "center";
+        ctx.fillStyle = normMode === "single" ? COL.neg : COL.muted;
+        ctx.font = "700 10.5px ui-monospace, monospace";
+        ctx.fillText(
+          normMode === "single" ? "Local Softmax Sum = 100.0% !" : "Passage Mass = " + cardSum.toFixed(1) + "%",
+          x + cardW / 2, cardY + cardH - 14
+        );
+      });
+
+      // Bottom summary callout
+      const botY = h - 42;
+      drawBox(ctx, pad, botY, w - pad * 2, 32, {
+        r: 8,
+        fill: normMode === "single" ? "rgba(251, 113, 133, 0.12)" : "rgba(52, 211, 153, 0.12)",
+        stroke: normMode === "single" ? COL.neg : COL.pos
+      });
+      ctx.textAlign = "center";
+      ctx.fillStyle = normMode === "single" ? COL.neg : COL.pos;
+      ctx.font = "700 11.5px system-ui, sans-serif";
+      ctx.fillText(
+        normMode === "single"
+          ? "FORCED GUESS FLAW: Local softmax forces Passage 3 to assign " + (animProbs[4] * 100).toFixed(1) + "% confidence to \"Golden Retriever\"!"
+          : "GLOBAL CURVE (Σ across all 3 passages = 100%): Non-answer dog passage suppressed to " + (animProbs[4] * 100).toFixed(1) + "% — teaching restraint!",
+        w / 2, botY + 20
+      );
+
+      requestAnimationFrame(draw);
+    }
+    draw();
+  }
+
+  /* =========================================================
+     CHAPTER 4: ANSWER RE-RANKING & JOINT TRAINING (R3)
+     ========================================================= */
+  function initCh4() {
+    const canvas = document.getElementById("ch4-canvas");
+    if (!canvas) return;
+    let state = setupCanvas(canvas);
+    observeCanvas(canvas, function() { state = setupCanvas(canvas); });
+
+    let activeTab = "rerank"; // "rerank" | "r3"
+    let alpha = 0.65; // coverage weight
+
+    // R3 state
+    let r3Policy = [0.25, 0.25, 0.25, 0.25]; // P1(distractor), P2(true), P3(partial), P4(distractor)
+    const r3TrueRewards = [0.05, 0.96, 0.45, 0.08];
+    let r3Episodes = 0;
+    let r3LastSample = 1;
+    let r3LastReward = 0.96;
+    let r3Pulse = 0;
+    let r3Auto = false;
+    let r3FrameCounter = 0;
+    let t = 0;
+
+    function runR3Episode() {
+      // Sample passage from policy pi(tau|q)
+      const u = Math.random();
+      let acc = 0;
+      let chosen = 0;
+      for (let i = 0; i < 4; i++) {
+        acc += r3Policy[i];
+        if (u <= acc || i === 3) { chosen = i; break; }
+      }
+      r3LastSample = chosen;
+      // Bounded reward with slight stochasticity
+      const r = Math.min(1, Math.max(0, r3TrueRewards[chosen] + (Math.random() - 0.5) * 0.08));
+      r3LastReward = r;
+      // REINFORCE update (baseline-centered policy gradient on logits)
+      const baseline = 0.38;
+      const lr = 0.35;
+      const logits = r3Policy.map(function(p) { return Math.log(Math.max(1e-4, p)); });
+      logits[chosen] += lr * (r - baseline);
+      const maxL = Math.max.apply(null, logits);
+      const exps = logits.map(function(v) { return Math.exp(v - maxL); });
+      const sum = exps.reduce(function(a, b) { return a + b; }, 0);
+      r3Policy = exps.map(function(e) { return e / sum; });
+      r3Episodes++;
+      r3Pulse = 0.01;
+      updateCh4Readout();
+    }
+
+    function updateCh4Readout() {
+      const s1 = document.getElementById("ch4-stat1");
+      const s2 = document.getElementById("ch4-stat2");
+      if (activeTab === "rerank") {
+        const scA = (1 - alpha) * 0.90 + alpha * 0.45;
+        const scB = (1 - alpha) * 0.38 + alpha * 0.98;
+        s1.textContent = "Coverage α: " + alpha.toFixed(2);
+        s2.innerHTML = scB >= scA
+          ? 'Winner: <span class="t-pos">Nolan in 2010 (' + scB.toFixed(2) + ')</span>'
+          : 'Winner: <span class="t-ans">Nolan (' + scA.toFixed(2) + ')</span>';
+      } else {
+        s1.textContent = "Episode #" + r3Episodes + " | Sampled τ" + (r3LastSample + 1);
+        s2.innerHTML = 'Reward r = <span class="t-ans">' + r3LastReward.toFixed(2) + '</span> | π(τ₂) = <span class="t-pos">' + (r3Policy[1] * 100).toFixed(1) + '%</span>';
+      }
+    }
+
+    document.querySelectorAll("#ch4-tabs button").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        document.querySelectorAll("#ch4-tabs button").forEach(function(b) { b.classList.remove("active"); });
+        btn.classList.add("active");
+        activeTab = btn.getAttribute("data-tab");
+        document.getElementById("ch4-rerank-ctrls").style.display = activeTab === "rerank" ? "inline-flex" : "none";
+        document.getElementById("ch4-r3-ctrls").style.display = activeTab === "r3" ? "inline-flex" : "none";
+        document.getElementById("ch4-caption").innerHTML = activeTab === "rerank"
+          ? '<span>&#9656;</span><span><strong>Mode A:</strong> Candidate A (<em>"Christopher Nolan"</em>) has 5 passages (high consensus, low coverage). Candidate B (<em>"Christopher Nolan in 2010"</em>) has 2 passages covering both director &amp; year. Slide <span class="t-prob">&alpha;</span> to see how evidence union overtakes raw frequency!</span>'
+          : '<span>&#9656;</span><span><strong>Mode B (R&sup3;):</strong> Step episodes or enable Auto-Train to watch the Ranker policy <span class="t-prob">&pi;(&tau;|q)</span> converge onto the optimal passage <span class="t-pos">&tau;<sub>2</sub></span> via REINFORCE reward feedback from the Reader!</span>';
+        updateCh4Readout();
+      });
+    });
+
+    document.getElementById("ch4-alpha").addEventListener("input", function(e) {
+      alpha = parseFloat(e.target.value);
+      document.getElementById("ch4-alpha-val").textContent = alpha.toFixed(2);
+      updateCh4Readout();
+    });
+
+    document.getElementById("ch4-step-btn").addEventListener("click", runR3Episode);
+    document.getElementById("ch4-auto-btn").addEventListener("click", function(e) {
+      r3Auto = !r3Auto;
+      e.target.textContent = "Auto-Train: " + (r3Auto ? "ON" : "OFF");
+      e.target.classList.toggle("active-ans", r3Auto);
+    });
+    document.getElementById("ch4-reset-btn").addEventListener("click", function() {
+      r3Policy = [0.25, 0.25, 0.25, 0.25];
+      r3Episodes = 0;
+      r3LastSample = 1;
+      r3LastReward = 0.5;
+      updateCh4Readout();
+    });
+
+    updateCh4Readout();
+
+    function draw() {
+      const { ctx, w, h } = state;
+      drawGrid(ctx, w, h, 28);
+      t += 0.025;
+
+      if (activeTab === "rerank") {
+        // Mode A: Consensus vs Coverage
+        ctx.textAlign = "center";
+        ctx.fillStyle = COL.query;
+        ctx.font = "700 13px system-ui, sans-serif";
+        ctx.fillText("Q: \"Who directed the movie Inception and what year did it come out?\"", w / 2, 28);
+
+        // Keywords pills
+        const kws = ["Keyword 1: Directed", "Keyword 2: Inception", "Keyword 3: Release Year"];
+        kws.forEach(function(k, i) {
+          const kx = w * (0.26 + i * 0.24);
+          drawBox(ctx, kx - 82, 42, 164, 24, { r: 12, stroke: COL.query, fill: "rgba(56,189,248,0.1)" });
+          ctx.fillStyle = COL.query;
+          ctx.font = "600 10.5px system-ui, sans-serif";
+          ctx.fillText(k, kx, 58);
+        });
+
+        // Left: 7 retrieved passages
+        const px = 34, pw = w * 0.26;
+        const candAX = w * 0.54, candAY = 148;
+        const candBX = w * 0.54, candBY = 304;
+
+        for (let i = 0; i < 7; i++) {
+          const py = 86 + i * 43;
+          const isA = i < 5;
+          const col = isA ? COL.ans : COL.pos;
+          drawBox(ctx, px, py, pw, 33, { r: 7, stroke: col, fill: "rgba(15, 21, 33, 0.92)" });
+          ctx.textAlign = "left";
+          ctx.fillStyle = col;
+          ctx.font = "700 10.5px ui-monospace, monospace";
+          ctx.fillText("P" + (i + 1) + ":", px + 10, py + 20);
+          ctx.fillStyle = COL.muted;
+          ctx.font = "500 10px system-ui, sans-serif";
+          ctx.fillText(isA ? "Mentions [Directed, Inception]" : "Mentions [Directed, Inception, 2010]", px + 36, py + 20);
+
+          // Curved evidence arc to Candidate A or B
+          const tx = candAX - 108;
+          const ty = isA ? candAY : candBY;
+          ctx.save();
+          ctx.strokeStyle = col;
+          ctx.globalAlpha = 0.45 + 0.25 * Math.sin(t * 2 + i);
+          ctx.lineWidth = isA ? 1.6 : 2.6;
+          ctx.beginPath();
+          ctx.moveTo(px + pw, py + 16);
+          ctx.bezierCurveTo(px + pw + 70, py + 16, tx - 65, ty, tx, ty);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        const scA = (1 - alpha) * 0.90 + alpha * 0.45;
+        const scB = (1 - alpha) * 0.38 + alpha * 0.98;
+        const bWins = scB >= scA;
+
+        // Candidate A box
+        drawBox(ctx, candAX - 106, candAY - 56, w * 0.40, 114, {
+          stroke: !bWins ? COL.ans : "rgba(251,191,36,0.35)",
+          glow: !bWins ? COL.ans : null,
+          glowBlur: 16
+        });
+        ctx.textAlign = "left";
+        ctx.fillStyle = COL.ans;
+        ctx.font = "700 12.5px system-ui, sans-serif";
+        ctx.fillText("Candidate A: \"Christopher Nolan\"" + (!bWins ? "  ★ TOP" : ""), candAX - 90, candAY - 30);
+        ctx.fillStyle = COL.muted;
+        ctx.font = "500 11px system-ui, sans-serif";
+        ctx.fillText("Consensus (5 passages): 0.90   |   Coverage (2/3 keys): 0.45", candAX - 90, candAY - 8);
+        // Score bar A
+        const barW = w * 0.35;
+        ctx.fillStyle = "rgba(148,163,184,0.14)";
+        roundRect(ctx, candAX - 90, candAY + 8, barW, 20, 5); ctx.fill();
+        ctx.fillStyle = COL.ans;
+        roundRect(ctx, candAX - 90, candAY + 8, scA * barW, 20, 5); ctx.fill();
+        ctx.fillStyle = "#0b0e14";
+        ctx.font = "700 11px ui-monospace, monospace";
+        ctx.fillText("Score = " + scA.toFixed(2), candAX - 82, candAY + 22);
+        ctx.fillStyle = COL.neg;
+        ctx.font = "600 10.5px system-ui, sans-serif";
+        ctx.fillText("Missing: Release Year!", candAX - 90, candAY + 46);
+
+        // Candidate B box
+        drawBox(ctx, candBX - 106, candBY - 56, w * 0.40, 114, {
+          stroke: bWins ? COL.pos : "rgba(52,211,153,0.35)",
+          glow: bWins ? COL.pos : null,
+          glowBlur: 16
+        });
+        ctx.fillStyle = COL.pos;
+        ctx.font = "700 12.5px system-ui, sans-serif";
+        ctx.fillText("Candidate B: \"Christopher Nolan in 2010\"" + (bWins ? "  ★ TOP" : ""), candBX - 90, candBY - 30);
+        ctx.fillStyle = COL.muted;
+        ctx.font = "500 11px system-ui, sans-serif";
+        ctx.fillText("Consensus (2 passages): 0.38   |   Coverage (3/3 keys): 0.98", candBX - 90, candBY - 8);
+        ctx.fillStyle = "rgba(148,163,184,0.14)";
+        roundRect(ctx, candBX - 90, candBY + 8, barW, 20, 5); ctx.fill();
+        ctx.fillStyle = COL.pos;
+        roundRect(ctx, candBX - 90, candBY + 8, scB * barW, 20, 5); ctx.fill();
+        ctx.fillStyle = "#0b0e14";
+        ctx.font = "700 11px ui-monospace, monospace";
+        ctx.fillText("Score = " + scB.toFixed(2), candBX - 82, candBY + 22);
+        ctx.fillStyle = COL.pos;
+        ctx.font = "600 10.5px system-ui, sans-serif";
+        ctx.fillText("Full Information Union: Director + Inception + Year ✓", candBX - 90, candBY + 46);
+
+      } else {
+        // Mode B: Reinforced Ranker-Reader (R3)
+        if (r3Auto) {
+          r3FrameCounter++;
+          if (r3FrameCounter % 32 === 0) runR3Episode();
+        }
+        if (r3Pulse > 0) r3Pulse = Math.min(1, r3Pulse + 0.035);
+
+        ctx.textAlign = "center";
+        ctx.fillStyle = COL.prob;
+        ctx.font = "700 13px system-ui, sans-serif";
+        ctx.fillText("Algorithm 1: Reinforced Ranker-Reader (R³) Joint Training Loop", w / 2, 26);
+
+        // 4 Blocks: IR Top-N -> Ranker Policy pi(tau|q) -> Reader RC Model -> Reward r
+        const yMid = 152;
+        const bx1 = w * 0.11, bx2 = w * 0.36, bx3 = w * 0.65, bx4 = w * 0.89;
+
+        // Arrows forward
+        drawArrow(ctx, bx1 + 56, yMid, bx2 - 92, yMid, COL.query, 2.2);
+        drawArrow(ctx, bx2 + 92, yMid, bx3 - 78, yMid, COL.prob, 2.4);
+        drawArrow(ctx, bx3 + 78, yMid, bx4 - 56, yMid, COL.ans, 2.4);
+
+        // Feedback arc from Reward back to Ranker (REINFORCE policy gradient)
+        ctx.save();
+        const goodRew = r3LastReward >= 0.45;
+        const fbCol = goodRew ? COL.pos : COL.neg;
+        ctx.strokeStyle = fbCol;
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(bx4, yMid + 40);
+        ctx.bezierCurveTo(bx4, yMid + 135, bx2, yMid + 135, bx2, yMid + 58);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        // Arrowhead pointing up into Ranker
+        ctx.fillStyle = fbCol;
+        ctx.beginPath();
+        ctx.moveTo(bx2, yMid + 54);
+        ctx.lineTo(bx2 - 6, yMid + 65);
+        ctx.lineTo(bx2 + 6, yMid + 65);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = fbCol;
+        ctx.font = "700 11px ui-monospace, monospace";
+        ctx.fillText("REINFORCE Policy Gradient: r · ∂/∂φ log π(τ|q)", (bx2 + bx4) / 2, yMid + 126);
+        ctx.restore();
+
+        // Supervised backprop arrow onto Reader
+        ctx.fillStyle = COL.query;
+        ctx.font = "600 10.5px ui-monospace, monospace";
+        ctx.fillText("Supervised Backprop ∂L/∂θ", bx3, yMid - 54);
+        drawArrow(ctx, bx3, yMid - 46, bx3, yMid - 38, COL.query, 2);
+
+        // Box 1: IR Retriever
+        drawBox(ctx, bx1 - 56, yMid - 38, 112, 76, { stroke: COL.query });
+        ctx.fillStyle = COL.query;
+        ctx.font = "700 11.5px system-ui, sans-serif";
+        ctx.fillText("IR RETRIEVER", bx1, yMid - 10);
+        ctx.fillStyle = COL.muted;
+        ctx.font = "500 10.5px system-ui, sans-serif";
+        ctx.fillText("Top-N Passages", bx1, yMid + 10);
+        ctx.fillText("τ₁, τ₂, τ₃, τ₄", bx1, yMid + 26);
+
+        // Box 2: Ranker Policy Distribution pi(tau|q)
+        drawBox(ctx, bx2 - 92, yMid - 56, 184, 112, { stroke: COL.prob, glow: COL.prob, glowBlur: 12 });
+        ctx.fillStyle = COL.prob;
+        ctx.font = "700 11.5px system-ui, sans-serif";
+        ctx.fillText("RANKER POLICY π(τ | q)", bx2, yMid - 34);
+        const labels = ["τ₁ (No)", "τ₂ (True)", "τ₃ (Part)", "τ₄ (No)"];
+        for (let i = 0; i < 4; i++) {
+          const barX = bx2 - 74 + i * 40;
+          const bh = r3Policy[i] * 56;
+          ctx.fillStyle = i === 1 ? COL.pos : (i === 2 ? COL.ans : COL.neg);
+          if (i === r3LastSample) {
+            ctx.save();
+            ctx.shadowColor = "#ffffff";
+            ctx.shadowBlur = 10;
+            ctx.fillRect(barX, yMid + 28 - bh, 26, bh);
+            ctx.restore();
+          } else {
+            ctx.fillRect(barX, yMid + 28 - bh, 26, bh);
+          }
+          ctx.fillStyle = COL.text;
+          ctx.font = "600 9px ui-monospace, monospace";
+          ctx.fillText((r3Policy[i] * 100).toFixed(0) + "%", barX + 13, yMid + 24 - bh);
+          ctx.fillStyle = COL.muted;
+          ctx.fillText(labels[i].slice(0, 2), barX + 13, yMid + 44);
+        }
+
+        // Box 3: Reader (RC Model)
+        drawBox(ctx, bx3 - 78, yMid - 38, 156, 76, { stroke: COL.pos });
+        ctx.fillStyle = COL.pos;
+        ctx.font = "700 11.5px system-ui, sans-serif";
+        ctx.fillText("READER (RC MODEL)", bx3, yMid - 12);
+        ctx.fillStyle = COL.text;
+        ctx.font = "500 10.5px system-ui, sans-serif";
+        ctx.fillText("Sampled: τ" + (r3LastSample + 1), bx3, yMid + 8);
+        ctx.fillStyle = COL.ans;
+        ctx.fillText("Extracts aʳᶜ", bx3, yMid + 26);
+
+        // Box 4: Reward
+        drawBox(ctx, bx4 - 56, yMid - 38, 112, 76, { stroke: COL.ans, glow: COL.ans, glowBlur: 12 });
+        ctx.fillStyle = COL.ans;
+        ctx.font = "700 11.5px system-ui, sans-serif";
+        ctx.fillText("REWARD r", bx4, yMid - 12);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "700 17px ui-monospace, monospace";
+        ctx.fillText(r3LastReward.toFixed(2), bx4, yMid + 14);
+        ctx.fillStyle = COL.muted;
+        ctx.font = "500 9.5px system-ui, sans-serif";
+        ctx.fillText("R(aᵍ, aʳᶜ | τ)", bx4, yMid + 30);
+
+        // Bottom Inference Box
+        drawBox(ctx, w * 0.14, h - 76, w * 0.72, 54, { stroke: "rgba(167,139,250,0.4)" });
+        ctx.fillStyle = COL.text;
+        ctx.font = "700 11.5px system-ui, sans-serif";
+        ctx.fillText("At Inference: Combined Score  Pr(a, τ) = e^(−L(a|τ,q)) · π(τ|q)", w / 2, h - 54);
+        ctx.fillStyle = COL.muted;
+        ctx.font = "500 11px ui-monospace, monospace";
+        ctx.fillText("Current Top Passage τ₂ Joint Confidence: " + (r3Policy[1] * 0.94 * 100).toFixed(1) + "%  (Episodes: " + r3Episodes + ")", w / 2, h - 34);
+      }
+
+      requestAnimationFrame(draw);
+    }
+    draw();
+  }
+
+  /* =========================================================
+     CHAPTER 5: SPARSE VS DENSE RETRIEVAL & RAG
+     ========================================================= */
+  function initCh5() {
+    const canvas = document.getElementById("ch5-canvas");
+    if (!canvas) return;
+    let state = setupCanvas(canvas);
+    observeCanvas(canvas, function() { state = setupCanvas(canvas); });
+
+    let qKey = "harry";
+    let mode = "dense"; // "sparse" | "dense" | "rag"
+    let topK = 3;
+    let t = 0;
+
+    // Semantic 2D cluster of passages (normalized coordinates inside vector space pane)
+    const docs = [
+      { id: "D1", label: "Lord Voldemort is the villain in Harry Potter", x: 0.27, y: 0.30, topic: "hp", exactHarry: 0.22, exactPen: 0.02, exactSpan: 0.05 },
+      { id: "D2", label: "Tom Riddle became the dark antagonist in HP",   x: 0.36, y: 0.22, topic: "hp", exactHarry: 0.12, exactPen: 0.01, exactSpan: 0.03 },
+      { id: "D3", label: "Harry Potter's enemy Voldemort seeks power",    x: 0.21, y: 0.43, topic: "hp", exactHarry: 0.34, exactPen: 0.01, exactSpan: 0.08 },
+      { id: "D4", label: "The movie 'Bad Guy' premiered in 2001",         x: 0.72, y: 0.78, topic: "noise", exactHarry: 0.85, exactPen: 0.02, exactSpan: 0.01 },
+      { id: "D5", label: "Alexander Fleming invented penicillin in 1928", x: 0.74, y: 0.28, topic: "med", exactHarry: 0.01, exactPen: 0.95, exactSpan: 0.01 },
+      { id: "D6", label: "Penicillin antibiotic discovered from mold",    x: 0.82, y: 0.38, topic: "med", exactHarry: 0.01, exactPen: 0.82, exactSpan: 0.01 },
+      { id: "D7", label: "World War II began in September 1939",          x: 0.48, y: 0.76, topic: "hist", exactHarry: 0.04, exactPen: 0.04, exactSpan: 0.02 }
+    ];
+
+    const queryDefs = {
+      harry: {
+        text: "Who is the bad guy in Harry Potter?",
+        qx: 0.29, qy: 0.33,
+        ragOut: "Lord Voldemort (born Tom Riddle) is the primary antagonist and dark villain throughout the Harry Potter series."
+      },
+      penicillin: {
+        text: "Who invented penicillin?",
+        qx: 0.76, qy: 0.31,
+        ragOut: "Alexander Fleming discovered and invented penicillin in 1928 after observing antibiotic mold."
+      },
+      spanish: {
+        text: "¿Quién es el villano en Harry Potter?",
+        qx: 0.28, qy: 0.31,
+        ragOut: "El villano principal en Harry Potter es Lord Voldemort (Tom Riddle), sintetizado de pasajes en inglés."
+      }
+    };
+
+    function scoreDocs() {
+      const q = queryDefs[qKey];
+      return docs.map(function(d) {
+        let sc = 0;
+        if (mode === "sparse") {
+          sc = qKey === "harry" ? d.exactHarry : (qKey === "penicillin" ? d.exactPen : d.exactSpan);
+        } else {
+          // Dense MIPS similarity = closeness in semantic space
+          const dist = Math.hypot(d.x - q.qx, d.y - q.qy);
+          sc = Math.max(0.05, 1.0 - dist * 1.45);
+        }
+        return { doc: d, score: sc };
+      }).sort(function(a, b) { return b.score - a.score; });
+    }
+
+    function updateCh5UI() {
+      const ranked = scoreDocs();
+      document.getElementById("ch5-k-val").textContent = topK;
+      document.getElementById("ch5-k-read").textContent = topK;
+      const topDoc = ranked[0];
+      const isRight = (qKey === "penicillin" ? topDoc.doc.topic === "med" : topDoc.doc.topic === "hp");
+      const mEl = document.getElementById("ch5-match-read");
+      mEl.textContent = (topDoc.score * 100).toFixed(0) + "% " + (isRight ? "Hit ✓" : "Lexical Miss ✗");
+      mEl.style.color = isRight ? COL.pos : COL.neg;
+
+      const cap = document.getElementById("ch5-caption");
+      if (mode === "sparse") {
+        cap.innerHTML = '<span>&#9656;</span><span><strong>Sparse TF-IDF:</strong> Relies on exact token overlap. Great on <em>"penicillin"</em>, but on <em>"bad guy"</em> it gets fooled by the unrelated movie <em>"Bad Guy" (D4)</em> and fails completely on Spanish cross-lingual queries!</span>';
+      } else if (mode === "dense") {
+        cap.innerHTML = '<span>&#9656;</span><span><strong>Dense Retrieval (DPR + MIPS):</strong> Encodes queries and passages into continuous semantic vectors. Synonyms (<em>bad guy &harr; villain</em>) and cross-lingual queries cluster tightly together!</span>';
+      } else {
+        cap.innerHTML = '<span>&#9656;</span><span><strong>RAG (Retrieval-Augmented Generation):</strong> Marginalizes over the Top-' + topK + ' dense passages as latent variables <span class="t-pos"><i>z</i></span> and feeds them into a seq2seq Generator to synthesize one unified answer.</span>';
+      }
+    }
+
+    document.querySelectorAll("#ch5-queries button").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        document.querySelectorAll("#ch5-queries button").forEach(function(b) { b.classList.remove("active"); });
+        btn.classList.add("active");
+        qKey = btn.getAttribute("data-q");
+        updateCh5UI();
+      });
+    });
+
+    document.querySelectorAll("#ch5-modes button").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        document.querySelectorAll("#ch5-modes button").forEach(function(b) { b.classList.remove("active", "active-pos", "active-ans"); });
+        mode = btn.getAttribute("data-mode");
+        btn.classList.add(mode === "dense" ? "active-pos" : (mode === "rag" ? "active-ans" : "active"));
+        updateCh5UI();
+      });
+    });
+
+    document.getElementById("ch5-k").addEventListener("input", function(e) {
+      topK = parseInt(e.target.value, 10);
+      updateCh5UI();
+    });
+
+    updateCh5UI();
+
+    function draw() {
+      const { ctx, w, h } = state;
+      drawGrid(ctx, w, h, 28);
+      t += 0.024;
+
+      const q = queryDefs[qKey];
+      const ranked = scoreDocs();
+      const topIds = ranked.slice(0, topK).map(function(r) { return r.doc.id; });
+
+      // Left pane (56%): 2D Vector Space or Sparse Term Matrix
+      const leftX = 20, leftY = 20, leftW = w * 0.54, leftH = h - 40;
+      drawBox(ctx, leftX, leftY, leftW, leftH, { fill: "rgba(13, 18, 28, 0.94)", stroke: "rgba(148,163,184,0.22)" });
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = COL.prob;
+      ctx.font = "700 11.5px ui-monospace, monospace";
+      ctx.fillText(
+        mode === "sparse" ? "SPARSE LEXICAL SPACE (TF-IDF EXACT OVERLAP)" : "DENSE SEMANTIC SPACE (BI-ENCODER + MIPS)",
+        leftX + 14, leftY + 24
+      );
+
+      // Cluster ellipses in dense/rag mode
+      if (mode !== "sparse") {
+        ctx.save();
+        ctx.strokeStyle = "rgba(52, 211, 153, 0.22)";
+        ctx.fillStyle = "rgba(52, 211, 153, 0.05)";
+        ctx.beginPath();
+        ctx.ellipse(leftX + 0.28 * leftW, leftY + 0.33 * leftH, leftW * 0.17, leftH * 0.19, -0.2, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.22)";
+        ctx.fillStyle = "rgba(56, 189, 248, 0.05)";
+        ctx.beginPath();
+        ctx.ellipse(leftX + 0.77 * leftW, leftY + 0.34 * leftH, leftW * 0.14, leftH * 0.15, 0.2, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+
+      const qpx = leftX + q.qx * leftW;
+      const qpy = leftY + q.qy * leftH;
+
+      // MIPS Radar Pulse Ring
+      if (mode !== "sparse") {
+        const ringR = ((t * 48) % (leftW * 0.24)) + 16;
+        const alpha = Math.max(0, 1 - ringR / (leftW * 0.26));
+        ctx.save();
+        ctx.strokeStyle = "rgba(56, 189, 248, " + (alpha * 0.55).toFixed(2) + ")";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(qpx, qpy, ringR, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Draw connections from Query to Top-K docs
+      ranked.slice(0, topK).forEach(function(item) {
+        const dx = leftX + item.doc.x * leftW;
+        const dy = leftY + item.doc.y * leftH;
+        const isGood = (qKey === "penicillin" ? item.doc.topic === "med" : item.doc.topic === "hp");
+        const lineCol = isGood ? COL.pos : COL.neg;
+        ctx.save();
+        ctx.strokeStyle = lineCol;
+        ctx.lineWidth = 1.8 + item.score * 1.6;
+        if (mode === "sparse") ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(qpx, qpy);
+        ctx.lineTo(dx, dy);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // Draw document points
+      docs.forEach(function(d) {
+        const dx = leftX + d.x * leftW;
+        const dy = leftY + d.y * leftH;
+        const selected = topIds.indexOf(d.id) !== -1;
+        const isGood = (qKey === "penicillin" ? d.topic === "med" : d.topic === "hp");
+        const col = selected ? (isGood ? COL.pos : COL.neg) : "rgba(148,163,184,0.45)";
+        ctx.save();
+        if (selected) { ctx.shadowColor = col; ctx.shadowBlur = 14; }
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(dx, dy, selected ? 7.5 : 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.textAlign = "center";
+        ctx.fillStyle = selected ? "#ffffff" : COL.muted;
+        ctx.font = (selected ? "700" : "500") + " 10px ui-monospace, monospace";
+        ctx.fillText(d.id, dx, dy - 11);
+      });
+
+      // Draw Query Vector Star/Node
+      ctx.save();
+      ctx.shadowColor = COL.query;
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = COL.query;
+      ctx.beginPath();
+      ctx.arc(qpx, qpy, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#090c12";
+      ctx.font = "800 10px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Q", qpx, qpy + 3.5);
+      ctx.restore();
+
+      // Query caption at bottom of left pane
+      ctx.textAlign = "left";
+      ctx.fillStyle = COL.query;
+      ctx.font = "600 11px system-ui, sans-serif";
+      ctx.fillText("Query: \"" + q.text + "\"", leftX + 14, leftY + leftH - 14);
+
+      // RIGHT PANE: Retrieved Top-K Ranking + RAG Generator Output
+      const rx = leftX + leftW + 16;
+      const rw = w - rx - 20;
+      drawBox(ctx, rx, leftY, rw, leftH, { fill: "rgba(13, 18, 28, 0.94)", stroke: "rgba(148,163,184,0.22)" });
+
+      ctx.fillStyle = COL.text;
+      ctx.font = "700 12px system-ui, sans-serif";
+      ctx.fillText("Top-" + topK + " Retrieved Passages (" + mode.toUpperCase() + ")", rx + 16, leftY + 26);
+
+      const listH = mode === "rag" ? 195 : leftH - 54;
+      const rowH = Math.min(54, (listH - 10) / topK);
+
+      ranked.slice(0, topK).forEach(function(item, i) {
+        const ry = leftY + 42 + i * (rowH + 6);
+        const isGood = (qKey === "penicillin" ? item.doc.topic === "med" : item.doc.topic === "hp");
+        const col = isGood ? COL.pos : COL.neg;
+        drawBox(ctx, rx + 14, ry, rw - 28, rowH, {
+          r: 7,
+          fill: isGood ? "rgba(52,211,153,0.08)" : "rgba(251,113,133,0.09)",
+          stroke: col
+        });
+        ctx.fillStyle = col;
+        ctx.font = "700 10.5px ui-monospace, monospace";
+        ctx.fillText("#" + (i + 1) + " " + item.doc.id + "  (" + (item.score * 100).toFixed(0) + "%)", rx + 24, ry + 18);
+        ctx.fillStyle = COL.text;
+        ctx.font = "500 10.5px system-ui, sans-serif";
+        ctx.fillText(item.doc.label.slice(0, 44), rx + 24, ry + 36);
+      });
+
+      // If RAG mode, draw marginalized Generator panel at bottom right
+      if (mode === "rag") {
+        const gy = leftY + 252;
+        drawBox(ctx, rx + 14, gy, rw - 28, leftH - 266, {
+          r: 9,
+          fill: "rgba(251, 191, 36, 0.08)",
+          stroke: COL.ans,
+          glow: COL.ans,
+          glowBlur: 12
+        });
+        ctx.fillStyle = COL.ans;
+        ctx.font = "700 11.5px system-ui, sans-serif";
+        ctx.fillText("RAG GENERATOR (Marginalizing Top-" + topK + " Docs)", rx + 26, gy + 22);
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "500 11px system-ui, sans-serif";
+        // Wrap RAG output cleanly
+        const words = q.ragOut.split(" ");
+        let line = "", ly = gy + 44;
+        words.forEach(function(wd) {
+          if ((line + wd).length > 42) {
+            ctx.fillText(line.trim(), rx + 26, ly);
+            line = wd + " ";
+            ly += 17;
+          } else {
+            line += wd + " ";
+          }
+        });
+        if (line.trim()) ctx.fillText(line.trim(), rx + 26, ly);
+      }
+
+      requestAnimationFrame(draw);
+    }
+    draw();
+  }
+
+  /* =========================================================
+     CHAPTER 6: MULTI-HOP REASONING & MDR + BENCHMARKS
+     ========================================================= */
+  function initCh6() {
+    const canvas = document.getElementById("ch6-canvas");
+    if (!canvas) return;
+    let state = setupCanvas(canvas);
+    observeCanvas(canvas, function() { state = setupCanvas(canvas); });
+
+    let step = 0; // 0..3
+    let showBench = false;
+    let exIdx = 0;
+    let t = 0;
+
+    const examples = [
+      {
+        name: "Facebook (Bridge)",
+        q: "In which city was Facebook first launched?",
+        d1Title: "Doc 1 (Mark Zuckerberg)",
+        d1Text: "\"Born in White Plains, NY, Zuckerberg attended Harvard University, where he launched Facebook...\"",
+        bridge: "Harvard University",
+        d2Title: "Doc 2 (Harvard University)",
+        d2Text: "\"Harvard University is a private Ivy League university in Cambridge, Massachusetts...\"",
+        ans: "Cambridge, Massachusetts",
+        p1: 0.89, p2: 0.88
+      },
+      {
+        name: "bAbI (Jack's Pail)",
+        q: "Where did Jack put down the pail?",
+        d1Title: "Fact 1 (Location State)",
+        d1Text: "\"Jack went up the hill with the empty pail...\"",
+        bridge: "Jack @ the hill",
+        d2Title: "Fact 2 (Action Event)",
+        d2Text: "\"Jack put down the pail before returning home...\"",
+        ans: "Up the hill",
+        p1: 0.94, p2: 0.91
+      }
+    ];
+
+    function updateCh6UI() {
+      const ex = examples[exIdx];
+      const badges = [
+        "Stage: Hop 1 — RoBERTa[Q] → MIPS",
+        "Stage: Reformulate q₂ = g(q, p₁)",
+        "Stage: Hop 2 — RoBERTa[Q, D1] → D2",
+        "Stage: Cross-Attn Rerank → Answer"
+      ];
+      document.getElementById("ch6-step-badge").textContent = showBench ? "Mode: HotpotQA & FEVER Tables" : badges[step];
+      const chainP = step === 0 ? ex.p1 : (ex.p1 * ex.p2);
+      document.getElementById("ch6-prob-badge").textContent = showBench
+        ? "MDR Rerank SP EM: 81.2"
+        : "Chain P = " + chainP.toFixed(2);
+    }
+
+    document.querySelectorAll("#ch6-steps button").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        document.querySelectorAll("#ch6-steps button").forEach(function(b) { b.classList.remove("active"); });
+        btn.classList.add("active");
+        step = parseInt(btn.getAttribute("data-step"), 10) || 0;
+        showBench = false;
+        const bBtn = document.getElementById("ch6-bench-btn");
+        bBtn.textContent = "View Benchmarks: OFF";
+        bBtn.classList.remove("active-pos");
+        updateCh6UI();
+      });
+    });
+
+    document.getElementById("ch6-bench-btn").addEventListener("click", function(e) {
+      showBench = !showBench;
+      e.target.textContent = "View Benchmarks: " + (showBench ? "ON" : "OFF");
+      e.target.classList.toggle("active-pos", showBench);
+      updateCh6UI();
+    });
+
+    document.getElementById("ch6-example-btn").addEventListener("click", function(e) {
+      exIdx = (exIdx + 1) % examples.length;
+      e.target.textContent = "Example: " + examples[exIdx].name;
+      updateCh6UI();
+    });
+
+    updateCh6UI();
+
+    function draw() {
+      const { ctx, w, h } = state;
+      drawGrid(ctx, w, h, 28);
+      t += 0.025;
+
+      if (!showBench) {
+        // MULTI-HOP DENSE RETRIEVAL ANIMATION
+        const ex = examples[exIdx];
+        ctx.textAlign = "center";
+        ctx.fillStyle = COL.query;
+        ctx.font = "700 13px system-ui, sans-serif";
+        ctx.fillText("Multi-Hop Question: \"" + ex.q + "\"", w / 2, 26);
+
+        // Layout coordinates
+        const q1X = w * 0.16, q1Y = 98;
+        const wikiX = w * 0.50, wikiY = 232;
+        const d1X = w * 0.50, d1Y = 98;
+        const q2X = w * 0.84, q2Y = 98;
+        const d2X = w * 0.84, d2Y = 232;
+
+        // Shared Dense Index (5M Wikipedia passages)
+        drawBox(ctx, wikiX - 115, wikiY - 46, 230, 92, {
+          r: 46,
+          fill: "rgba(167, 139, 250, 0.1)",
+          stroke: COL.prob,
+          glow: COL.prob,
+          glowBlur: 14
+        });
+        ctx.fillStyle = COL.prob;
+        ctx.font = "700 12px system-ui, sans-serif";
+        ctx.fillText("DENSE CORPUS INDEX", wikiX, wikiY - 12);
+        ctx.fillStyle = COL.text;
+        ctx.font = "500 10.5px system-ui, sans-serif";
+        ctx.fillText("5M Passages (Shared RoBERTa)", wikiX, wikiY + 8);
+        ctx.fillStyle = COL.muted;
+        ctx.font = "500 10px ui-monospace, monospace";
+        ctx.fillText("Memory Bank + MIPS Search", wikiX, wikiY + 26);
+
+        // Step 0+: Query 1 Box + MIPS Arrow to Index -> Doc 1
+        drawBox(ctx, q1X - 96, q1Y - 34, 192, 68, {
+          stroke: COL.query,
+          glow: step === 0 ? COL.query : null,
+          glowBlur: 16
+        });
+        ctx.fillStyle = COL.query;
+        ctx.font = "700 11.5px system-ui, sans-serif";
+        ctx.fillText("Query 1: RoBERTa[Q]", q1X, q1Y - 8);
+        ctx.fillStyle = COL.muted;
+        ctx.font = "500 10.5px ui-monospace, monospace";
+        ctx.fillText("Encode initial q₁", q1X, q1Y + 14);
+
+        // Arrow Q1 -> Index (MIPS 1)
+        drawArrow(ctx, q1X + 42, q1Y + 36, wikiX - 102, wikiY - 10, COL.query, 2.4);
+        ctx.fillStyle = COL.query;
+        ctx.font = "700 10.5px ui-monospace, monospace";
+        ctx.fillText("MIPS (Hop 1)", (q1X + wikiX) / 2 - 42, 184);
+
+        // Arrow Index -> Doc 1
+        drawArrow(ctx, wikiX, wikiY - 48, d1X, d1Y + 38, COL.pos, 2.4);
+
+        // Doc 1 Box (Bridge Entity)
+        drawBox(ctx, d1X - 118, d1Y - 36, 236, 72, {
+          stroke: COL.pos,
+          glow: step >= 0 ? COL.pos : null,
+          glowBlur: step === 0 ? 16 : 8
+        });
+        ctx.fillStyle = COL.pos;
+        ctx.font = "700 11px system-ui, sans-serif";
+        ctx.fillText(ex.d1Title + "  (P=" + ex.p1.toFixed(2) + ")", d1X, d1Y - 14);
+        ctx.fillStyle = COL.text;
+        ctx.font = "500 10px system-ui, sans-serif";
+        ctx.fillText(ex.d1Text.slice(0, 38) + "...", d1X, d1Y + 5);
+        ctx.fillStyle = COL.ans;
+        ctx.font = "700 10.5px system-ui, sans-serif";
+        ctx.fillText("Bridge Entity: " + ex.bridge, d1X, d1Y + 24);
+
+        // Step 1+: Query Reformulation D1 -> Query 2
+        if (step >= 1) {
+          drawArrow(ctx, d1X + 120, d1Y, q2X - 98, q2Y, COL.ans, 2.5);
+          drawBox(ctx, q2X - 96, q2Y - 34, 192, 68, {
+            stroke: COL.query,
+            glow: step === 1 ? COL.ans : COL.query,
+            glowBlur: 16
+          });
+          ctx.fillStyle = COL.query;
+          ctx.font = "700 11.5px system-ui, sans-serif";
+          ctx.fillText("Query 2: RoBERTa[Q, D1]", q2X, q2Y - 8);
+          ctx.fillStyle = COL.ans;
+          ctx.font = "600 10px ui-monospace, monospace";
+          ctx.fillText("Concatenate q + p₁", q2X, q2Y + 14);
+        }
+
+        // Step 2+: MIPS Hop 2 -> Doc 2
+        if (step >= 2) {
+          drawArrow(ctx, q2X - 42, q2Y + 36, wikiX + 102, wikiY - 10, COL.prob, 2.4);
+          ctx.fillStyle = COL.prob;
+          ctx.font = "700 10.5px ui-monospace, monospace";
+          ctx.fillText("MIPS (Hop 2)", (q2X + wikiX) / 2 + 24, 160);
+
+          drawArrow(ctx, wikiX + 118, wikiY, d2X - 110, d2Y, COL.pos, 2.5);
+
+          drawBox(ctx, d2X - 108, d2Y - 40, 216, 80, {
+            stroke: COL.pos,
+            glow: COL.pos,
+            glowBlur: 16
+          });
+          ctx.fillStyle = COL.pos;
+          ctx.font = "700 11px system-ui, sans-serif";
+          ctx.fillText(ex.d2Title + "  (P=" + ex.p2.toFixed(2) + ")", d2X, d2Y - 16);
+          ctx.fillStyle = COL.text;
+          ctx.font = "500 10px system-ui, sans-serif";
+          ctx.fillText(ex.d2Text.slice(0, 34) + "...", d2X, d2Y + 4);
+          ctx.fillStyle = COL.ans;
+          ctx.font = "700 11px system-ui, sans-serif";
+          ctx.fillText("Evidence Found ✓", d2X, d2Y + 24);
+        }
+
+        // Step 3: Cross-Attention Reranking & Final Answer
+        const botY = 314;
+        if (step >= 3) {
+          drawBox(ctx, w * 0.08, botY, w * 0.84, 72, {
+            fill: "rgba(52, 211, 153, 0.1)",
+            stroke: COL.ans,
+            glow: COL.ans,
+            glowBlur: 18
+          });
+          ctx.fillStyle = COL.pos;
+          ctx.font = "700 12px system-ui, sans-serif";
+          ctx.fillText("CROSS-ATTENTION RE-RANKER (Joint Chain [Doc 1 + Doc 2])  →  FINAL EXTRACTED ANSWER", w / 2, botY + 24);
+          ctx.fillStyle = COL.ans;
+          ctx.font = "800 18px system-ui, sans-serif";
+          ctx.fillText("★  " + ex.ans + "  ★", w / 2, botY + 54);
+        } else {
+          drawBox(ctx, w * 0.14, botY + 12, w * 0.72, 48, { stroke: "rgba(148,163,184,0.22)" });
+          ctx.fillStyle = COL.muted;
+          ctx.font = "500 11px system-ui, sans-serif";
+          ctx.fillText(
+            step === 0 ? "Hop 1 retrieves Doc 1 containing the bridge entity (" + ex.bridge + ")—not the final answer yet! Click Step 2." :
+            step === 1 ? "MDR reformulates q₂ = g(q, p₁) via simple concatenation—no Wikipedia hyperlink graph required! Click Step 3." :
+            "Hop 2 lands on Doc 2 via MIPS! Next, apply Cross-Attention Re-ranking (Step 4) to boost multi-doc precision.",
+            w / 2, botY + 40
+          );
+        }
+
+      } else {
+        // BENCHMARK VISUALIZATION (HotpotQA & FEVER Tables from Lecture)
+        ctx.textAlign = "center";
+        ctx.fillStyle = COL.ans;
+        ctx.font = "700 13px system-ui, sans-serif";
+        ctx.fillText("Lecture Benchmarks: Why Retrieval, Dense MDR & Cross-Attention Re-Ranking Dominate", w / 2, 28);
+
+        // Panel 1 (Left): Retrieval-Free BART vs Retrieval-Based SoTA (Answer EM)
+        const p1x = 22, p1w = w * 0.30, py = 48, ph = h - 70;
+        drawBox(ctx, p1x, py, p1w, ph, { fill: "rgba(13, 18, 28, 0.94)" });
+        ctx.fillStyle = COL.text;
+        ctx.font = "700 11.5px system-ui, sans-serif";
+        ctx.fillText("Retrieval-Free vs Retrieval SoTA", p1x + p1w / 2, py + 22);
+        ctx.fillStyle = COL.muted;
+        ctx.font = "500 10px ui-monospace, monospace";
+        ctx.fillText("Answer Exact Match (EM)", p1x + p1w / 2, py + 38);
+
+        const emData = [
+          { ds: "NQ", free: 26.5, ret: 51.4 },
+          { ds: "WebQ", free: 27.4, ret: 45.5 },
+          { ds: "HotpotQA", free: 14.5, ret: 60.0 }
+        ];
+        const baseY = py + ph - 52;
+        const chartH = ph - 125;
+        emData.forEach(function(d, i) {
+          const cx = p1x + p1w * (0.22 + i * 0.28);
+          const h1 = (d.free / 70) * chartH;
+          const h2 = (d.ret / 70) * chartH;
+          ctx.fillStyle = COL.neg;
+          ctx.fillRect(cx - 22, baseY - h1, 20, h1);
+          ctx.fillStyle = COL.pos;
+          ctx.fillRect(cx + 2, baseY - h2, 20, h2);
+          ctx.fillStyle = COL.text;
+          ctx.font = "600 9.5px ui-monospace, monospace";
+          ctx.fillText(d.free.toFixed(1), cx - 12, baseY - h1 - 5);
+          ctx.fillText(d.ret.toFixed(1), cx + 12, baseY - h2 - 5);
+          ctx.fillStyle = COL.muted;
+          ctx.font = "700 10.5px system-ui, sans-serif";
+          ctx.fillText(d.ds, cx, baseY + 18);
+        });
+        ctx.fillStyle = COL.neg; ctx.fillRect(p1x + 18, py + ph - 22, 10, 10);
+        ctx.textAlign = "left"; ctx.fillStyle = COL.muted; ctx.font = "500 10px system-ui, sans-serif";
+        ctx.fillText("BART (No Retr.)", p1x + 32, py + ph - 13);
+        ctx.fillStyle = COL.pos; ctx.fillRect(p1x + p1w * 0.52, py + ph - 22, 10, 10);
+        ctx.fillStyle = COL.muted; ctx.fillText("Retrieval SoTA", p1x + p1w * 0.52 + 14, py + ph - 13);
+
+        // Panel 2 (Center): HotpotQA R@20 & FEVER F1
+        const p2x = p1x + p1w + 14, p2w = w * 0.34;
+        drawBox(ctx, p2x, py, p2w, ph, { fill: "rgba(13, 18, 28, 0.94)" });
+        ctx.textAlign = "center";
+        ctx.fillStyle = COL.text;
+        ctx.font = "700 11.5px system-ui, sans-serif";
+        ctx.fillText("HotpotQA R@20 & FEVER F1", p2x + p2w / 2, py + 22);
+
+        const retRows = [
+          { name: "TF-IDF", hp: 36.8, fv: 19.5, col: COL.muted },
+          { name: "TF-IDF+Link", hp: 62.7, fv: 24.5, col: COL.query },
+          { name: "DrKIT / EL", hp: 71.0, fv: 39.0, col: COL.prob },
+          { name: "MDR (Dense)", hp: 80.2, fv: 55.0, col: COL.pos }
+        ];
+        retRows.forEach(function(r, i) {
+          const ry = py + 56 + i * 66;
+          ctx.textAlign = "left";
+          ctx.fillStyle = r.col;
+          ctx.font = "700 11px system-ui, sans-serif";
+          ctx.fillText(r.name, p2x + 16, ry);
+          const maxBW = p2w - 92;
+          // HotpotQA bar
+          ctx.fillStyle = "rgba(148,163,184,0.12)";
+          ctx.fillRect(p2x + 16, ry + 8, maxBW, 12);
+          ctx.fillStyle = r.col;
+          ctx.fillRect(p2x + 16, ry + 8, (r.hp / 100) * maxBW, 12);
+          ctx.fillStyle = COL.text;
+          ctx.font = "600 9.5px ui-monospace, monospace";
+          ctx.fillText("HP " + r.hp.toFixed(1), p2x + 22 + maxBW, ry + 18);
+          // FEVER bar
+          ctx.fillStyle = "rgba(148,163,184,0.12)";
+          ctx.fillRect(p2x + 16, ry + 24, maxBW, 12);
+          ctx.fillStyle = COL.ans;
+          ctx.fillRect(p2x + 16, ry + 24, (r.fv / 100) * maxBW, 12);
+          ctx.fillStyle = COL.ans;
+          ctx.fillText("FV " + r.fv.toFixed(1), p2x + 22 + maxBW, ry + 34);
+        });
+
+        // Panel 3 (Right): Direct vs Re-Ranking Boost on HotpotQA
+        const p3x = p2x + p2w + 14, p3w = w - p3x - 22;
+        drawBox(ctx, p3x, py, p3w, ph, { fill: "rgba(13, 18, 28, 0.94)", stroke: COL.ans });
+        ctx.textAlign = "center";
+        ctx.fillStyle = COL.ans;
+        ctx.font = "700 11.5px system-ui, sans-serif";
+        ctx.fillText("Re-Ranking Boost (HotpotQA)", p3x + p3w / 2, py + 22);
+
+        const rrData = [
+          { label: "MDR Direct — SP EM", val: 65.9, col: COL.query },
+          { label: "MDR Rerank — SP EM", val: 81.2, col: COL.pos },
+          { label: "MDR Direct — Ans Rec", val: 75.4, col: COL.query },
+          { label: "MDR Rerank — Ans Rec", val: 88.2, col: COL.ans }
+        ];
+        rrData.forEach(function(d, i) {
+          const ry = py + 58 + i * 58;
+          ctx.textAlign = "left";
+          ctx.fillStyle = COL.text;
+          ctx.font = "600 10.5px system-ui, sans-serif";
+          ctx.fillText(d.label, p3x + 16, ry);
+          const bw = p3w - 32;
+          ctx.fillStyle = "rgba(148,163,184,0.12)";
+          roundRect(ctx, p3x + 16, ry + 8, bw, 18, 4); ctx.fill();
+          ctx.fillStyle = d.col;
+          roundRect(ctx, p3x + 16, ry + 8, (d.val / 100) * bw, 18, 4); ctx.fill();
+          ctx.fillStyle = "#090c12";
+          ctx.font = "800 10.5px ui-monospace, monospace";
+          ctx.fillText(d.val.toFixed(1) + "%", p3x + 24, ry + 21);
+        });
+        ctx.textAlign = "center";
+        ctx.fillStyle = COL.pos;
+        ctx.font = "700 10.5px system-ui, sans-serif";
+        ctx.fillText("+15.3 SP EM via Cross-Attn Rerank!", p3x + p3w / 2, py + ph - 18);
+      }
+
+      requestAnimationFrame(draw);
+    }
+    draw();
+  }
+
+  /* =========================================================
+     BOOT ALL MODULES WITH STRICT ERROR ISOLATION
+     ========================================================= */
+  document.addEventListener("DOMContentLoaded", function() {
+    const modules = [
+      ["ScrollUI", initScrollUI],
+      ["Hero", initHero],
+      ["Chapter 1", initCh1],
+      ["Chapter 2", initCh2],
+      ["Chapter 3", initCh3],
+      ["Chapter 4", initCh4],
+      ["Chapter 5", initCh5],
+      ["Chapter 6", initCh6]
+    ];
+    modules.forEach(function(entry) {
+      try {
+        entry[1]();
+      } catch (err) {
+        console.error("Failed to initialize " + entry[0] + ":", err);
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OMSCS NLP · CS 7650 — Visual Notes &amp; Interactive Explainers</title>
+
+  <!-- Tailwind CSS for responsive layout & utility styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter (UI), STIX Two Text (math serif), JetBrains Mono (data/readouts) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet" />
+
+  <!-- KaTeX for publication-grade mathematical typesetting (with graceful fallback) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#0b0e14',
+            panel: '#111622',
+            panelLight: '#171e2e',
+            accentBlue: '#58C4DD',
+            accentGold: '#F4D03F',
+            accentGreen: '#83C167',
+            accentRed: '#FC6255',
+            accentPurple: '#9A72AC',
+            accentTeal: '#5CD0B3',
+            accentWhite: '#ECEFF4',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['"STIX Two Text"', 'Georgia', 'serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-obsidian: #0b0e14;
+      --accent-blue: #58C4DD;
+      --accent-gold: #F4D03F;
+      --accent-green: #83C167;
+      --accent-red: #FC6255;
+      --accent-purple: #9A72AC;
+      --accent-teal: #5CD0B3;
+      --accent-white: #ECEFF4;
+    }
+
+    html, body {
+      background-color: var(--bg-obsidian);
+      color: var(--accent-white);
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+
+    /* Subtle coordinate plane background */
+    .grid-bg {
+      background-color: #0b0e14;
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(88, 196, 221, 0.08), transparent 38%),
+        radial-gradient(circle at 85% 22%, rgba(154, 114, 172, 0.07), transparent 40%),
+        radial-gradient(circle at 50% 90%, rgba(244, 208, 63, 0.045), transparent 42%),
+        linear-gradient(rgba(88, 196, 221, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(88, 196, 221, 0.045) 1px, transparent 1px),
+        linear-gradient(rgba(88, 196, 221, 0.09) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(88, 196, 221, 0.09) 1px, transparent 1px);
+      background-size:
+        100% 100%, 100% 100%, 100% 100%,
+        28px 28px, 28px 28px, 140px 140px, 140px 140px;
+      background-position: center center;
+    }
+
+    /* Crisp dark panel styling with subtle inner luminosity */
+    .glass-card {
+      background: linear-gradient(160deg, rgba(20, 27, 42, 0.92) 0%, rgba(13, 17, 26, 0.96) 100%);
+      border: 1px solid rgba(88, 196, 221, 0.16);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      backdrop-filter: blur(10px);
+    }
+
+    .lesson-card {
+      background: linear-gradient(160deg, rgba(20, 27, 42, 0.9) 0%, rgba(13, 17, 26, 0.97) 100%);
+      border: 1px solid rgba(88, 196, 221, 0.15);
+      box-shadow: 0 10px 34px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .lesson-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--card-accent, rgba(88, 196, 221, 0.55));
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55), 0 0 28px var(--card-glow, rgba(88, 196, 221, 0.12));
+    }
+
+    .lesson-card.is-highlighted {
+      border-color: var(--card-accent, #58C4DD);
+      box-shadow: 0 0 0 1px var(--card-accent, #58C4DD), 0 18px 46px rgba(0, 0, 0, 0.55), 0 0 32px var(--card-glow, rgba(88, 196, 221, 0.25));
+    }
+
+    .stage-panel {
+      background: radial-gradient(circle at 50% 35%, rgba(24, 34, 54, 0.72) 0%, rgba(11, 14, 20, 0.96) 100%);
+      border: 1px solid rgba(88, 196, 221, 0.22);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), inset 0 0 60px rgba(88, 196, 221, 0.03);
+    }
+
+    /* Smooth cubic-bezier transitions */
+    .smooth-ease {
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Entrance animation */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-enter {
+      animation: fadeSlideUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* Animated flow dash along the curriculum graph */
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -28; }
+    }
+    .flow-edge {
+      stroke-dasharray: 5 9;
+      animation: dashFlow 2.6s linear infinite;
+    }
+
+    /* SVG node interactivity */
+    .graph-node {
+      cursor: pointer;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    }
+    .graph-node:hover .node-halo {
+      opacity: 0.45;
+    }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #0b0e14; }
+    ::-webkit-scrollbar-thumb { background: #263147; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3b4c6e; }
+
+    /* KaTeX color harmonization */
+    .katex {
+      font-size: 0.98em;
+      color: #ECEFF4;
+    }
+  </style>
+</head>
+<body class="grid-bg min-h-screen flex flex-col text-accentWhite antialiased selection:bg-accentBlue/30 selection:text-white">
+
+  <!-- ====================================================================== -->
+  <!-- TOP NAVIGATION BAR                                                     -->
+  <!-- ====================================================================== -->
+  <header class="sticky top-0 z-40 border-b border-accentBlue/15 bg-obsidian/85 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col md:flex-row items-center justify-between gap-3">
+      <!-- Brand / Course Emblem -->
+      <div class="flex items-center gap-3 w-full md:w-auto justify-between md:justify-start">
+        <a href="index.html" class="flex items-center gap-3 group">
+          <!-- Geometric Attention / Token Graph Emblem -->
+          <div class="w-9 h-9 rounded-xl bg-panel border border-accentBlue/40 flex items-center justify-center shadow-lg shadow-accentBlue/10 shrink-0 group-hover:border-accentBlue/80 smooth-ease">
+            <svg viewBox="0 0 40 40" class="w-7 h-7" aria-hidden="true">
+              <!-- Self-attention arcs connecting tokens -->
+              <path d="M 8 28 Q 14 10, 20 20" fill="none" stroke="#58C4DD" stroke-width="1.4" opacity="0.75" />
+              <path d="M 8 28 Q 20 6, 32 28" fill="none" stroke="#9A72AC" stroke-width="1.4" opacity="0.75" />
+              <path d="M 20 20 Q 26 10, 32 28" fill="none" stroke="#5CD0B3" stroke-width="1.5" opacity="0.85" />
+              <line x1="8" y1="28" x2="20" y2="28" stroke="#58C4DD" stroke-width="1.4" opacity="0.65" />
+              <line x1="20" y1="28" x2="32" y2="28" stroke="#5CD0B3" stroke-width="1.4" opacity="0.65" />
+              <line x1="20" y1="20" x2="20" y2="10" stroke="#F4D03F" stroke-width="1.6" opacity="0.9" />
+              <!-- Token & semantic nodes -->
+              <circle cx="8" cy="28" r="2.7" fill="#0b0e14" stroke="#58C4DD" stroke-width="1.6" />
+              <circle cx="20" cy="28" r="2.7" fill="#0b0e14" stroke="#5CD0B3" stroke-width="1.6" />
+              <circle cx="32" cy="28" r="2.7" fill="#0b0e14" stroke="#9A72AC" stroke-width="1.6" />
+              <circle cx="20" cy="20" r="2.8" fill="#0b0e14" stroke="#ECEFF4" stroke-width="1.6" />
+              <circle cx="20" cy="9.5" r="3" fill="#F4D03F" />
+            </svg>
+          </div>
+          <div>
+            <div class="text-[11px] uppercase tracking-widest text-accentBlue font-semibold">Georgia Tech OMSCS · CS 7650</div>
+            <h1 class="text-sm sm:text-base font-semibold text-accentWhite leading-tight">Natural Language Processing — Visual Notes</h1>
+          </div>
+        </a>
+
+        <!-- Compact progress badge (mobile) -->
+        <span id="mobileProgressBadge" class="md:hidden text-xs font-mono px-2.5 py-1 rounded-full bg-accentBlue/15 text-accentBlue border border-accentBlue/30">0 / 17</span>
+      </div>
+
+      <!-- Right: Quick Search + Study Progress -->
+      <div class="flex items-center gap-3 w-full md:w-auto justify-end">
+        <div class="relative flex-1 md:w-64 lg:w-72">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" stroke-linecap="round" />
+          </svg>
+          <input
+            id="searchInput"
+            type="search"
+            placeholder="Filter topics (Word2Vec, Attention, BM25, RAG, DP-SGD...)"
+            aria-label="Filter modules and topics"
+            class="w-full pl-9 pr-10 py-1.5 rounded-xl bg-panel/90 border border-accentBlue/20 text-xs sm:text-sm text-accentWhite placeholder:text-slate-500 focus:outline-none focus:border-accentBlue/70 focus:ring-1 focus:ring-accentBlue/40 smooth-ease"
+          />
+          <kbd class="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono text-slate-400 bg-obsidian/90 border border-slate-700/80 rounded absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">/</kbd>
+        </div>
+
+        <!-- Desktop progress indicator -->
+        <div class="hidden md:flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-panel/90 border border-accentBlue/15">
+          <span class="text-[11px] uppercase tracking-wider text-slate-400 font-medium">Reviewed</span>
+          <div class="w-16 h-1.5 rounded-full bg-slate-800 overflow-hidden">
+            <div id="headerProgressBar" class="h-full bg-gradient-to-r from-accentBlue via-accentTeal to-accentGold rounded-full smooth-ease" style="width: 0%"></div>
+          </div>
+          <span id="headerProgressLabel" class="text-xs font-mono text-accentBlue">0/17</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ====================================================================== -->
+  <!-- MAIN CONTENT                                                           -->
+  <!-- ====================================================================== -->
+  <main id="top" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-7 sm:py-10 space-y-8">
+
+    <!-- ==================================================================== -->
+    <!-- HERO SECTION + INTERACTIVE CURRICULUM GRAPH                          -->
+    <!-- ==================================================================== -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch fade-enter">
+      <!-- Left: Editorial Intro -->
+      <div class="lg:col-span-6 glass-card rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-6">
+        <div class="space-y-4">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accentBlue/10 border border-accentBlue/30 text-[11px] font-mono uppercase tracking-widest text-accentBlue">
+            <span class="w-1.5 h-1.5 rounded-full bg-accentGold"></span>
+            CS 7650 · Interactive Visual Study Guide
+          </div>
+
+          <h2 class="font-serif text-3xl sm:text-4xl lg:text-[2.6rem] font-semibold leading-[1.12] text-accentWhite">
+            Natural Language Processing,<br />
+            <span class="text-transparent bg-clip-text bg-gradient-to-r from-accentBlue via-accentTeal to-accentGold">Visualized Module by Module.</span>
+          </h2>
+
+          <p class="text-sm sm:text-[15px] text-slate-300 leading-relaxed max-w-xl">
+            Interactive visual course notes for Georgia Tech's <span class="text-accentWhite font-medium">OMSCS Natural Language Processing (CS 7650)</span>, aligned with the two-part syllabus structure for Language Models, Transformers, and Information Retrieval.
+            Follow the full mathematical arc from <span class="text-accentBlue">Language Protocols, Probability &amp; Text Classification</span> and <span class="text-accentTeal">Neural LMs, Word2Vec, Transformers &amp; RLHF</span> through <span class="text-accentPurple">Classical/Neural IR, Dialogue, Summarization &amp; Machine Reading</span> to <span class="text-accentGold">Open-Domain QA, Machine Translation</span>, <span class="text-accentGreen">Differential Privacy</span>, and <span class="text-accentRed">Responsible AI</span>.
+          </p>
+        </div>
+
+        <!-- Quick Stats & Primary CTA -->
+        <div class="space-y-4">
+          <div class="grid grid-cols-3 gap-3">
+            <div class="rounded-xl bg-obsidian/70 border border-slate-800/90 px-3.5 py-2.5">
+              <div class="text-lg sm:text-xl font-mono font-semibold text-accentBlue">17</div>
+              <div class="text-[11px] text-slate-400">Module Explainers</div>
+            </div>
+            <div class="rounded-xl bg-obsidian/70 border border-slate-800/90 px-3.5 py-2.5">
+              <div class="text-lg sm:text-xl font-mono font-semibold text-accentGold">4</div>
+              <div class="text-[11px] text-slate-400">Course Units</div>
+            </div>
+            <div class="rounded-xl bg-obsidian/70 border border-slate-800/90 px-3.5 py-2.5">
+              <div class="text-lg sm:text-xl font-mono font-semibold text-accentTeal">101</div>
+              <div class="text-[11px] text-slate-400">Interactive Canvases</div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <a href="module1_what_is_natural_language_processing.html" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accentBlue/15 hover:bg-accentBlue/25 border border-accentBlue/50 text-sm font-medium text-accentBlue smooth-ease">
+              Start with Module 1
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </a>
+            <button id="continueBtn" type="button" class="hidden inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accentGold/12 hover:bg-accentGold/22 border border-accentGold/45 text-sm font-medium text-accentGold smooth-ease">
+              <span id="continueBtnText">Continue Next Unreviewed</span>
+            </button>
+            <button id="resetProgressBtn" type="button" class="hidden text-xs font-mono text-slate-500 hover:text-accentRed smooth-ease ml-auto">
+              Reset progress
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Interactive Computation Graph Map of All 17 Module Pages -->
+      <div class="lg:col-span-6 stage-panel rounded-2xl p-5 sm:p-6 flex flex-col justify-between relative overflow-hidden">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Curriculum Language Graph · Click Any Node</span>
+          <span id="graphStatusBadge" class="text-[11px] font-mono text-accentGold">P(wₜ | w_&lt;t) : M01 → M14</span>
+        </div>
+
+        <svg id="courseMapSvg" viewBox="0 0 600 350" class="w-full h-auto select-none" role="img" aria-label="Interactive 17-page CS 7650 trajectory graph">
+          <defs>
+            <filter id="nodeGlow" x="-40%" y="-40%" width="180%" height="180%">
+              <feGaussianBlur stdDeviation="3.5" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <linearGradient id="arcGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#58C4DD" />
+              <stop offset="36%" stop-color="#5CD0B3" />
+              <stop offset="70%" stop-color="#9A72AC" />
+              <stop offset="100%" stop-color="#F4D03F" />
+            </linearGradient>
+          </defs>
+
+          <!-- Subtle Course Unit Bands -->
+          <rect x="14" y="10" width="572" height="74" rx="12" fill="rgba(88, 196, 221, 0.045)" stroke="rgba(88, 196, 221, 0.14)" stroke-width="1" />
+          <text x="28" y="27" fill="#58C4DD" font-size="9.5" font-family="JetBrains Mono, monospace" letter-spacing="0.08em" opacity="0.9">I · FOUNDATIONS, PROBABILITY &amp; TEXT CLASSIFICATION</text>
+
+          <rect x="14" y="94" width="572" height="74" rx="12" fill="rgba(92, 208, 179, 0.045)" stroke="rgba(92, 208, 179, 0.14)" stroke-width="1" />
+          <text x="28" y="111" fill="#5CD0B3" font-size="9.5" font-family="JetBrains Mono, monospace" letter-spacing="0.08em" opacity="0.9">II · NEURAL LANGUAGE MODELS, SEMANTICS &amp; TRANSFORMERS</text>
+
+          <rect x="14" y="178" width="572" height="74" rx="12" fill="rgba(154, 114, 172, 0.05)" stroke="rgba(154, 114, 172, 0.16)" stroke-width="1" />
+          <text x="28" y="195" fill="#9A72AC" font-size="9.5" font-family="JetBrains Mono, monospace" letter-spacing="0.08em" opacity="0.9">III · IR (CLASSICAL &amp; NEURAL), DIALOGUE, SUMMARIZATION &amp; READING</text>
+
+          <rect x="14" y="262" width="572" height="74" rx="12" fill="rgba(244, 208, 63, 0.045)" stroke="rgba(244, 208, 63, 0.15)" stroke-width="1" />
+          <text x="28" y="279" fill="#F4D03F" font-size="9.5" font-family="JetBrains Mono, monospace" letter-spacing="0.08em" opacity="0.9">IV · OPEN-DOMAIN QA, TRANSLATION &amp; TRUSTWORTHY AI</text>
+
+          <!-- Serpentine Trajectory Path Connecting All 17 Pages -->
+          <path
+            d="M 120 49 L 300 49 L 480 49
+               C 555 49, 555 133, 505 133
+               L 400 133 L 295 133 L 190 133 L 85 133
+               C 32 133, 32 217, 85 217
+               L 190 217 L 295 217 L 400 217 L 505 217
+               C 562 217, 562 301, 505 301
+               L 368 301 L 232 301 L 95 301"
+            fill="none"
+            stroke="rgba(148, 163, 184, 0.22)"
+            stroke-width="2"
+          />
+          <path
+            d="M 120 49 L 300 49 L 480 49
+               C 555 49, 555 133, 505 133
+               L 400 133 L 295 133 L 190 133 L 85 133
+               C 32 133, 32 217, 85 217
+               L 190 217 L 295 217 L 400 217 L 505 217
+               C 562 217, 562 301, 505 301
+               L 368 301 L 232 301 L 95 301"
+            fill="none"
+            stroke="url(#arcGrad1)"
+            stroke-width="2"
+            opacity="0.7"
+            class="flow-edge"
+          />
+
+          <!-- Nodes Container populated by JS -->
+          <g id="graphNodesLayer"></g>
+        </svg>
+
+        <!-- Interactive Preview Bar beneath Graph -->
+        <div id="graphPreview" class="mt-3 pt-3 border-t border-slate-800/80 flex items-center justify-between gap-3 text-xs">
+          <div class="truncate">
+            <span id="previewLessonTag" class="font-mono text-accentBlue font-semibold mr-2">MODULE 01</span>
+            <span id="previewTitle" class="text-slate-300">Hover a node to preview · click to jump to its card</span>
+          </div>
+          <a id="previewOpenLink" href="module1_what_is_natural_language_processing.html" class="shrink-0 font-mono text-accentGold hover:underline">Open →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================================== -->
+    <!-- UNIT FILTER BAR                                                      -->
+    <!-- ==================================================================== -->
+    <section aria-label="Course unit filters" class="flex flex-wrap items-center justify-between gap-3">
+      <div id="moduleFilters" class="flex flex-wrap items-center gap-2">
+        <button data-module="all" class="filter-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium smooth-ease border">
+          All Modules <span class="font-mono text-[11px] opacity-75 ml-1">17</span>
+        </button>
+        <button data-module="foundations" class="filter-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium smooth-ease border">
+          <span class="inline-block w-2 h-2 rounded-full bg-accentBlue mr-1.5"></span>I · Foundations
+        </button>
+        <button data-module="neural_lm" class="filter-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium smooth-ease border">
+          <span class="inline-block w-2 h-2 rounded-full bg-accentTeal mr-1.5"></span>II · LMs &amp; Transformers
+        </button>
+        <button data-module="systems" class="filter-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium smooth-ease border">
+          <span class="inline-block w-2 h-2 rounded-full bg-accentPurple mr-1.5"></span>III · IR &amp; Applied Systems
+        </button>
+        <button data-module="qa_mt_trust" class="filter-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium smooth-ease border">
+          <span class="inline-block w-2 h-2 rounded-full bg-accentGold mr-1.5"></span>IV · QA, MT &amp; Trustworthy AI
+        </button>
+      </div>
+
+      <div id="resultCount" class="text-xs font-mono text-slate-400">
+        Showing 17 of 17 explainers
+      </div>
+    </section>
+
+    <!-- ==================================================================== -->
+    <!-- MODULE EXPLAINER CARDS (GROUPED BY COURSE UNIT)                      -->
+    <!-- ==================================================================== -->
+    <div id="curriculumContainer" class="space-y-10">
+      <!-- Populated dynamically by JS for clean search, filtering, and progress sync -->
+    </div>
+
+    <!-- Empty search state -->
+    <div id="emptyState" class="hidden glass-card rounded-2xl p-10 text-center space-y-3">
+      <div class="w-12 h-12 rounded-2xl bg-accentBlue/10 border border-accentBlue/30 mx-auto flex items-center justify-center text-accentBlue font-mono text-lg">∅</div>
+      <h3 class="font-serif text-xl font-semibold text-accentWhite">No matching notes found</h3>
+      <p class="text-sm text-slate-400">Try searching for concepts like <span class="text-accentBlue font-mono">Naive Bayes</span>, <span class="text-accentTeal font-mono">Word2Vec</span>, <span class="text-accentPurple font-mono">BM25</span>, or <span class="text-accentGold font-mono">DP-SGD</span>.</p>
+      <button id="clearFiltersBtn" type="button" class="mt-2 px-4 py-2 rounded-xl bg-accentBlue/15 hover:bg-accentBlue/25 border border-accentBlue/40 text-xs font-mono text-accentBlue smooth-ease">
+        Clear search &amp; filters
+      </button>
+    </div>
+
+  </main>
+
+  <!-- ====================================================================== -->
+  <!-- FOOTER                                                                 -->
+  <!-- ====================================================================== -->
+  <footer class="border-t border-accentBlue/15 bg-obsidian/80 backdrop-blur-md mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+      <div class="flex items-center gap-2.5">
+        <span class="w-2 h-2 rounded-full bg-accentBlue"></span>
+        <span>Georgia Tech OMSCS · CS 7650 Natural Language Processing · Interactive Visual Notes</span>
+      </div>
+
+      <!-- Color-coded unit legend -->
+      <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 font-mono text-[11px]">
+        <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-accentBlue"></span>Foundations</span>
+        <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-accentTeal"></span>LMs &amp; Transformers</span>
+        <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-accentPurple"></span>IR &amp; Applied Systems</span>
+        <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-accentGold"></span>QA, MT &amp; Trustworthy AI</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ====================================================================== -->
+  <!-- APPLICATION LOGIC                                                      -->
+  <!-- ====================================================================== -->
+  <script>
+    const UNITS = [
+      {
+        id: 'foundations',
+        roman: 'Unit I',
+        title: 'Foundations, Probability & Text Classification',
+        subtitle: 'From lossy linguistic protocols, Bayesian reasoning, and PyTorch auto-diff circuits to Bag-of-Words, Naive Bayes, and logistic regression.',
+        accent: '#58C4DD',
+        accentClass: 'text-accentBlue',
+        borderRgba: 'rgba(88, 196, 221, 0.55)',
+        glowRgba: 'rgba(88, 196, 221, 0.14)',
+        badgeBg: 'bg-accentBlue/12 border-accentBlue/35 text-accentBlue',
+      },
+      {
+        id: 'neural_lm',
+        roman: 'Unit II',
+        title: 'Neural Language Models, Semantics & Transformers',
+        subtitle: 'Two-part Language Modeling (RNNs/LSTMs → Seq2Seq, Attention & Perplexity), Word2Vec semantic geometry, and two-part Modern Neural Architectures (Transformers + PyTorch Code → BERT, GPT & RLHF).',
+        accent: '#5CD0B3',
+        accentClass: 'text-accentTeal',
+        borderRgba: 'rgba(92, 208, 179, 0.55)',
+        glowRgba: 'rgba(92, 208, 179, 0.14)',
+        badgeBg: 'bg-accentTeal/12 border-accentTeal/35 text-accentTeal',
+      },
+      {
+        id: 'systems',
+        roman: 'Unit III',
+        title: 'Information Retrieval, Dialogue, Summarization & Machine Reading',
+        subtitle: 'Two-part Information Retrieval (Classical/Probabilistic IR → Neural LTR & Dense Search), task-oriented dialogue belief tracking, summarization & benchmarks, and syntactic/event extraction.',
+        accent: '#9A72AC',
+        accentClass: 'text-accentPurple',
+        borderRgba: 'rgba(154, 114, 172, 0.6)',
+        glowRgba: 'rgba(154, 114, 172, 0.16)',
+        badgeBg: 'bg-accentPurple/15 border-accentPurple/40 text-accentPurple',
+      },
+      {
+        id: 'qa_mt_trust',
+        roman: 'Unit IV',
+        title: 'Open-Domain QA, Machine Translation & Trustworthy AI',
+        subtitle: 'Multi-hop RAG & open-domain QA, statistical-to-neural machine translation, formal (ε, δ)-Differential Privacy (DP-SGD & Post-Processing), and Responsible AI alignment.',
+        accent: '#F4D03F',
+        accentClass: 'text-accentGold',
+        borderRgba: 'rgba(244, 208, 63, 0.55)',
+        glowRgba: 'rgba(244, 208, 63, 0.14)',
+        badgeBg: 'bg-accentGold/12 border-accentGold/35 text-accentGold',
+      },
+    ];
+
+    const MODULES = [
+      {
+        id: '1',
+        code: '01',
+        badge: 'MODULE 01',
+        file: 'module1_what_is_natural_language_processing.html',
+        unit: 'foundations',
+        shortLabel: 'Intro NLP',
+        title: 'What Is Natural Language Processing?',
+        description: 'Bridging lossy, error-tolerant human language and mathematical computation: 4-part formal definition of NLP, Sign Language & syntax/semantics/grammar, operationalizing understanding, word assemblages & ambiguity, probability, and deep learning.',
+        formulaTex: '\\hat{y} = \\arg\\max_{y}\\; P(y \\mid w_1, \\dots, w_n;\\, \\theta)',
+        formulaFallback: 'ŷ = argmax_y P(y | w₁…w_n; θ)',
+        chapters: ['Protocol', 'Understanding', 'Why NLP', 'Ambiguity', 'Probability', 'Deep Learning'],
+        keywords: 'what is natural language processing nlp 4-part definition sign language syntax semantics grammar lossy compression protocol understanding open research problem word assemblages take out drive through scromit ambiguity sentiment probability deep learning',
+        graphPos: { x: 120, y: 49 },
+      },
+      {
+        id: '2',
+        code: '02',
+        badge: 'MODULE 02',
+        file: 'module2_visual_foundations.html',
+        unit: 'foundations',
+        shortLabel: 'Prob / NN',
+        title: 'Visual Foundations: Probability to Neural Networks',
+        description: 'Reasoning over uncertainty and wiring differentiable gates: RV types & P(X=x) vs. P(X), marginalization, independence & Product Rule → Bayes’ Rule, multi-evidence Bayes Nets, Sigmoid/Tanh/ReLU, gradient descent, and PyTorch BatClassifier auto-diff.',
+        formulaTex: 'P(Y \\mid E) = \\frac{P(E \\mid Y)\\,P(Y)}{\\sum_{y\'} P(E \\mid y\')\\,P(y\')}',
+        formulaFallback: "P(Y | E) = P(E | Y) P(Y) / Σ P(E | y') P(y')",
+        chapters: ['Probability', 'Bayes Nets', 'Neural Circuits', 'Gradient Descent', 'PyTorch Auto-Diff'],
+        keywords: 'probability random variables beard car temperature word marginalization hidden variables independence product rule bayes rule multiple evidence bayesian networks sigmoid tanh relu activation gradient descent pytorch keras tensorflow batclassifier nn.module autodiff',
+        graphPos: { x: 300, y: 49 },
+      },
+      {
+        id: '3',
+        code: '03',
+        badge: 'MODULE 03',
+        file: 'module3.html',
+        unit: 'foundations',
+        shortLabel: 'Classify',
+        title: 'NLP Classification: Naive Bayes & Logistic Regression',
+        description: 'Mapping unstructured text to calibrated probabilities: BoW features, Naive Bayes vs. negative discriminative weights, log-quotient smoothing, full 6-step MLE → Logistic Loss & {-1,+1}→{0,1} BCE shift, epochs/batching, multinomial softmax f(x,y), and PyTorch CrossEntropyLoss.',
+        formulaTex: 'P(y = k \\mid x) = \\frac{\\exp(\\theta_k^\\top \\phi(x))}{\\sum_{j} \\exp(\\theta_j^\\top \\phi(x))}',
+        formulaFallback: 'P(y = k | x) = exp(θ_kᵀ φ(x)) / Σ_j exp(θ_jᵀ φ(x))',
+        chapters: ['Features & BoW', 'Naive Bayes', 'Log-Prob & Smoothing', 'Binary Logistic', 'Multinomial & Softmax'],
+        keywords: 'classification sentiment spam text complexity dialect bag of words bow naive bayes negative weights floating point underflow log probability division laplace smoothing binary logistic regression mle logistic loss bce batching epochs multinomial softmax input-output features crossentropyloss',
+        graphPos: { x: 480, y: 49 },
+      },
+      {
+        id: '4a',
+        code: '4A',
+        badge: 'MODULE 4A',
+        file: 'module4a_language_models_part1.html',
+        unit: 'neural_lm',
+        shortLabel: 'RNN/LSTM',
+        title: 'Language Models (Part 1): Fluency, Encoders, RNNs & LSTMs',
+        description: 'Syllabus Week 3: Fluency & 8 LM applications, 600k→50k vocabulary & UNK/OOV, N-grams, Encoder-Decoder compression with torch.nn.Embedding, RNN (x, y) pairs & h₀=0 autoregressive sampling, and LSTM gated cell highways.',
+        formulaTex: 'c_t = f_t \\odot c_{t-1} + i_t \\odot \\tilde{c}_t, \\quad h_t = o_t \\odot \\tanh(c_t)',
+        formulaFallback: 'c_t = f_t ⊙ c_{t−1} + i_t ⊙ c̃_t,  h_t = o_t ⊙ tanh(c_t)',
+        chapters: ['Fluency & N-Grams', 'Encoders & Embedding', 'RNNs & Sampling', 'LSTMs & Gates'],
+        keywords: 'module 4 part 1 language modeling fluency autocomplete spelling chatbots n-grams oov unk 600000 50000 neural lm encoder decoder torch.nn.embedding rnn recurrent hidden state h0 temperature sampling lstm long short-term memory gates cell state',
+        graphPos: { x: 505, y: 133 },
+      },
+      {
+        id: '4b',
+        code: '4B',
+        badge: 'MODULE 4B',
+        file: 'module4b_language_models_part2.html',
+        unit: 'neural_lm',
+        shortLabel: 'Seq2Seq',
+        title: 'Language Models (Part 2): Seq2Seq, Attention, Tokens & Perplexity',
+        description: 'Syllabus Week 4: Seq2Seq internal decoder LSTM, 2-part training loop & Teacher Forcing, Attention candidate stack Q with post-attention decoder LSTM & standalone LSTM buffer generalization, dedicated Sub-Word Tokenization, and Perplexity.',
+        formulaTex: '\\text{PPL}(W) = \\exp\\!\\left(-\\frac{1}{N}\\sum_{t=1}^{N} \\log P(w_t \\mid w_{<t})\\right)',
+        formulaFallback: 'PPL(W) = exp( −(1/N) Σ log P(w_t | w_<t) )',
+        chapters: ['Seq2Seq & Teacher Forcing', 'Attention Spotlight', 'Token Representations', 'Perplexity'],
+        keywords: 'module 4 part 2 seq2seq sequence to sequence internal decoder lstm two-part training loop max_len aggregated backprop teacher forcing attention spotlight candidate stack q standalone lstm buffer tokenization subword character letter fallback perplexity branching factor chicken road street',
+        graphPos: { x: 400, y: 133 },
+      },
+      {
+        id: '5',
+        code: '05',
+        badge: 'MODULE 05',
+        file: 'module5_nlp.html',
+        unit: 'neural_lm',
+        shortLabel: 'Word2Vec',
+        title: 'Semantics, TF-IDF & Word2Vec',
+        description: 'From sparse one-hot/multi-hot axes to continuous semantic geometry: TF-IDF & minimum-IDF asymptote, cosine similarity & top-k matrix retrieval, linear embedding identity & RNN compromises, position-invariant CBOW/Skip-Gram Word2Vec, and normalized document vectors.',
+        formulaTex: '\\cos(u, v) = \\frac{u \\cdot v}{\\|u\\|\\,\\|v\\|}, \\quad \\vec{v}_{\\text{king}} - \\vec{v}_{\\text{man}} + \\vec{v}_{\\text{woman}} \\approx \\vec{v}_{\\text{queen}}',
+        formulaFallback: 'cos(u, v) = (u·v)/(‖u‖‖v‖),  king − man + woman ≈ queen',
+        chapters: ['TF-IDF', 'Cosine & Retrieval', 'Embedding Layer', 'Word2Vec', 'Analogies & Docs'],
+        keywords: 'semantics distributional tf-idf idf asymptote multi-hot one-hot vector distance cosine similarity argmax top-k matrix retrieval embedding layer rnn affine compromise word2vec cbow skip-gram non-adjacent bigrams position invariant analogies document embeddings',
+        graphPos: { x: 295, y: 133 },
+      },
+      {
+        id: '6a',
+        code: '6A',
+        badge: 'MODULE 6A',
+        file: 'module6a_transformers_part1.html',
+        unit: 'neural_lm',
+        shortLabel: 'Transf.',
+        title: 'Modern Neural Architectures (Part 1): Transformers & PyTorch Code',
+        description: 'Syllabus Week 6: Parallel sequence windows, 2017 Transformer milestone (65M, 8 GPUs), positional embeddings & Layer Norm, multi-head Q·K·V self-attention, FFN expand/compress & KL-divergence decoder, plus full PyTorch transformer-walkthrough tensor shapes.',
+        formulaTex: '\\text{Attention}(Q, K, V) = \\text{softmax}\\!\\left(\\frac{QK^\\top}{\\sqrt{d_k}}\\right)V',
+        formulaFallback: 'Attention(Q, K, V) = softmax(QKᵀ / √d_k) V',
+        chapters: ['Pos & Layer Norm', 'Self-Attention', 'Decoder & KL Loss', 'PyTorch Code Walkthrough'],
+        keywords: 'module 6 part 1 transformer 2017 65m 8 gpus parallel window positional embeddings layer norm self-attention multi-head query key value decoder generator ffn expand compress kl divergence pytorch code walkthrough d_embed 512 num_heads 8 d_k 64 d_ff 2048 tensor shapes',
+        graphPos: { x: 190, y: 133 },
+      },
+      {
+        id: '6b',
+        code: '6B',
+        badge: 'MODULE 6B',
+        file: 'module6b_foundation_models_part2.html',
+        unit: 'neural_lm',
+        shortLabel: 'BERT/GPT',
+        title: 'Modern Neural Architectures (Part 2): BERT, GPT & RLHF',
+        description: 'Syllabus Week 7: Foundation models as a base layer, BERT masked LMs & contextual span embedding extraction, GPT causal prompting & full LLM lineage (GPT-2 → GPT-3 175B, Neo/J/NeoX, Meta OPT, BLOOM 176B), >6B prompting heuristic, Instruction Tuning, and RLHF reward-to-loss inversion.',
+        formulaTex: '\\mathcal{L}_{\\text{RLHF}} = -\\mathbb{E}\\!\\left[R_\\phi(x, y) - \\beta\\,D_{\\text{KL}}(\\pi_\\theta \\,\\|\\, \\pi_{\\text{ref}})\\right]',
+        formulaFallback: 'L_RLHF = −E[ R_φ(x, y) − β D_KL(π_θ ‖ π_ref) ]',
+        chapters: ['BERT & Masked LMs', 'GPT & Model Lineage', 'Fine-Tuning & RLHF'],
+        keywords: 'module 6 part 2 foundation models base layer bert masked language model mlm contextual embedding extraction span qa gpt causal masking zero-shot prompting joke generation gpt-2 gpt-3 175b 1024 gpus gpt-neo gpt-j gpt-neox opt bloom 176b 59 languages fine-tuning 6b instruction tuning rlhf reward loss inversion safety',
+        graphPos: { x: 85, y: 133 },
+      },
+      {
+        id: '7a',
+        code: '7A',
+        badge: 'MODULE 7A',
+        file: 'module7a_classical_ir.html',
+        unit: 'systems',
+        shortLabel: 'Class. IR',
+        title: 'Information Retrieval (Part 1): Classical & Probabilistic IR',
+        description: 'Meta AI Lecture 1: Information need vs. query, Boolean incidence & Wikipedia sparsity (>93% wasted), term normalization & positional indexes, Jaccard & TF-IDF (df vs. cf), full BIM derivation & 5 flaws, Two-Poisson BM25, TREC/MS MARCO/BEIR, NDCG, and Online Interleaved A/B Testing.',
+        formulaTex: '\\text{NDCG}@k = \\frac{1}{\\text{IDCG}@k}\\sum_{i=1}^{k} \\frac{2^{\\text{rel}_i} - 1}{\\log_2(i + 1)}',
+        formulaFallback: 'NDCG@k = (1 / IDCG@k) Σ (2^(rel_i) − 1) / log₂(i + 1)',
+        chapters: ['Index & Positional', 'Jaccard, TF-IDF, BIM & BM25', 'Metrics & A/B Testing'],
+        keywords: 'module 7 part 1 classical information retrieval ir information need boolean incidence matrix wikipedia sparsity normalization stemming lemmatization stop words phrase queries positional index bi-gram jaccard tf-idf cf df bim binary independence model man bites dog bm25 two-poisson elite trec ms marco beir pooling bias cg map mrr ndcg interleaved a/b testing',
+        graphPos: { x: 85, y: 217 },
+      },
+      {
+        id: '7b',
+        code: '7B',
+        badge: 'MODULE 7B',
+        file: 'module7b_neural_ir.html',
+        unit: 'systems',
+        shortLabel: 'Neural IR',
+        title: 'Information Retrieval (Part 2): Neural IR, LTR & Dense Search',
+        description: 'Meta AI Lecture 2: Multi-stage reranking, Pointwise Logistic Regression vs. Pairwise LTR (RankNet, LambdaRank, LambdaMART) & BERT Cross-Encoder chunking, Word2Vec/DESM/DSSM, Quantization & IVF ANN, DPR contrastive NLL & in-batch negatives, ANCE, Hybrid Search, and Sparse-to-Dense Distillation.',
+        formulaTex: '\\mathcal{L}_{\\text{DPR}} = -\\log \\frac{\\exp(q^\\top d^+)}{\\exp(q^\\top d^+) + \\sum_j \\exp(q^\\top d_j^-)}',
+        formulaFallback: 'L_DPR = −log[ exp(qᵀ d⁺) / (exp(qᵀ d⁺) + Σ exp(qᵀ dⱼ⁻)) ]',
+        chapters: ['LTR & Cross-Encoders', 'DESM, DSSM & IVF ANN', 'DPR, ANCE & Distillation'],
+        keywords: 'module 7 part 2 neural information retrieval multi-stage reranking learning to rank ltr pointwise logistic regression pairwise ranknet lambdarank lambdamart bert cross-encoder chunking word2vec mean pool desm dssm 128-dim click logs exact knn quantization ivf inverted index analogy dpr contrastive nll in-batch negatives ance hard negatives bm25 0.24 hybrid search sparse-to-dense knowledge distillation',
+        graphPos: { x: 190, y: 217 },
+      },
+      {
+        id: '8',
+        code: '08',
+        badge: 'MODULE 08',
+        file: 'module8_task_oriented_dialogue_systems.html',
+        unit: 'systems',
+        shortLabel: 'Dialogue',
+        title: 'Task-Oriented Dialogue Systems',
+        description: 'Turning noisy speech into grounded belief states and verified task completion: API churn & speaker-independent ASR/SER/CER, joint NLU & User-vs-System initiative, NLG taxonomy (Template/SFN), Wizard-of-Oz neural DST Precision/Recall, MMI & TTS clarity, error recovery, FED, DialoGLUE, and open problems.',
+        formulaTex: '\\hat{T} = \\arg\\max_{T}\\; \\big(\\log P(T \\mid S) - \\lambda \\log P(T)\\big)',
+        formulaFallback: 'T̂ = argmax_T [ log P(T | S) − λ log P(T) ]',
+        chapters: ['ASR & SER', 'NLU & NLG', 'Neural DST & WoZ', 'MMI & Multi-Task', 'Error Recovery', 'DialoGLUE & Eval'],
+        keywords: 'task-oriented dialogue systems chatbot robotics api churn domain reasoner asr speaker-independent ser cer nlu joint mozart optional slots user-initiated system-initiated ood nlg template structured prediction sfn wizard-of-oz woz dst informable requestable precision recall mmi tts cross-session error recovery fed iaa dialoglue banking77 clinc150 hwu64 rest8k dstc8 convbert bert-dg',
+        graphPos: { x: 295, y: 217 },
+      },
+      {
+        id: '9',
+        code: '09',
+        badge: 'MODULE 09',
+        file: 'module9.html',
+        unit: 'systems',
+        shortLabel: 'Summar.',
+        title: 'Summarization in NLP',
+        description: 'Compressing sprawling documents into crisp, faithful summaries: coherence vs. cohesiveness, ROUGE/BERTScore & dual-variant BARTScore (faithfulness & relevance), Rush et al. (2015) & Pointer-Generator copy gates, BertSum/MatchSum, 8-benchmark landscape (CNN/DM to Reddit TL;DR), and QG/QA hallucination verification.',
+        formulaTex: 'P(w) = p_{\\text{gen}}\\,P_{\\text{vocab}}(w) + (1 - p_{\\text{gen}})\\sum_{i:\\,w_i = w} a_i^t',
+        formulaFallback: 'P(w) = p_gen P_vocab(w) + (1 − p_gen) Σ_{i: w_i=w} a_i^t',
+        chapters: ['Pillars & Paradigms', 'ROUGE & BARTScore', 'Pointer-Generator', 'BertSum & MatchSum', 'Benchmarks & Pre-Trained', 'Hallucination'],
+        keywords: 'summarization extractive abstractive faithfulness relevance coherence cohesiveness data-to-text human evaluation rouge stemming bertscore bartscore rush et al 2015 planning surface realization pointer-generator p_gen bertsum matchsum cnn/dailymail nyt xsum multi-news arxiv pubmed gigaword wikihow reddit tldr bart t5 pegasus hallucination question generation qg nli',
+        graphPos: { x: 400, y: 217 },
+      },
+      {
+        id: '10',
+        code: '10',
+        badge: 'MODULE 10',
+        file: 'module10_machine_reading.html',
+        unit: 'systems',
+        shortLabel: 'Reading',
+        title: 'Machine Reading: Unstructured Text to Event Frames',
+        description: 'Transforming flat text into structured facts, syntactic trees, and causal reasoning: Closed/Distant/Open IE, DBN POS tagging & ambiguity disambiguation, 15-step Shift-Reduce parsing with backtracking oracle learning, NER branch-skipping, VerbNet 3-part schema & selectional restrictions, and BERT/GPT reading.',
+        formulaTex: '\\hat{t}_{1:n} = \\arg\\max_{t_{1:n}} \\prod_{i=1}^{n} P(t_i \\mid t_{i-1})\\,P(w_i \\mid t_i)',
+        formulaFallback: 't̂₁:ₙ = argmax Π P(t_i | t_{i-1}) P(w_i | t_i)',
+        chapters: ['Info Extraction', 'DBN Tagging', 'Shift-Reduce & Oracle', 'Open IE & QA', 'Frames & VerbNet'],
+        keywords: 'machine reading information extraction closed ie distant supervision open ie triples ner multi-word branch-skipping pos tagging dbn dynamic bayesian network jane loves science book on the moon drive torn up dependency parsing shift-reduce backtracking oracle semantic frames framenet revenge verbnet 3-part schema selectional restrictions logical predicates bert infilling gpt prompting',
+        graphPos: { x: 505, y: 217 },
+      },
+      {
+        id: '11',
+        code: '11',
+        badge: 'MODULE 11',
+        file: 'module11.html',
+        unit: 'qa_mt_trust',
+        shortLabel: 'Open QA',
+        title: 'Open-Domain Question Answering & Multi-Hop Retrieval',
+        description: 'Corpus-scale search meets neural comprehension: BERTserini indexing granularities, shared normalization, R³ & latency-motivated re-ranking, ORQA (ICT) & REALM, RAG-Sequence vs. RAG-Token (DPR + BART), BLINK entity linking, Multi-Hop MDR, and complete 8-dataset QA benchmark reference.',
+        formulaTex: 'P_{\\text{RAG}}(y \\mid x) \\approx \\sum_{z \\in \\text{top-}k} p_\\eta(z \\mid x)\\,p_\\theta(y \\mid x, z)',
+        formulaFallback: 'P_RAG(y | x) ≈ Σ_{z ∈ top-k} p_η(z | x) p_θ(y | x, z)',
+        chapters: ['QA Formats', 'BERTserini', 'Shared Norm', 'Re-Rank & R³', 'ORQA, REALM & RAG', 'Multi-Hop & Datasets'],
+        keywords: 'open-domain question answering qa dbpedia conceptnet silver dataset race bertserini granularity shared normalization reranking latency r3 reinforced ranker-reader orqa inverse cloze ict realm clueweb rag rag-sequence rag-token dpr bart blink entity linking graph retriever recursive dense retriever mdr memory bank squad v1 v2 natural questions nq triviaqa searchqa quasar-t fever babi hotpotqa',
+        graphPos: { x: 505, y: 301 },
+      },
+      {
+        id: '12',
+        code: '12',
+        badge: 'MODULE 12',
+        file: 'module12_machine_translation.html',
+        unit: 'qa_mt_trust',
+        shortLabel: 'Translat.',
+        title: 'Machine Translation: From Vauquois to Transformers',
+        description: 'Preserving meaning and fluency across human languages: Bletchley Park/Turing & Bar-Hillel to ALPAC history, pronoun dropping & Vauquois triangle, noisy-channel Bayesian SMT, Fidelity vs. Acceptability & BLEU smoothing/case sensitivity, diagonal alignment & phrase lattices, beam search, Bi-LSTM attention, and Transformer NMT.',
+        formulaTex: '\\hat{e} = \\arg\\max_{e}\\; P(f \\mid e)\\,P(e), \\quad \\text{BLEU} = \\text{BP} \\cdot \\exp\\!\\left(\\sum_{n=1}^{4} w_n \\log p_n\\right)',
+        formulaFallback: 'ê = argmax_e P(f | e) P(e),  BLEU = BP · exp(Σ w_n log p_n)',
+        chapters: ['Vauquois & History', 'Bayes MT', 'BLEU & Fidelity', 'Alignment', 'Beam Search', 'RNN & Bi-LSTM', 'Transformers'],
+        keywords: 'machine translation mt nmt smt bletchley park alan turing shannon weaver 1954 russian english bar-hillel alpac pronoun dropping vauquois triangle syntactic tree transfer bayesian noisy channel fidelity binary acceptability spectrum bleu smoothing case sensitivity word alignment monotone diagonal phrase clustering beam search bi-lstm attention transformer mbart',
+        graphPos: { x: 368, y: 301 },
+      },
+      {
+        id: '13',
+        code: '13',
+        badge: 'MODULE 13',
+        file: 'module13.html',
+        unit: 'qa_mt_trust',
+        shortLabel: 'Priv. AI',
+        title: 'Private AI & Differential Privacy (DP-SGD)',
+        description: 'Extracting statistical laws without memorizing individual secrets: training vs. inference privacy & Carlini et al., (ε, δ)-DP user-level sensitivity & Post-Processing Immunity, DP-SGD virtual batches & convergence-depth tradeoff, BatchNorm vs. Group/Instance/LayerNorm, Tanh > ReLU, PATE/DP-FTRL, and high-ε auditing.',
+        formulaTex: '\\Pr[\\mathcal{M}(D_1) \\in S] \\le e^\\varepsilon \\Pr[\\mathcal{M}(D_2) \\in S] + \\delta',
+        formulaFallback: 'Pr[M(D₁) ∈ S] ≤ e^ε Pr[M(D₂) ∈ S] + δ',
+        chapters: ['Memorization Myth', 'DP & Post-Processing', 'DP-SGD Geometry', 'Virtual Batches & RDP', 'BatchNorm Trap', 'Tanh, DP-FTRL & Auditing'],
+        keywords: 'private ai differential privacy training inference carlini single occurrence k-anonymity duplication epsilon delta user-level sensitivity covid post-processing immunity theorem dp-sgd per-sample gradient clipping virtual batches ghost clipping convergence depth tradeoff renyi dp rdp batchnorm groupnorm instancenorm layernorm tanh relu pate dp-ftrl high-epsilon auditing reconstruction',
+        graphPos: { x: 232, y: 301 },
+      },
+      {
+        id: '14',
+        code: '14',
+        badge: 'MODULE 14',
+        file: 'module14.html',
+        unit: 'qa_mt_trust',
+        shortLabel: 'Resp. AI',
+        title: 'Responsible AI: Harms, Alignment & Human Flourishing',
+        description: 'How next-token prediction and human-approval rewards create real-world risks—and how to steer AI safely: cognitive harms & RLHF sycophancy, hallucination & RAG, data poisoning, bias, toxicity & non-normative behavior, privacy discoverability, and labor shifts.',
+        formulaTex: '\\max_{\\pi} \\; \\mathbb{E}_{x, y \\sim \\pi}\\!\\left[R_{\\text{safe}}(x, y) - \\beta\\,D_{\\text{KL}}(\\pi \\,\\|\\, \\pi_{\\text{ref}})\\right]',
+        formulaFallback: 'max_π E[ R_safe(x, y) − β D_KL(π ‖ π_ref) ]',
+        chapters: ['Cognitive Harms', 'Hallucinations', 'Poisoning', 'Bias & Toxicity', 'Privacy', 'Work & Upside'],
+        keywords: 'responsible ai safety alignment ethics cognitive harms rlhf sycophancy factual errors hallucination confabulation rag misinformation data poisoning backdoor prejudicial bias toxicity non-normative behavior stance privacy memorization discoverability dp-sgd worker displacement labor flourishing',
+        graphPos: { x: 95, y: 301 },
+      },
+    ];
+
+    const VALID_MODULE_IDS = new Set(MODULES.map((m) => m.id));
+    const STORAGE_KEY = 'omscs_cs7650_reviewed_modules_v2';
+    let activeUnit = 'all';
+    let searchQuery = '';
+    let reviewedModules = new Set();
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      if (Array.isArray(saved)) {
+        reviewedModules = new Set(saved.map(String).filter((id) => VALID_MODULE_IDS.has(id)));
+      }
+    } catch (_) {
+      reviewedModules = new Set();
+    }
+
+    function saveProgress() {
+      try {
+        const order = new Map(MODULES.map((m, idx) => [m.id, idx]));
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify([...reviewedModules].sort((a, b) => (order.get(a) ?? 99) - (order.get(b) ?? 99)))
+        );
+      } catch (_) {}
+    }
+
+    function getUnit(unitId) {
+      return UNITS.find((u) => u.id === unitId);
+    }
+
+    function renderMathIn(root) {
+      if (typeof window.katex === 'undefined') return;
+      root.querySelectorAll('[data-tex]').forEach((el) => {
+        const tex = el.getAttribute('data-tex');
+        try {
+          window.katex.render(tex, el, {
+            throwOnError: false,
+            displayMode: false,
+          });
+        } catch (_) {}
+      });
+    }
+
+    function updateProgressUI() {
+      const count = reviewedModules.size;
+      const pct = Math.round((count / MODULES.length) * 100);
+
+      document.getElementById('headerProgressBar').style.width = pct + '%';
+      document.getElementById('headerProgressLabel').textContent = `${count}/${MODULES.length}`;
+      document.getElementById('mobileProgressBadge').textContent = `${count} / ${MODULES.length}`;
+
+      const resetBtn = document.getElementById('resetProgressBtn');
+      const continueBtn = document.getElementById('continueBtn');
+      const continueBtnText = document.getElementById('continueBtnText');
+
+      if (count > 0) {
+        resetBtn.classList.remove('hidden');
+      } else {
+        resetBtn.classList.add('hidden');
+      }
+
+      const nextUnreviewed = MODULES.find((m) => !reviewedModules.has(m.id));
+      if (count > 0 && nextUnreviewed) {
+        continueBtn.classList.remove('hidden');
+        continueBtnText.textContent = `Continue: Module ${nextUnreviewed.code} →`;
+        continueBtn.onclick = () => {
+          window.location.href = nextUnreviewed.file;
+        };
+      } else if (count === MODULES.length) {
+        continueBtn.classList.remove('hidden');
+        continueBtnText.textContent = `All ${MODULES.length} Explainers Reviewed ✓`;
+        continueBtn.onclick = null;
+      } else {
+        continueBtn.classList.add('hidden');
+      }
+
+      renderGraphNodes();
+    }
+
+    function renderFilterPills() {
+      document.querySelectorAll('.filter-pill').forEach((btn) => {
+        const isActive = btn.getAttribute('data-module') === activeUnit;
+        if (isActive) {
+          btn.className = 'filter-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium smooth-ease border bg-accentBlue/15 border-accentBlue/55 text-accentWhite shadow-sm shadow-accentBlue/15';
+        } else {
+          btn.className = 'filter-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium smooth-ease border bg-panel/80 border-slate-800 text-slate-400 hover:text-accentWhite hover:border-slate-700';
+        }
+      });
+    }
+
+    function matchesFilters(m) {
+      if (activeUnit !== 'all' && m.unit !== activeUnit) return false;
+      if (!searchQuery) return true;
+      const q = searchQuery.toLowerCase();
+      const baseNum = m.id.replace(/[ab]$/, '');
+      const haystack = [
+        `module ${m.id}`,
+        `module ${m.code}`,
+        `module ${baseNum}`,
+        `m${m.id}`,
+        `m${m.code}`,
+        `m${baseNum}`,
+        `lesson ${baseNum}`,
+        `l${baseNum}`,
+        m.badge,
+        m.title,
+        m.description,
+        m.shortLabel,
+        m.chapters.join(' '),
+        m.keywords,
+        getUnit(m.unit).title,
+      ].join(' ').toLowerCase();
+      return q.split(/\s+/).every((token) => haystack.includes(token));
+    }
+
+    function renderCurriculum() {
+      const container = document.getElementById('curriculumContainer');
+      const emptyState = document.getElementById('emptyState');
+      const resultCount = document.getElementById('resultCount');
+
+      const filtered = MODULES.filter(matchesFilters);
+      resultCount.textContent = `Showing ${filtered.length} of ${MODULES.length} explainers`;
+
+      if (filtered.length === 0) {
+        container.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      const sectionsHtml = UNITS.map((unit) => {
+        const unitModules = filtered.filter((m) => m.unit === unit.id);
+        if (unitModules.length === 0) return '';
+
+        const cardsHtml = unitModules.map((m) => {
+          const isDone = reviewedModules.has(m.id);
+          const chapterPills = m.chapters
+            .map((ch) => `<span class="px-2 py-0.5 rounded-md bg-obsidian/75 border border-slate-800/90 text-[11px] text-slate-300">${ch}</span>`)
+            .join('');
+
+          return `
+            <article
+              id="module-card-${m.id}"
+              class="lesson-card group rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4 relative"
+              style="--card-accent: ${unit.borderRgba}; --card-glow: ${unit.glowRgba};"
+            >
+              <!-- Stretched clickable link covering card -->
+              <a href="${m.file}" class="absolute inset-0 rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-accentBlue" aria-label="Open ${m.badge}: ${m.title}"></a>
+
+              <div class="space-y-3.5 relative pointer-events-none">
+                <!-- Card Top Row -->
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-lg border text-[11px] font-mono font-semibold ${unit.badgeBg}">
+                      ${m.badge}
+                    </span>
+                    <span class="text-[11px] font-mono text-slate-500">${m.chapters.length} chapters</span>
+                  </div>
+
+                  <!-- Review Toggle Button (above stretched link) -->
+                  <button
+                    type="button"
+                    data-toggle-module="${m.id}"
+                    title="${isDone ? 'Marked as reviewed (click to unmark)' : 'Mark module as reviewed'}"
+                    aria-label="${isDone ? 'Unmark ' + m.badge + ' as reviewed' : 'Mark ' + m.badge + ' as reviewed'}"
+                    class="review-toggle pointer-events-auto relative z-10 w-7 h-7 rounded-lg border flex items-center justify-center smooth-ease ${
+                      isDone
+                        ? 'bg-accentGreen/20 border-accentGreen/60 text-accentGreen'
+                        : 'bg-obsidian/70 border-slate-700/80 text-slate-500 hover:text-accentWhite hover:border-slate-500'
+                    }"
+                  >
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                      <path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </button>
+                </div>
+
+                <!-- Title & Summary -->
+                <div>
+                  <h3 class="font-serif text-xl sm:text-[1.35rem] font-semibold text-accentWhite leading-snug group-hover:text-accentBlue smooth-ease">
+                    ${m.title}
+                  </h3>
+                  <p class="text-xs sm:text-[13px] text-slate-400 leading-relaxed mt-1.5">
+                    ${m.description}
+                  </p>
+                </div>
+
+                <!-- Mathematical Signature -->
+                <div class="rounded-xl bg-obsidian/80 border border-slate-800/90 px-3 py-2 overflow-x-auto">
+                  <span class="text-xs font-mono text-slate-200 whitespace-nowrap" data-tex="${m.formulaTex.replace(/"/g, '&quot;')}">${m.formulaFallback}</span>
+                </div>
+
+                <!-- Chapter Tags -->
+                <div class="flex flex-wrap gap-1.5 pt-0.5">
+                  ${chapterPills}
+                </div>
+              </div>
+
+              <!-- Card Footer CTA -->
+              <div class="pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs relative pointer-events-none">
+                <span class="font-mono text-slate-500 truncate mr-2">${m.file}</span>
+                <span class="inline-flex items-center gap-1.5 font-medium shrink-0 ${unit.accentClass}">
+                  Open Explainer
+                  <svg class="w-3.5 h-3.5 transform group-hover:translate-x-1 smooth-ease" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </span>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        return `
+          <section class="space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-2 border-b border-slate-800/80">
+              <div>
+                <div class="text-[11px] font-mono uppercase tracking-widest ${unit.accentClass} font-semibold">${unit.roman}</div>
+                <h2 class="font-serif text-2xl font-semibold text-accentWhite mt-0.5">${unit.title}</h2>
+                <p class="text-xs sm:text-sm text-slate-400 mt-1">${unit.subtitle}</p>
+              </div>
+              <span class="text-xs font-mono text-slate-500 shrink-0">${unitModules.length} ${unitModules.length === 1 ? 'explainer' : 'explainers'}</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 ${unitModules.length === 3 ? 'xl:grid-cols-3' : 'xl:grid-cols-2'} gap-5">
+              ${cardsHtml}
+            </div>
+          </section>
+        `;
+      }).join('');
+
+      container.innerHTML = sectionsHtml;
+      renderMathIn(container);
+
+      container.querySelectorAll('.review-toggle').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const id = btn.getAttribute('data-toggle-module');
+          if (reviewedModules.has(id)) {
+            reviewedModules.delete(id);
+          } else {
+            reviewedModules.add(id);
+          }
+          saveProgress();
+          updateProgressUI();
+          renderCurriculum();
+        });
+      });
+    }
+
+    function updateGraphPreview(m) {
+      const unit = getUnit(m.unit);
+      const tag = document.getElementById('previewLessonTag');
+      const title = document.getElementById('previewTitle');
+      const openLink = document.getElementById('previewOpenLink');
+      const badge = document.getElementById('graphStatusBadge');
+
+      tag.textContent = m.badge;
+      tag.style.color = unit.accent;
+      title.textContent = m.title;
+      openLink.href = m.file;
+      badge.textContent = `M${m.code} · ${m.shortLabel}`;
+    }
+
+    function renderGraphNodes() {
+      const layer = document.getElementById('graphNodesLayer');
+      if (!layer) return;
+
+      const svgNS = 'http://www.w3.org/2000/svg';
+      layer.innerHTML = '';
+
+      MODULES.forEach((m) => {
+        const unit = getUnit(m.unit);
+        const isDone = reviewedModules.has(m.id);
+        const { x, y } = m.graphPos;
+
+        const g = document.createElementNS(svgNS, 'g');
+        g.setAttribute('class', 'graph-node');
+        g.setAttribute('transform', `translate(${x}, ${y})`);
+        g.setAttribute('tabindex', '0');
+        g.setAttribute('role', 'button');
+        g.setAttribute('aria-label', `Jump to ${m.badge}: ${m.title}`);
+
+        // Subtle outer halo
+        const halo = document.createElementNS(svgNS, 'circle');
+        halo.setAttribute('class', 'node-halo');
+        halo.setAttribute('r', '19');
+        halo.setAttribute('fill', isDone ? '#83C167' : unit.accent);
+        halo.setAttribute('opacity', isDone ? '0.2' : '0.1');
+        g.appendChild(halo);
+
+        // Main circle node
+        const circle = document.createElementNS(svgNS, 'circle');
+        circle.setAttribute('r', '13.5');
+        circle.setAttribute('fill', '#101624');
+        circle.setAttribute('stroke', isDone ? '#83C167' : unit.accent);
+        circle.setAttribute('stroke-width', isDone ? '2.4' : '1.9');
+        circle.setAttribute('filter', 'url(#nodeGlow)');
+        g.appendChild(circle);
+
+        // Module code label inside circle
+        const numText = document.createElementNS(svgNS, 'text');
+        numText.setAttribute('y', '3.5');
+        numText.setAttribute('text-anchor', 'middle');
+        numText.setAttribute('fill', isDone ? '#83C167' : '#ECEFF4');
+        numText.setAttribute('font-size', '10');
+        numText.setAttribute('font-family', 'JetBrains Mono, monospace');
+        numText.setAttribute('font-weight', '600');
+        numText.textContent = m.code;
+        g.appendChild(numText);
+
+        // Short topic label centered cleanly beneath node
+        const subText = document.createElementNS(svgNS, 'text');
+        subText.setAttribute('x', '0');
+        subText.setAttribute('y', '26');
+        subText.setAttribute('text-anchor', 'middle');
+        subText.setAttribute('fill', '#cbd5e1');
+        subText.setAttribute('font-size', '10');
+        subText.setAttribute('font-family', 'Inter, sans-serif');
+        subText.setAttribute('font-weight', '500');
+        subText.textContent = m.shortLabel;
+        g.appendChild(subText);
+
+        const jumpToCard = () => {
+          updateGraphPreview(m);
+          if (activeUnit !== 'all' && activeUnit !== m.unit) {
+            activeUnit = 'all';
+            renderFilterPills();
+          }
+          if (searchQuery) {
+            searchQuery = '';
+            document.getElementById('searchInput').value = '';
+          }
+          renderCurriculum();
+          const card = document.getElementById(`module-card-${m.id}`);
+          if (card) {
+            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            card.classList.add('is-highlighted');
+            setTimeout(() => card.classList.remove('is-highlighted'), 1600);
+          }
+        };
+
+        g.addEventListener('mouseenter', () => updateGraphPreview(m));
+        g.addEventListener('focus', () => updateGraphPreview(m));
+        g.addEventListener('click', jumpToCard);
+        g.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            jumpToCard();
+          }
+        });
+
+        layer.appendChild(g);
+      });
+    }
+
+    // Filter pill listeners
+    document.querySelectorAll('.filter-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeUnit = btn.getAttribute('data-module');
+        renderFilterPills();
+        renderCurriculum();
+      });
+    });
+
+    // Search input listener
+    const searchInput = document.getElementById('searchInput');
+    searchInput.addEventListener('input', (e) => {
+      searchQuery = e.target.value.trim();
+      renderCurriculum();
+    });
+
+    // Keyboard shortcut "/" to focus search, "Escape" to clear
+    document.addEventListener('keydown', (e) => {
+      if (e.key === '/' && document.activeElement !== searchInput && !e.metaKey && !e.ctrlKey) {
+        e.preventDefault();
+        searchInput.focus();
+      } else if (e.key === 'Escape' && document.activeElement === searchInput) {
+        searchInput.value = '';
+        searchQuery = '';
+        searchInput.blur();
+        renderCurriculum();
+      }
+    });
+
+    document.getElementById('clearFiltersBtn').addEventListener('click', () => {
+      activeUnit = 'all';
+      searchQuery = '';
+      searchInput.value = '';
+      renderFilterPills();
+      renderCurriculum();
+    });
+
+    document.getElementById('resetProgressBtn').addEventListener('click', () => {
+      reviewedModules.clear();
+      saveProgress();
+      updateProgressUI();
+      renderCurriculum();
+    });
+
+    // Initial render
+    renderFilterPills();
+    renderCurriculum();
+    updateProgressUI();
+
+    // Ensure KaTeX renders once deferred script finishes loading
+    window.addEventListener('load', () => {
+      renderMathIn(document.body);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,3230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Summarization in NLP — Interactive Visual Explainer</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --bg-grid: rgba(56, 189, 248, 0.045);
+    --card: #131926;
+    --card-elev: #192235;
+    --border: #25324a;
+    --border-bright: #364a6e;
+    --text: #e6edf7;
+    --text-muted: #94a3b8;
+    --text-dim: #64748b;
+
+    /* Semantic Palette */
+    --cyan: #38bdf8;
+    --cyan-bg: rgba(56, 189, 248, 0.14);
+    --purple: #c084fc;
+    --purple-bg: rgba(192, 132, 252, 0.14);
+    --gold: #fbbf24;
+    --gold-bg: rgba(251, 191, 36, 0.14);
+    --green: #34d399;
+    --green-bg: rgba(52, 211, 153, 0.14);
+    --red: #fb7185;
+    --red-bg: rgba(251, 113, 133, 0.14);
+
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    --font-serif: Georgia, "Cambria", "Times New Roman", Times, serif;
+    --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+  }
+
+  body {
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(var(--bg-grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
+    background-size: 40px 40px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Semantic Color Classes */
+  .c-cyan { color: var(--cyan); }
+  .c-purple { color: var(--purple); }
+  .c-gold { color: var(--gold); }
+  .c-green { color: var(--green); }
+  .c-red { color: var(--red); }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    border: 1px solid transparent;
+  }
+  .pill-cyan { color: var(--cyan); background: var(--cyan-bg); border-color: rgba(56, 189, 248, 0.35); }
+  .pill-purple { color: var(--purple); background: var(--purple-bg); border-color: rgba(192, 132, 252, 0.35); }
+  .pill-gold { color: var(--gold); background: var(--gold-bg); border-color: rgba(251, 191, 36, 0.35); }
+  .pill-green { color: var(--green); background: var(--green-bg); border-color: rgba(52, 211, 153, 0.35); }
+  .pill-red { color: var(--red); background: var(--red-bg); border-color: rgba(251, 113, 133, 0.35); }
+
+  /* Sticky Navbar */
+  .navbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(11, 14, 20, 0.88);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-inner {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0.65rem 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 0.98rem;
+    letter-spacing: 0.02em;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .brand-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--cyan), var(--purple));
+    box-shadow: 0 0 12px var(--cyan);
+  }
+  .nav-links {
+    display: flex;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+  }
+  .nav-links a {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 0.8rem;
+    font-weight: 500;
+    padding: 5px 10px;
+    border-radius: 6px;
+    transition: all 0.2s ease;
+    border: 1px solid transparent;
+  }
+  .nav-links a:hover,
+  .nav-links a.active {
+    color: var(--text);
+    background: var(--card-elev);
+    border-color: var(--border-bright);
+  }
+  .scroll-track {
+    width: 100%;
+    height: 3px;
+    background: rgba(255, 255, 255, 0.05);
+  }
+  .scroll-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--cyan), var(--purple), var(--gold), var(--green));
+    transition: width 0.08s linear;
+  }
+
+  /* Layout Container */
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 2rem 1.25rem 5rem;
+  }
+
+  /* Hero Section */
+  .hero {
+    position: relative;
+    background: radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.12), transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(192, 132, 252, 0.12), transparent 50%),
+                var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 2.2rem 2rem;
+    margin-bottom: 3rem;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 2rem;
+    align-items: center;
+  }
+  @media (max-width: 880px) {
+    .hero-grid { grid-template-columns: 1fr; }
+  }
+  .hero-kicker {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--cyan);
+    font-weight: 700;
+    margin-bottom: 0.65rem;
+  }
+  .hero h1 {
+    font-size: clamp(1.9rem, 3.6vw, 2.75rem);
+    line-height: 1.15;
+    font-weight: 800;
+    margin-bottom: 1rem;
+    background: linear-gradient(120deg, #ffffff 20%, var(--cyan) 65%, var(--purple) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .hero-question {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 1.12rem;
+    color: var(--gold);
+    padding: 0.85rem 1.1rem;
+    background: rgba(251, 191, 36, 0.07);
+    border-left: 3px solid var(--gold);
+    border-radius: 0 10px 10px 0;
+    margin-bottom: 1.25rem;
+  }
+  .hero-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  /* Chapters */
+  section.chapter {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    margin-bottom: 2.75rem;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+    scroll-margin-top: 76px;
+  }
+  @media (max-width: 640px) {
+    section.chapter { padding: 1.25rem; }
+  }
+  .chapter-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 1rem;
+    margin-bottom: 1.4rem;
+  }
+  .chapter-num {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    color: var(--cyan);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .chapter h2 {
+    font-size: clamp(1.35rem, 2.5vw, 1.8rem);
+    font-weight: 750;
+    color: #fff;
+    margin-top: 0.2rem;
+  }
+
+  .step-label {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-dim);
+    margin-bottom: 0.45rem;
+    font-weight: 700;
+  }
+  .intuition {
+    color: var(--text-muted);
+    font-size: 0.98rem;
+    margin-bottom: 1.4rem;
+  }
+  .intuition strong {
+    color: var(--text);
+  }
+
+  /* Pure HTML/CSS Math Typography */
+  .math-card {
+    background: #0d121c;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.15rem 1.4rem;
+    margin-bottom: 1.5rem;
+    overflow-x: auto;
+  }
+  .math-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    font-family: var(--font-serif);
+    font-size: 1.15rem;
+    line-height: 1.4;
+    color: var(--text);
+  }
+  .math-expr {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    white-space: nowrap;
+  }
+  .math-expr i {
+    font-style: italic;
+  }
+  .math-expr sub, .math-expr sup {
+    font-size: 0.72em;
+    line-height: 0;
+  }
+  .frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    margin: 0 0.25rem;
+    font-size: 0.92em;
+  }
+  .frac .num {
+    border-bottom: 1.5px solid var(--text-muted);
+    padding: 0 0.35rem 0.12rem;
+    text-align: center;
+  }
+  .frac .den {
+    padding: 0.14rem 0.35rem 0;
+    text-align: center;
+  }
+  .sum-op {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1;
+    margin: 0 0.2rem;
+    vertical-align: middle;
+  }
+  .sum-op .sum-sym {
+    font-size: 1.45em;
+    font-style: normal;
+  }
+  .sum-op .sum-sub {
+    font-size: 0.62em;
+    margin-top: 2px;
+  }
+  .sum-op .sum-sup {
+    font-size: 0.62em;
+    margin-bottom: 2px;
+  }
+  .live-eq-bar {
+    margin-top: 0.8rem;
+    padding-top: 0.75rem;
+    border-top: 1px dashed var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.9rem;
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+  }
+
+  /* Canvas Wrapper (Guaranteed Frame-0 height) */
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    height: 360px;
+    background: #090c12;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 1rem;
+  }
+  .canvas-wrap.tall { height: 400px; }
+  .canvas-wrap.hero-canvas { height: 310px; margin-bottom: 0; }
+  .canvas-wrap canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    background: var(--card-elev);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+  }
+  .ctrl-group {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .ctrl-label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+  button.btn {
+    background: #101725;
+    color: var(--text-muted);
+    border: 1px solid var(--border-bright);
+    padding: 0.42rem 0.85rem;
+    border-radius: 7px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    font-family: var(--font-sans);
+  }
+  button.btn:hover {
+    color: #fff;
+    border-color: var(--cyan);
+    background: rgba(56, 189, 248, 0.12);
+  }
+  button.btn.active {
+    color: #0b0e14;
+    background: var(--cyan);
+    border-color: var(--cyan);
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+  }
+  button.btn.active-purple {
+    color: #0b0e14;
+    background: var(--purple);
+    border-color: var(--purple);
+    box-shadow: 0 0 14px rgba(192, 132, 252, 0.35);
+  }
+  button.btn.active-gold {
+    color: #0b0e14;
+    background: var(--gold);
+    border-color: var(--gold);
+    box-shadow: 0 0 14px rgba(251, 191, 36, 0.35);
+  }
+  button.btn.active-green {
+    color: #0b0e14;
+    background: var(--green);
+    border-color: var(--green);
+  }
+  button.btn.active-red {
+    color: #0b0e14;
+    background: var(--red);
+    border-color: var(--red);
+  }
+
+  input[type="range"] {
+    accent-color: var(--gold);
+    cursor: pointer;
+    width: 150px;
+  }
+  .val-badge {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: #0b0e14;
+    border: 1px solid var(--border);
+    min-width: 48px;
+    text-align: center;
+  }
+
+  .callout {
+    margin-top: 0.9rem;
+    padding: 0.85rem 1.05rem;
+    border-radius: 10px;
+    background: rgba(25, 34, 53, 0.7);
+    border-left: 3px solid var(--cyan);
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+  .callout strong { color: var(--text); }
+
+  /* Synthesis Matrix Table */
+  .table-wrap {
+    overflow-x: auto;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+  }
+  table.matrix {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+    background: #0d121c;
+  }
+  table.matrix th {
+    text-align: left;
+    padding: 0.85rem 1rem;
+    background: var(--card-elev);
+    color: var(--text);
+    font-weight: 700;
+    border-bottom: 2px solid var(--border-bright);
+    white-space: nowrap;
+  }
+  table.matrix td {
+    padding: 0.8rem 1rem;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-muted);
+    vertical-align: top;
+  }
+  table.matrix tr:hover td {
+    background: rgba(56, 189, 248, 0.04);
+  }
+  table.matrix td strong {
+    color: var(--text);
+  }
+
+  footer {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 0.82rem;
+    padding: 1.5rem 0 2rem;
+  }
+</style>
+</head>
+<body>
+
+<!-- Sticky Top Navigation -->
+<nav class="navbar">
+  <div class="nav-inner">
+    <a href="index.html" class="brand" title="Back to CS 7650 Course Index">
+      <span class="brand-dot"></span>
+      <span>Summarization in NLP</span>
+    </a>
+    <div class="nav-links" id="navLinks">
+      <a href="#ch1">1. Pillars &amp; Paradigms</a>
+      <a href="#ch2">2. ROUGE &amp; Semantic Eval</a>
+      <a href="#ch3">3. Pointer-Generator</a>
+      <a href="#ch4">4. BertSum</a>
+      <a href="#ch5">5. Pre-Trained Models</a>
+      <a href="#ch6">6. Hallucination</a>
+      <a href="#synthesis">Synthesis Matrix</a>
+    </div>
+  </div>
+  <div class="scroll-track"><div class="scroll-bar" id="scrollBar"></div></div>
+</nav>
+
+<main class="container" id="top">
+
+  <!-- HERO SECTION -->
+  <header class="hero">
+    <div class="hero-grid">
+      <div>
+        <div class="hero-kicker">Interactive Visual Monograph · Natural Language Processing</div>
+        <h1>Summarization in NLP: From Copying Tokens to Detecting Hallucinations</h1>
+        <p class="hero-question">
+          “How do neural systems compress a sprawling document into a crisp, fluent summary—without losing what matters or inventing what never happened?”
+        </p>
+        <div class="hero-legend">
+          <span class="pill pill-cyan">Source / Extractive</span>
+          <span class="pill pill-purple">Abstractive / Latent</span>
+          <span class="pill pill-gold">Attention / Objective</span>
+          <span class="pill pill-green">Faithful / Entailed</span>
+          <span class="pill pill-red">Hallucination / Penalty</span>
+        </div>
+      </div>
+      <div class="canvas-wrap hero-canvas">
+        <canvas id="heroCanvas" width="540" height="310"></canvas>
+      </div>
+    </div>
+  </header>
+
+  <!-- CHAPTER 1: WHAT MAKES A GOOD SUMMARY & EXTRACTIVE VS ABSTRACTIVE -->
+  <section class="chapter" id="ch1">
+    <div class="chapter-header">
+      <div>
+        <div class="chapter-num">Chapter 01</div>
+        <h2>The Three Pillars &amp; Extractive vs. Abstractive Paradigms</h2>
+      </div>
+      <span class="pill pill-cyan">Core Foundations</span>
+    </div>
+
+    <div class="step-label">1. Intuition</div>
+    <p class="intuition">
+      A summarization system must distill a source document into a compact form that satisfies three competing objectives:
+      <strong class="c-green">Faithfulness</strong> (true to the source facts—nothing fabricated),
+      <strong class="c-gold">Relevance</strong> (captures the most informative event), and
+      <strong class="c-purple">Coherence</strong> (reads naturally as a cohesive story).
+      <strong class="c-cyan">Extractive</strong> methods copy spans directly from the source—guaranteeing faithfulness at the cost of redundancy or choppy flow.
+      <strong class="c-purple">Abstractive</strong> methods generate from scratch—yielding smooth prose, yet risking <em>hallucination</em>.
+      For long documents that exceed context memory, <strong class="c-gold">Hybrid</strong> pipelines extract salient passages first and abstract second.
+    </p>
+
+    <div class="step-label">2. Color-Coded Formulation</div>
+    <div class="math-card">
+      <div class="math-row">
+        <span class="math-expr">
+          <i class="c-gold">Q</i>(<i class="c-purple">S</i> | <i class="c-cyan">D</i>) =
+          <i>w</i><sub>1</sub> · <span class="c-green">Faithful</span>(<i class="c-purple">S</i>, <i class="c-cyan">D</i>) +
+          <i>w</i><sub>2</sub> · <span class="c-gold">Relevant</span>(<i class="c-purple">S</i>, <i class="c-cyan">D</i>) +
+          <i>w</i><sub>3</sub> · <span class="c-purple">Coherent</span>(<i class="c-purple">S</i>)
+        </span>
+      </div>
+      <div class="live-eq-bar" id="ch1LiveEq">
+        <span class="c-green">Faithful = 0.98</span>
+        <span class="c-gold">Relevant = 0.94</span>
+        <span class="c-purple">Coherent = 0.96</span>
+        <span class="c-cyan">Mode: Abstractive (Good)</span>
+      </div>
+    </div>
+
+    <div class="step-label">3. Interactive Simulation — World Cup Summary Inspector</div>
+    <div class="canvas-wrap tall">
+      <canvas id="ch1Canvas" width="1040" height="400"></canvas>
+    </div>
+
+    <div class="controls">
+      <span class="ctrl-label">Inspect Candidate:</span>
+      <button class="btn active-green" data-ch1="ideal">Abstractive (Good)</button>
+      <button class="btn" data-ch1="extractive">Extractive Span</button>
+      <button class="btn" data-ch1="unfaithful">Unfaithful (Fact Error)</button>
+      <button class="btn" data-ch1="irrelevant">Irrelevant (Too Vague)</button>
+      <button class="btn" data-ch1="incoherent">Incoherent (Broken Flow)</button>
+      <button class="btn" data-ch1="hybrid">Hybrid (Long Doc)</button>
+    </div>
+    <div class="callout" id="ch1Callout">
+      <strong>Source:</strong> “Morocco have beaten Spain on penalty kicks and will play either Portugal or Switzerland for a place in the semi-finals of the 2022 World Cup in Qatar.” — Click candidates above to see how each pillar shifts in real time.
+    </div>
+    <div class="callout" style="border-left-color:var(--purple);">
+      <strong>Everyday Use Cases &amp; Nuances:</strong>
+      Summarization powers <strong>email prioritization</strong> (which emails belong on top, key takeaways, and required action items), <strong>news bullet highlights</strong>, and <strong>text-message digests</strong>.
+      Note the subtle split between <strong class="c-purple">Coherence</strong> (telling a smooth, grammatical story—e.g., <em>“Morocco beaten Spain play either Portugal or Switzerland”</em> is faithful and relevant yet poor English) and <strong class="c-cyan">Cohesiveness</strong> (how well consecutive sentences align and connect, conditioned on context, <strong>formality</strong>, and <strong>dialect</strong>).
+      Finally, while extractive summaries preserve source wording, dropping surrounding context or a single <strong>negation word</strong> can still <strong class="c-red">invert the original meaning</strong>.
+    </div>
+  </section>
+
+  <!-- CHAPTER 2: EVALUATION METRICS (ROUGE, BERTSCORE, BARTSCORE) -->
+  <section class="chapter" id="ch2">
+    <div class="chapter-header">
+      <div>
+        <div class="chapter-num">Chapter 02</div>
+        <h2>Evaluation Metrics: ROUGE, BERTScore &amp; BARTScore</h2>
+      </div>
+      <span class="pill pill-gold">Evaluation Paradox</span>
+    </div>
+
+    <div class="step-label">1. Intuition</div>
+    <p class="intuition">
+      Evaluating summarization is notoriously hard: unlike translation, the space of valid summaries is enormous, and relevance is subjective.
+      While <strong class="c-gold">BLEU</strong> blends all n-gram precisions with a brevity penalty (hard to interpret),
+      <strong class="c-cyan">ROUGE</strong> scores each n-gram level separately (<strong>R-1</strong> unigrams, <strong>R-2</strong> bigrams, <strong>R-L</strong> longest common subsequence).
+      Yet ROUGE has three critical blind spots: it only checks <em>exact lexical overlap</em> (penalizing synonyms), a <strong class="c-red">factually inverted summary</strong> can still score high, and it <strong class="c-red">ignores the original document</strong>.
+      Modern neural metrics fix these gaps: <strong class="c-purple">BERTScore</strong> compares contextual token embeddings via cosine similarity, while
+      <strong class="c-green">BARTScore</strong> estimates the conditional probability of the candidate directly from the <em>source document</em>—enabling faithfulness evaluation.
+    </p>
+
+    <div class="step-label">2. Color-Coded Equations</div>
+    <div class="math-card">
+      <div class="math-row">
+        <span class="math-expr">
+          <span class="c-cyan">ROUGE-<i>n</i> Recall</span> =
+          <span class="frac">
+            <span class="num"><span class="c-green">Overlap</span>(<i class="c-purple">Cand</i>, <i class="c-gold">Ref</i>)</span>
+            <span class="den">Total <i>n</i>-grams in <i class="c-gold">Ref</i></span>
+          </span>
+        </span>
+        <span class="math-expr">
+          <span class="c-cyan">Precision</span> =
+          <span class="frac">
+            <span class="num"><span class="c-green">Overlap</span>(<i class="c-purple">Cand</i>, <i class="c-gold">Ref</i>)</span>
+            <span class="den">Total <i>n</i>-grams in <i class="c-purple">Cand</i></span>
+          </span>
+        </span>
+        <span class="math-expr">
+          <span class="c-purple">BERTScore</span> =
+          <span class="frac">
+            <span class="num"><i class="c-purple">e</i><sub>cand</sub> · <i class="c-gold">e</i><sub>ref</sub></span>
+            <span class="den">‖<i class="c-purple">e</i><sub>cand</sub>‖ ‖<i class="c-gold">e</i><sub>ref</sub>‖</span>
+          </span>
+        </span>
+        <span class="math-expr">
+          <span class="c-green">BARTScore</span> =
+          <span class="sum-op"><span class="sum-sup"><i>m</i></span><span class="sum-sym">∑</span><span class="sum-sub"><i>t</i>=1</span></span>
+          log <i class="c-green">P</i>(<i class="c-purple">s<sub>t</sub></i> | <i class="c-purple">s</i><sub>&lt;<i>t</i></sub>, <i class="c-cyan">D</i>)
+        </span>
+      </div>
+      <div class="live-eq-bar" id="ch2LiveEq">
+        <span class="c-cyan">ROUGE-1 F1 = 0.00</span>
+        <span class="c-gold">Precision = 0.00 | Recall = 0.00</span>
+        <span class="c-purple">BERTScore = 0.00</span>
+        <span class="c-green">BARTScore = 0.00</span>
+      </div>
+    </div>
+
+    <div class="step-label">3. Interactive Simulation — The ROUGE Paradox Explorer</div>
+    <div class="canvas-wrap tall">
+      <canvas id="ch2Canvas" width="1040" height="400"></canvas>
+    </div>
+
+    <div class="controls">
+      <div class="ctrl-group">
+        <span class="ctrl-label">Candidate:</span>
+        <button class="btn active" data-ch2-cand="exact">Extractive Match</button>
+        <button class="btn" data-ch2-cand="synonym">Synonym Paraphrase</button>
+        <button class="btn" data-ch2-cand="factswap">Fact-Swap Trap!</button>
+        <button class="btn" data-ch2-cand="doconly">True (Not in Ref)</button>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">ROUGE Variant:</span>
+        <button class="btn active-gold" data-ch2-ng="1">R-1 (Unigram)</button>
+        <button class="btn" data-ch2-ng="2">R-2 (Bigram)</button>
+        <button class="btn" data-ch2-ng="L">R-L (LCS)</button>
+      </div>
+    </div>
+    <div class="callout" id="ch2Callout">
+      Compare how <strong>Fact-Swap Trap</strong> (“Spain beat Morocco on penalty kicks”) fools ROUGE with high token overlap while BARTScore catches the reversal against the source document!
+    </div>
+    <div class="callout" style="border-left-color:var(--gold);">
+      <strong>Why Generative Evaluation Is Uniquely Hard:</strong>
+      Unlike discriminative tasks (fixed labels &amp; F-score), generative tasks—<strong>Machine Translation</strong>, <strong>Summarization</strong>, and sibling task <strong>Data-to-Text</strong> (gluing knowledge-graph triples into natural prose)—have vast valid output spaces. Summarization is harder than MT because it combines <strong>content selection</strong> (implicit retrieval of what to keep) with <strong>phrasing</strong>: both <em>“Morocco beat Spain on penalty kicks”</em> and <em>“Morocco beat Spain to reach the quarter finals”</em> are valid summaries, yet reference-based metrics heavily penalize whichever angle is absent from the reference. Hence <strong class="c-gold">Human Evaluation</strong> remains inevitable before production deployment (especially for faithfulness).
+      <br /><br />
+      <strong>ROUGE &amp; BARTScore Nuances:</strong>
+      <strong>Stemming ROUGE</strong> variants avoid penalizing morphological forms (<em>work</em> vs. <em>working</em>) but still miss synonyms; meanwhile, even <strong>R-L</strong> can give an inflated score to a candidate with a <strong>high-overlap prefix and nonsensical tail</strong>.
+      <strong>BARTScore</strong> supports two key directions: <code>Source = Document → Target = Candidate</code> scores <strong class="c-green">faithfulness</strong>, whereas <code>Source = Reference Summary → Target = Candidate</code> scores <strong class="c-gold">relevance</strong> (analogous to ROUGE/BERTScore).
+    </div>
+  </section>
+
+  <!-- CHAPTER 3: POINTER-GENERATOR NETWORKS -->
+  <section class="chapter" id="ch3">
+    <div class="chapter-header">
+      <div>
+        <div class="chapter-num">Chapter 03</div>
+        <h2>Pointer-Generator Networks: Soft Copy vs. Generate</h2>
+      </div>
+      <span class="pill pill-purple">See et al. (2017)</span>
+    </div>
+
+    <div class="step-label">1. Intuition</div>
+    <p class="intuition">
+      Early neural Seq2Seq models with attention unlocked end-to-end abstractive summarization, but suffered from out-of-vocabulary entities and severe hallucination.
+      <strong>Pointer-Generator Networks</strong> establish a differentiable middle ground between <strong class="c-cyan">extractive faithfulness</strong> and <strong class="c-purple">abstractive fluency</strong>.
+      At every decoding step <i>t</i>, the network computes a scalar gate <strong class="c-gold"><i>p</i><sub>gen</sub> ∈ [0, 1]</strong> that blends two probability distributions:
+      the <strong class="c-purple">Vocabulary Distribution</strong> (generating words from scratch) and the <strong class="c-cyan">Attention Distribution</strong> (pointing directly to source tokens to copy exact names, scores, and dates).
+    </p>
+
+    <div class="step-label">2. Color-Coded Master Equation</div>
+    <div class="math-card">
+      <div class="math-row">
+        <span class="math-expr">
+          <i class="c-green">P</i><sub>final</sub>(<i>w</i>) =
+          <i class="c-gold">p</i><sub>gen</sub> · <i class="c-purple">P</i><sub>vocab</sub>(<i>w</i>) +
+          (1 − <i class="c-gold">p</i><sub>gen</sub>) ·
+          <span class="sum-op"><span class="sum-sup"></span><span class="sum-sym c-cyan">∑</span><span class="sum-sub c-cyan"><i>i</i> : <i>w<sub>i</sub></i> = <i>w</i></span></span>
+          <i class="c-cyan">a<sub>i</sub><sup>t</sup></i>
+        </span>
+      </div>
+      <div class="live-eq-bar" id="ch3LiveEq">
+        <span class="c-gold">p_gen = 0.22</span>
+        <span class="c-cyan">(1 − p_gen) = 0.78 [Copy Weight]</span>
+        <span class="c-green">Top Word: "Argentina" (P = 0.74)</span>
+      </div>
+    </div>
+
+    <div class="step-label">3. Interactive Simulation — Live Distribution Blender</div>
+    <div class="canvas-wrap tall">
+      <canvas id="ch3Canvas" width="1040" height="400"></canvas>
+    </div>
+
+    <div class="controls">
+      <div class="ctrl-group">
+        <span class="ctrl-label">Decode Step:</span>
+        <button class="btn" data-ch3-step="0">t=1: “Germany”</button>
+        <button class="btn" data-ch3-step="1">t=2: “beat”</button>
+        <button class="btn active" data-ch3-step="2">t=3: “Argentina”</button>
+        <button class="btn" data-ch3-step="3">t=4: “2-0”</button>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">Gate <i class="c-gold">p</i><sub>gen</sub>:</span>
+        <input type="range" id="pgenSlider" min="0" max="100" value="22" />
+        <span class="val-badge c-gold" id="pgenVal">0.22</span>
+      </div>
+      <button class="btn" id="ch3PlayBtn">▶ Auto-Decode</button>
+    </div>
+    <div class="callout" id="ch3Callout">
+      Drag the <strong class="c-gold"><i>p</i><sub>gen</sub></strong> slider! At <strong>0.00</strong> the model is purely extractive (copies directly from the source attention peaks); at <strong>1.00</strong> it is purely abstractive (samples from vocabulary, e.g. paraphrasing “emerge victorious” → “beat”).
+    </div>
+    <div class="callout" style="border-left-color:var(--purple);">
+      <strong>Historical Bridge — Early Neural Abstractive Seq2Seq (Rush et al., 2015):</strong>
+      The neural wave began with RNN Seq2Seq + attention trained end-to-end with <strong>teacher forcing</strong>, replacing classical two-stage non-neural pipelines (<strong>Content Planning → Surface Realization</strong>). Because training from scratch demanded huge corpora just to learn fluent grammar, early variants <strong>separately pre-trained the decoder</strong> as a language model (and the encoder on auxiliary tasks)—yet low capacity and unconstrained token freedom still caused rampant hallucination.
+      <strong>Pointer-Generator Gate Behavior:</strong> Although <i class="c-gold">p</i><sub>gen</sub> is a soft continuous weight, in trained models it is rarely near <code>0.5</code>—it is typically <strong>very sharp (~0.999)</strong> when copying or generating, and the copy mechanism transferred widely across NLP tasks requiring explicit source copying.
+    </div>
+  </section>
+
+  <!-- CHAPTER 4: BERTSUM -->
+  <section class="chapter" id="ch4">
+    <div class="chapter-header">
+      <div>
+        <div class="chapter-num">Chapter 04</div>
+        <h2>BertSum: Extractive Summarization via Sentence Classification</h2>
+      </div>
+      <span class="pill pill-cyan">Liu &amp; Lapata (2019)</span>
+    </div>
+
+    <div class="step-label">1. Intuition</div>
+    <p class="intuition">
+      <strong>BertSum</strong> adapts pre-trained encoders (BERT / RoBERTa) for extractive summarization by framing the task as <strong>binary sentence classification</strong>.
+      Because standard BERT only expects two segments, BertSum inserts a <strong class="c-gold">[CLS]</strong> token before <em>every</em> sentence and alternates
+      <strong class="c-cyan">Interval Segment Embeddings (E<sub>A</sub>, E<sub>B</sub>)</strong> so the Transformer can distinguish multiple sentences inside one sequence.
+      Each output <strong>T<sub>[CLS]</sub></strong> vector passes through a sigmoid classifier to predict whether that sentence belongs in the summary.
+      <strong class="c-red">Key Limitation:</strong> Sentences are scored <em>independently</em>—so two near-duplicate sentences can both receive high scores unless a redundancy filter (like trigram blocking) is applied during selection.
+    </p>
+
+    <div class="step-label">2. Color-Coded Equations</div>
+    <div class="math-card">
+      <div class="math-row">
+        <span class="math-expr">
+          <i>h<sub>i</sub></i><sup>0</sup> =
+          <i class="c-gold">E</i><sub>tok</sub>(<i>w<sub>i</sub></i>) +
+          <i class="c-cyan">E</i><sub>seg</sub>(<i>s</i> mod 2) +
+          <i class="c-purple">E</i><sub>pos</sub>(<i>i</i>)
+        </span>
+        <span class="math-expr" style="color:var(--text-dim)">⟶</span>
+        <span class="math-expr">
+          <i class="c-green">ŷ<sub>j</sub></i> = σ( <i>W</i> · <i class="c-gold">T</i><sub>[CLS], <i>j</i></sub> + <i>b</i> ) ∈ [0, 1]
+        </span>
+        <span class="math-expr" style="color:var(--text-dim)">|</span>
+        <span class="math-expr">
+          <i class="c-red">ℒ</i><sub>BCE</sub> = −∑ [ <i>y<sub>j</sub></i> log <i class="c-green">ŷ<sub>j</sub></i> + (1−<i>y<sub>j</sub></i>) log(1−<i class="c-green">ŷ<sub>j</sub></i>) ]
+        </span>
+      </div>
+      <div class="live-eq-bar" id="ch4LiveEq">
+        <span class="c-cyan">Top-K = 3</span>
+        <span class="c-red">Redundancy Guard: OFF (Duplicate Selected!)</span>
+        <span class="c-green">Selected Sentences: S1, S2, S3</span>
+      </div>
+    </div>
+
+    <div class="step-label">3. Interactive Simulation — Alternating Embeddings &amp; Independent Scoring</div>
+    <div class="canvas-wrap tall">
+      <canvas id="ch4Canvas" width="1040" height="400"></canvas>
+    </div>
+
+    <div class="controls">
+      <div class="ctrl-group">
+        <span class="ctrl-label">Select Top-K:</span>
+        <input type="range" id="bertsumK" min="1" max="4" value="3" />
+        <span class="val-badge c-cyan" id="bertsumKVal">K = 3</span>
+      </div>
+      <button class="btn" id="bertsumBlockBtn">Redundancy Filter: OFF</button>
+      <div class="ctrl-group">
+        <span class="ctrl-label">Inspect Sentence:</span>
+        <button class="btn active" data-ch4-sent="0">S1</button>
+        <button class="btn" data-ch4-sent="1">S2</button>
+        <button class="btn" data-ch4-sent="2">S3 (Redundant)</button>
+        <button class="btn" data-ch4-sent="3">S4</button>
+        <button class="btn" data-ch4-sent="4">S5</button>
+      </div>
+    </div>
+    <div class="callout" id="ch4Callout">
+      Notice how <strong>S1</strong> and <strong>S3</strong> express the same fact! Because BertSum scores each <code>[CLS]</code> independently, both rank in the Top-3. Toggle <strong>Redundancy Filter</strong> to see the workaround skip S3 and pick S4 instead.
+    </div>
+    <div class="callout" style="border-left-color:var(--cyan);">
+      <strong>Beyond Independent Scoring &amp; Architectural Remark:</strong>
+      Follow-up extractive methods combat redundancy via <strong>conditional / sequential sentence re-scoring</strong>—picking the top sentence first, then dynamically re-scoring remaining candidates <em>relative to what has already been chosen</em>—or holistic summary-level matching such as <strong class="c-cyan">MatchSum</strong>.
+      <em>Implementation note:</em> BertSum places <code>[SEP]</code> tokens between sentences, though they are <strong>technically redundant</strong> when every sentence already begins with its own <code>[CLS]</code> boundary token (unlike standard two-source BERT inputs where <code>[SEP]</code> distinguishes separate sources).
+    </div>
+  </section>
+
+  <!-- CHAPTER 5: PRE-TRAINED GENERATIVE MODELS & BENCHMARKS -->
+  <section class="chapter" id="ch5">
+    <div class="chapter-header">
+      <div>
+        <div class="chapter-num">Chapter 05</div>
+        <h2>Pre-Trained Models (GPT-2, BART, T5, PEGASUS) &amp; Benchmarks</h2>
+      </div>
+      <span class="pill pill-purple">Modern Transfer Learning</span>
+    </div>
+
+    <div class="step-label">1. Intuition</div>
+    <p class="intuition">
+      Large pre-trained Transformers revolutionized abstractive summarization—making grammatical errors rare and coherence effortless.
+      <strong class="c-cyan">GPT-2+</strong> is a decoder-only LM that can summarize zero-shot via a <code>&lt;TL;DR&gt;</code> prompt.
+      <strong class="c-purple">BART</strong> (denoising seq2seq autoencoder) and <strong class="c-gold">T5</strong> (<code>"summarize: "</code> prefix) finetune on paired <code>(input, summary)</code> datasets.
+      <strong class="c-green">PEGASUS</strong> introduces summarization-specific pretraining—masking entire important <em>gap sentences</em> on top of token masking—though careful finetuning of generic BART matches those gains.
+      Crucially, dataset style shapes model advantage: on extractive news (<strong>CNN/DailyMail</strong>), simply taking the first 3 sentences (<strong>Lead-3</strong>) is surprisingly competitive, whereas on extreme abstractive news (<strong>XSum</strong>), Lead-3 collapses and BART dominates by nearly +29 ROUGE-1 points!
+    </p>
+
+    <div class="step-label">2. Color-Coded Pre-Training Objectives</div>
+    <div class="math-card">
+      <div class="math-row">
+        <span class="math-expr">
+          <span class="c-cyan">GPT-2</span>: max ∑ log <i>P</i>(<i>x<sub>t</sub></i> | <i>x</i><sub>&lt;<i>t</i></sub>, <code class="c-gold">&lt;TL;DR&gt;</code>)
+        </span>
+        <span class="math-expr">
+          <span class="c-purple">BART</span>: max log <i>P</i>(<i class="c-green">X</i> | <i class="c-red">Corrupt</i>(<i class="c-cyan">X</i>))
+        </span>
+        <span class="math-expr">
+          <span class="c-green">PEGASUS</span>: max log <i>P</i>(<i class="c-gold">S</i><sub>gap</sub> | <i class="c-cyan">D</i> \ <i class="c-gold">S</i><sub>gap</sub>)
+        </span>
+      </div>
+      <div class="live-eq-bar" id="ch5LiveEq">
+        <span class="c-cyan">Dataset: CNN/DailyMail (Extractive News)</span>
+        <span class="c-gold">Metric: ROUGE-1</span>
+        <span class="c-green">BART = 44.16 vs Lead-3 = 40.42 (+3.74)</span>
+      </div>
+    </div>
+
+    <div class="step-label">3. Interactive Simulation — Pre-Training Mask Visualizer &amp; BART Paper Benchmarks</div>
+    <div class="canvas-wrap tall">
+      <canvas id="ch5Canvas" width="1040" height="400"></canvas>
+    </div>
+
+    <div class="controls">
+      <div class="ctrl-group">
+        <span class="ctrl-label">View:</span>
+        <button class="btn active" data-ch5-view="bench">Benchmark Scores</button>
+        <button class="btn" data-ch5-view="pretrain">Pretraining Objectives</button>
+      </div>
+      <div class="ctrl-group" id="ch5BenchCtrls">
+        <span class="ctrl-label">Dataset:</span>
+        <button class="btn active-cyan" data-ch5-ds="cnndm">CNN/DailyMail</button>
+        <button class="btn" data-ch5-ds="xsum">XSum (Abstractive)</button>
+        <span class="ctrl-label" style="margin-left:6px;">Metric:</span>
+        <button class="btn active-gold" data-ch5-met="r1">R-1</button>
+        <button class="btn" data-ch5-met="r2">R-2</button>
+        <button class="btn" data-ch5-met="rl">R-L</button>
+      </div>
+      <div class="ctrl-group" id="ch5PreCtrls" style="display:none;">
+        <span class="ctrl-label">Architecture:</span>
+        <button class="btn active" data-ch5-arch="gpt2">GPT-2 (&lt;TL;DR&gt;)</button>
+        <button class="btn" data-ch5-arch="bart">BART (Denoising)</button>
+        <button class="btn" data-ch5-arch="t5">T5 (Prefix)</button>
+        <button class="btn" data-ch5-arch="pegasus">PEGASUS (Gap-Sent)</button>
+      </div>
+    </div>
+    <div class="callout" id="ch5Callout">
+      Switch between <strong>CNN/DailyMail</strong> and <strong>XSum</strong> to witness the dramatic collapse of Lead-3 (40.42 → 16.30) while BART surges to <strong>45.14 R-1</strong>! Toggle <strong>Pretraining Objectives</strong> to animate how each architecture corrupts and reconstructs text.
+    </div>
+
+    <div class="step-label" style="margin-top:1.25rem;">4. Summarization Benchmarks Landscape</div>
+    <div class="table-wrap">
+      <table class="matrix">
+        <thead>
+          <tr>
+            <th>Benchmark</th>
+            <th>Domain &amp; Scope</th>
+            <th>Style / Task</th>
+            <th>Key Challenge &amp; Baseline Note</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong class="c-cyan">CNN/DailyMail</strong></td>
+            <td>Single news article</td>
+            <td>Extractive</td>
+            <td>Most common news benchmark; <strong>Lead-3</strong> (&gt;40 R-1) is a tough baseline.</td>
+          </tr>
+          <tr>
+            <td><strong class="c-cyan">New York Times (NYT)</strong></td>
+            <td>Single news article</td>
+            <td>Extractive</td>
+            <td>Classic news dataset where summaries largely draw from article spans.</td>
+          </tr>
+          <tr>
+            <td><strong class="c-purple">XSum</strong></td>
+            <td>Single BBC article</td>
+            <td>Extreme Abstractive</td>
+            <td>Headline/title-like single sentence; Lead-3 collapses, harder to evaluate.</td>
+          </tr>
+          <tr>
+            <td><strong class="c-gold">Multi-News</strong></td>
+            <td>Multiple news articles</td>
+            <td>Multi-Document</td>
+            <td>Requires cross-document synthesis and deduplicating overlapping reports.</td>
+          </tr>
+          <tr>
+            <td><strong class="c-gold">ArXiv / PubMed</strong></td>
+            <td>Scientific &amp; biomedical papers</td>
+            <td>Long-Document</td>
+            <td>Exceeds standard context windows; motivates Hybrid Ext→Abs pipelines.</td>
+          </tr>
+          <tr>
+            <td><strong class="c-cyan">Gigaword</strong></td>
+            <td>Single sentence → headline</td>
+            <td>Sentence Summarization</td>
+            <td>Closely related to <strong>sentence simplification</strong> rather than full-article compression.</td>
+          </tr>
+          <tr>
+            <td><strong class="c-purple">WikiHow</strong></td>
+            <td>How-to instructional guides</td>
+            <td>Step-by-Step Section</td>
+            <td>Compresses each instructional paragraph into its concise step title.</td>
+          </tr>
+          <tr>
+            <td><strong class="c-red">Reddit TL;DR</strong></td>
+            <td>User social posts</td>
+            <td>Human-Written Abstractive</td>
+            <td><strong>Hardest benchmark</strong>: informal human summaries demanding broad contextual understanding.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout" style="border-left-color:var(--purple);">
+      <strong>Prompting, Fine-Tuning &amp; Model Versatility Notes:</strong>
+      GPT-family models can be prompted zero-shot with either <code>TL;DR</code> or <code>"In summary:"</code>—while modern LLMs (e.g., ChatGPT) yield impressive zero-shot summaries, <strong>supervised fine-tuning</strong> still outperforms when labeled in-domain data exists.
+      <strong>BART</strong> is versatile enough to produce <em>both extractive and abstractive</em> summaries depending on its fine-tuning targets, and while <strong>T5</strong> benefits from the <code>"summarize:"</code> task prefix, it can still learn and operate without it.
+    </div>
+  </section>
+
+  <!-- CHAPTER 6: HALLUCINATION DETECTION -->
+  <section class="chapter" id="ch6">
+    <div class="chapter-header">
+      <div>
+        <div class="chapter-num">Chapter 06</div>
+        <h2>Hallucination in Summarization &amp; Verification Pipelines</h2>
+      </div>
+      <span class="pill pill-red">Deployment Bottleneck</span>
+    </div>
+
+    <div class="step-label">1. Intuition</div>
+    <p class="intuition">
+      With modern pre-trained LMs, grammar and fluency are largely solved—the single biggest barrier to real-world deployment is <strong class="c-red">Hallucination</strong> (unfaithfulness to the source).
+      Hallucinations split into two distinct types:
+      <strong>(1) Intrinsic</strong>—contradicting or altering facts in the source document, and
+      <strong>(2) Extrinsic</strong>—injecting facts from the model’s parametric world knowledge (even if factually true in reality, they do not exist in the source!).
+      Three primary automatic verification lenses combat hallucination:
+      <strong class="c-cyan">NLI (Entailment)</strong> checks whether the document entails the summary (though NLI models struggle to generalize across domains);
+      <strong class="c-gold">QA Consistency</strong> generates questions from the summary and verifies whether the document produces the exact same answers; and
+      <strong class="c-purple">BARTScore</strong> flags low-probability candidate tokens conditioned on the source.
+    </p>
+
+    <div class="step-label">2. Color-Coded Verification Criteria</div>
+    <div class="math-card">
+      <div class="math-row">
+        <span class="math-expr">
+          <span class="c-cyan">NLI</span>: <i class="c-cyan">D</i> ⊨ <i class="c-purple">S</i> ⇔ argmax <i class="c-cyan">P</i>(<span class="c-green">Entail</span>, <span class="c-gold">Neutral</span>, <span class="c-red">Contradict</span>)
+        </span>
+        <span class="math-expr">
+          <span class="c-gold">QA-Eval</span>:
+          <span class="frac">
+            <span class="num">∑ <span class="c-green">Match</span>(<i>A</i>(<i class="c-cyan">D</i>, <i>q<sub>k</sub></i>), <i>A</i>(<i class="c-purple">S</i>, <i>q<sub>k</sub></i>))</span>
+            <span class="den">|<i>Q</i>(<i class="c-purple">S</i>)|</span>
+          </span>
+        </span>
+      </div>
+      <div class="live-eq-bar" id="ch6LiveEq">
+        <span class="c-green">NLI Verdict: ENTAILMENT (0.94)</span>
+        <span class="c-gold">QA Match: 3/3 Answers Aligned</span>
+        <span class="c-purple">BARTScore: −1.42 (High Faithfulness)</span>
+      </div>
+    </div>
+
+    <div class="step-label">3. Interactive Simulation — Hallucination Verification Lab</div>
+    <div class="canvas-wrap tall">
+      <canvas id="ch6Canvas" width="1040" height="400"></canvas>
+    </div>
+
+    <div class="controls">
+      <div class="ctrl-group">
+        <span class="ctrl-label">Test Summary:</span>
+        <button class="btn active-green" data-ch6-case="faithful">1. Faithful</button>
+        <button class="btn" data-ch6-case="intrinsic">2. Intrinsic (Changed Fact)</button>
+        <button class="btn" data-ch6-case="extrinsic">3. Extrinsic (LM Knowledge)</button>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">Detector Lens:</span>
+        <button class="btn active" data-ch6-lens="nli">NLI Entailment</button>
+        <button class="btn" data-ch6-lens="qa">QA Verification</button>
+        <button class="btn" data-ch6-lens="bart">BARTScore Profile</button>
+      </div>
+    </div>
+    <div class="callout" id="ch6Callout">
+      Inspect <strong>Case 3 (Extrinsic Hallucination)</strong>: “Morocco became the first African nation to reach the quarter-finals...” may be historically true in the LM’s memory, yet because it isn’t in the source snippet, NLI marks it <strong class="c-gold">Neutral</strong> and QA finds <strong class="c-red">No Answer</strong> in the source!
+    </div>
+    <div class="callout" style="border-left-color:var(--red);">
+      <strong>Question Generation (QG) Dual &amp; Remaining Eval Gap:</strong>
+      QA-based faithfulness checking pairs Question Answering with its dual task, <strong class="c-gold">Question Generation (QG)</strong>: a QG model generates candidate questions directly from the candidate summary (e.g., 10 questions), a QA model answers each on both the summary and the source document, and answer-match rate yields the faithfulness score (e.g., 9/10 matches = 90%). Despite strong progress in NLI, QG+QA, and BARTScore, a meaningful <strong>gap remains between automatic faithfulness metrics and human judgment</strong>.
+    </div>
+  </section>
+
+  <!-- SYNTHESIS MATRIX -->
+  <section class="chapter" id="synthesis">
+    <div class="chapter-header">
+      <div>
+        <div class="chapter-num">Closing Synthesis</div>
+        <h2>Complete Summarization Concept &amp; Tradeoff Matrix</h2>
+      </div>
+      <span class="pill pill-green">Quick Reference</span>
+    </div>
+
+    <div class="table-wrap">
+      <table class="matrix">
+        <thead>
+          <tr>
+            <th>Method / Metric</th>
+            <th>Category</th>
+            <th>Core Mechanism / Formula</th>
+            <th>Primary Strength</th>
+            <th>Key Limitation / Tradeoff</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong class="c-cyan">Extractive</strong></td>
+            <td>Paradigm</td>
+            <td>Selects original sentences or spans directly from source <i>D</i>.</td>
+            <td>Guaranteed factual faithfulness to source wording.</td>
+            <td>Prone to redundancy and choppy cross-sentence coherence.</td>
+          </tr>
+          <tr>
+            <td><strong class="c-purple">Abstractive</strong></td>
+            <td>Paradigm</td>
+            <td>Generates novel summary text token-by-token from scratch.</td>
+            <td>High fluency, compression, and grammatical smoothness.</td>
+            <td>Susceptible to intrinsic &amp; extrinsic hallucinations.</td>
+          </tr>
+          <tr>
+            <td><strong class="c-gold">Hybrid (Ext+Abs)</strong></td>
+            <td>Paradigm</td>
+            <td>Extracts salient subset of long doc, then abstracts condensed context.</td>
+            <td>Scales to long documents (ArXiv, PubMed) beyond context limits.</td>
+            <td>Two-stage error propagation if extractor drops key facts.</td>
+          </tr>
+          <tr>
+            <td><strong class="c-cyan">ROUGE (1, 2, L)</strong></td>
+            <td>Lexical Metric</td>
+            <td>Separate n-gram Precision, Recall, F1 &amp; LCS vs. reference summary.</td>
+            <td>Fast, interpretable, standard benchmark baseline.</td>
+            <td>Exact token match only; ignores semantics &amp; original document.</td>
+          </tr>
+          <tr>
+            <td><strong class="c-purple">BERTScore</strong></td>
+            <td>Semantic Metric</td>
+            <td>Cosine similarity between contextual BERT embeddings of cand &amp; ref.</td>
+            <td>Rewards valid synonyms and semantic paraphrases.</td>
+            <td>Still compares against reference only; does not inspect source <i>D</i>.</td>
+          </tr>
+          <tr>
+            <td><strong class="c-green">BARTScore</strong></td>
+            <td>Generative Metric</td>
+            <td>Conditional log-likelihood ∑ log <i>P</i>(<i>s<sub>t</sub></i> | <i>s</i><sub>&lt;<i>t</i></sub>, <i>D</i>).</td>
+            <td>Evaluates faithfulness directly against the source document.</td>
+            <td>Computationally heavier; depends on underlying seq2seq calibration.</td>
+          </tr>
+          <tr>
+            <td><strong class="c-gold">Pointer-Generator</strong></td>
+            <td>Neural Seq2Seq</td>
+            <td><i>P</i><sub>final</sub> = <i>p</i><sub>gen</sub><i>P</i><sub>vocab</sub> + (1−<i>p</i><sub>gen</sub>)∑ <i>a<sub>i</sub><sup>t</sup></i></td>
+            <td>Softly copies OOV entities &amp; facts while still paraphrasing fluently.</td>
+            <td>Needs coverage/auxiliary losses to avoid copying everything verbatim.</td>
+          </tr>
+          <tr>
+            <td><strong class="c-cyan">BertSum</strong></td>
+            <td>Pre-trained Ext.</td>
+            <td>Multiple <code>[CLS]</code> + alternating <i>E<sub>A</sub></i>/<i>E<sub>B</sub></i> embeddings + BCE loss.</td>
+            <td>Strong extractive accuracy using rich pre-trained encoders.</td>
+            <td>Independent sentence scoring causes redundancy; extractive only.</td>
+          </tr>
+          <tr>
+            <td><strong class="c-purple">GPT-2 / BART / T5 / PEGASUS</strong></td>
+            <td>Pre-trained Abs.</td>
+            <td>Prompting (<code>&lt;TL;DR&gt;</code>), denoising, prefixing, or gap-sentence masking.</td>
+            <td>Near-human grammar &amp; massive gains on abstractive XSum (45.14 R-1).</td>
+            <td>Hallucination risk; careful BART finetuning rivals task-specific pretraining.</td>
+          </tr>
+          <tr>
+            <td><strong class="c-red">NLI &amp; QA Eval</strong></td>
+            <td>Faithfulness Check</td>
+            <td>Check <i>D</i> ⊨ <i>S</i> (Entailment) or align QA answers on <i>D</i> vs. <i>S</i>.</td>
+            <td>Directly targets intrinsic &amp; extrinsic factual errors.</td>
+            <td>NLI lacks cross-domain generalization; QA pipelines are slow/complex.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    Interactive Visual Explainer · Built with pure HTML5 Canvas, CSS &amp; Vanilla JavaScript (Zero External Dependencies)
+  </footer>
+</main>
+
+<script>
+(function() {
+  "use strict";
+
+  /* =========================================================
+     SHARED UTILITIES & GUARANTEED FRAME-0 CANVAS HELPER
+     ========================================================= */
+  const COLORS = {
+    bg: "#090c12",
+    card: "#131926",
+    elev: "#1b2538",
+    grid: "rgba(56, 189, 248, 0.06)",
+    border: "#25324a",
+    text: "#e6edf7",
+    muted: "#94a3b8",
+    dim: "#64748b",
+    cyan: "#38bdf8",
+    purple: "#c084fc",
+    gold: "#fbbf24",
+    green: "#34d399",
+    red: "#fb7185"
+  };
+
+  function setupCanvas(canvas) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    const fallbackW = parseFloat(canvas.getAttribute("width")) || 800;
+    const fallbackH = parseFloat(canvas.getAttribute("height")) || 360;
+    const w = rect.width > 10 ? rect.width : fallbackW;
+    const h = rect.height > 10 ? rect.height : fallbackH;
+    const targetW = Math.round(w * dpr);
+    const targetH = Math.round(h * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+
+  function drawGrid(ctx, w, h, step = 32) {
+    ctx.fillStyle = COLORS.bg;
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = COLORS.grid;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = 0; x <= w; x += step) {
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+    }
+    for (let y = 0; y <= h; y += step) {
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+    }
+    ctx.stroke();
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    const rad = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  }
+
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  function wrapText(ctx, text, x, y, maxW, lineH) {
+    const words = text.split(" ");
+    let line = "";
+    let cy = y;
+    for (let i = 0; i < words.length; i++) {
+      const test = line ? line + " " + words[i] : words[i];
+      if (ctx.measureText(test).width > maxW && line) {
+        ctx.fillText(line, x, cy);
+        line = words[i];
+        cy += lineH;
+      } else {
+        line = test;
+      }
+    }
+    if (line) ctx.fillText(line, x, cy);
+    return cy + lineH;
+  }
+
+  // Scroll Progress Bar & Active Nav Link
+  function initScrollUI() {
+    const bar = document.getElementById("scrollBar");
+    const links = Array.from(document.querySelectorAll("#navLinks a"));
+    const sections = links.map(a => document.querySelector(a.getAttribute("href"))).filter(Boolean);
+
+    function update() {
+      const scrollTop = window.scrollY || document.documentElement.scrollTop;
+      const docH = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = docH > 0 ? Math.min(100, Math.max(0, (scrollTop / docH) * 100)) : 0;
+      if (bar) bar.style.width = pct + "%";
+
+      let current = "";
+      for (const sec of sections) {
+        if (sec.offsetTop - 130 <= scrollTop) current = "#" + sec.id;
+      }
+      links.forEach(a => a.classList.toggle("active", a.getAttribute("href") === current));
+    }
+    window.addEventListener("scroll", update, { passive: true });
+    update();
+  }
+
+  const resizeCallbacks = [];
+  function registerResize(fn) { resizeCallbacks.push(fn); }
+
+  /* =========================================================
+     HERO CANVAS — DOCUMENT COMPRESSION & ATTENTION FLOW
+     ========================================================= */
+  function initHero() {
+    try {
+      const canvas = document.getElementById("heroCanvas");
+      if (!canvas) return;
+      let t = 0;
+
+      const docNodes = [
+        { y: 0.16, salient: true, label: "Morocco beat Spain" },
+        { y: 0.30, salient: false, label: "Stadium atmosphere" },
+        { y: 0.44, salient: true, label: "Penalty kicks" },
+        { y: 0.58, salient: false, label: "Weather in Qatar" },
+        { y: 0.72, salient: true, label: "Semi-final berth" },
+        { y: 0.86, salient: false, label: "Crowd chants" }
+      ];
+      const sumNodes = [
+        { y: 0.30, label: "Faithful" },
+        { y: 0.50, label: "Relevant" },
+        { y: 0.70, label: "Coherent" }
+      ];
+
+      function draw() {
+        const { ctx, w, h } = setupCanvas(canvas);
+        drawGrid(ctx, w, h, 28);
+
+        const leftX = w * 0.19;
+        const midX = w * 0.52;
+        const rightX = w * 0.82;
+
+        // Title labels
+        ctx.font = "600 11px -apple-system, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = COLORS.cyan;
+        ctx.fillText("SOURCE DOCUMENT", leftX, 20);
+        ctx.fillStyle = COLORS.gold;
+        ctx.fillText("NEURAL ATTENTION", midX, 20);
+        ctx.fillStyle = COLORS.purple;
+        ctx.fillText("SUMMARY", rightX, 20);
+
+        // Draw beams from source -> bottleneck -> summary
+        docNodes.forEach((n, idx) => {
+          const ny = 30 + n.y * (h - 46);
+          const alpha = n.salient ? 0.55 : 0.12;
+          ctx.strokeStyle = n.salient ? `rgba(56, 189, 248, ${alpha})` : `rgba(148, 163, 184, ${alpha})`;
+          ctx.lineWidth = n.salient ? 2.2 : 1;
+
+          ctx.beginPath();
+          ctx.moveTo(leftX + 58, ny);
+          ctx.bezierCurveTo(leftX + 115, ny, midX - 45, h * 0.5, midX, h * 0.5);
+          ctx.stroke();
+
+          if (n.salient) {
+            const p = ((t * 0.55 + idx * 0.27) % 1);
+            const u = 1 - p;
+            const px = u*u*u*(leftX+58) + 3*u*u*p*(leftX+115) + 3*u*p*p*(midX-45) + p*p*p*(midX);
+            const py = u*u*u*ny + 3*u*u*p*ny + 3*u*p*p*(h*0.5) + p*p*p*(h*0.5);
+            ctx.beginPath();
+            ctx.arc(px, py, 3.8, 0, Math.PI * 2);
+            ctx.fillStyle = COLORS.gold;
+            ctx.shadowColor = COLORS.gold;
+            ctx.shadowBlur = 10;
+            ctx.fill();
+            ctx.shadowBlur = 0;
+          }
+        });
+
+        // Bottleneck -> Summary beams
+        sumNodes.forEach((s, idx) => {
+          const sy = 30 + s.y * (h - 46);
+          ctx.strokeStyle = "rgba(192, 132, 252, 0.55)";
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(midX, h * 0.5);
+          ctx.bezierCurveTo(midX + 45, h * 0.5, rightX - 90, sy, rightX - 50, sy);
+          ctx.stroke();
+
+          const p = ((t * 0.65 + idx * 0.33) % 1);
+          const u = 1 - p;
+          const px = u*u*u*midX + 3*u*u*p*(midX+45) + 3*u*p*p*(rightX-90) + p*p*p*(rightX-50);
+          const py = u*u*u*(h*0.5) + 3*u*u*p*(h*0.5) + 3*u*p*p*sy + p*p*p*sy;
+          ctx.beginPath();
+          ctx.arc(px, py, 3.8, 0, Math.PI * 2);
+          ctx.fillStyle = COLORS.green;
+          ctx.shadowColor = COLORS.green;
+          ctx.shadowBlur = 10;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        });
+
+        // Draw source boxes
+        docNodes.forEach((n) => {
+          const ny = 30 + n.y * (h - 46);
+          roundRect(ctx, leftX - 58, ny - 12, 116, 24, 6);
+          ctx.fillStyle = n.salient ? "rgba(56, 189, 248, 0.16)" : "rgba(30, 41, 59, 0.55)";
+          ctx.fill();
+          ctx.strokeStyle = n.salient ? COLORS.cyan : "#334155";
+          ctx.lineWidth = n.salient ? 1.5 : 1;
+          ctx.stroke();
+
+          ctx.fillStyle = n.salient ? "#fff" : COLORS.dim;
+          ctx.font = n.salient ? "600 10.5px -apple-system, sans-serif" : "400 10px -apple-system, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(n.label, leftX, ny);
+        });
+
+        // Central Encoder-Decoder Bottleneck Orb
+        const pulse = 1 + 0.08 * Math.sin(t * 3.5);
+        const grad = ctx.createRadialGradient(midX, h * 0.5, 4, midX, h * 0.5, 34 * pulse);
+        grad.addColorStop(0, "rgba(251, 191, 36, 0.95)");
+        grad.addColorStop(0.55, "rgba(192, 132, 252, 0.45)");
+        grad.addColorStop(1, "rgba(192, 132, 252, 0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(midX, h * 0.5, 34 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(midX, h * 0.5, 16, 0, Math.PI * 2);
+        ctx.fillStyle = "#141b2d";
+        ctx.strokeStyle = COLORS.gold;
+        ctx.lineWidth = 2;
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = COLORS.gold;
+        ctx.font = "700 11px Georgia, serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("P(S|D)", midX, h * 0.5);
+
+        // Summary boxes
+        sumNodes.forEach((s, i) => {
+          const sy = 30 + s.y * (h - 46);
+          const col = i === 0 ? COLORS.green : i === 1 ? COLORS.gold : COLORS.purple;
+          roundRect(ctx, rightX - 50, sy - 15, 100, 30, 8);
+          ctx.fillStyle = "#131b2c";
+          ctx.fill();
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+
+          ctx.fillStyle = col;
+          ctx.font = "700 11.5px -apple-system, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(s.label, rightX, sy);
+        });
+      }
+
+      draw(); // Synchronous Frame 0
+      registerResize(draw);
+
+      function loop() {
+        t += 0.018;
+        draw();
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    } catch (e) { console.error("Hero error:", e); }
+  }
+
+  /* =========================================================
+     CHAPTER 1: THREE PILLARS & EXTRACTIVE VS ABSTRACTIVE
+     ========================================================= */
+  function initChapter1() {
+    try {
+      const canvas = document.getElementById("ch1Canvas");
+      if (!canvas) return;
+
+      const sourceTokens = [
+        "Morocco", "have", "beaten", "Spain", "on", "penalty", "kicks", "and",
+        "will", "play", "either", "Portugal", "or", "Switzerland", "for", "a",
+        "place", "in", "the", "semi-finals", "of", "the", "2022", "World", "Cup", "in", "Qatar."
+      ];
+
+      const presets = {
+        ideal: {
+          title: "Abstractive (Good Summary)",
+          text: "Morocco beat Spain in the Qatar World Cup.",
+          mode: "Abstractive",
+          faithful: 0.96, relevant: 0.92, coherent: 0.97,
+          copiedIdx: [0, 3, 23, 24, 26],
+          novelWords: ["beat", "in", "the"],
+          note: "Generates fluent new phrasing (“beat” instead of “have beaten”) while staying faithful and capturing the key match outcome."
+        },
+        extractive: {
+          title: "Extractive Span Selection",
+          text: "Morocco have beaten Spain on penalty kicks",
+          mode: "Extractive",
+          faithful: 1.00, relevant: 0.90, coherent: 0.78,
+          copiedIdx: [0, 1, 2, 3, 4, 5, 6],
+          novelWords: [],
+          note: "Verbatim span lifted straight from the source! Faithfulness is guaranteed (1.00), though extractive summaries across long docs can become redundant or abrupt."
+        },
+        unfaithful: {
+          title: "Unfaithful (Hallucinated Fact)",
+          text: "Morocco have beaten Portugal",
+          mode: "Abstractive Error",
+          faithful: 0.08, relevant: 0.72, coherent: 0.94,
+          copiedIdx: [0, 1, 2, 11],
+          novelWords: [],
+          note: "WRONG! The game against Portugal has not been played yet—even though every single word appeared in the source, recombining them broke faithfulness!"
+        },
+        irrelevant: {
+          title: "Irrelevant (Factually True, Low Info)",
+          text: "Morocco appeared in the World Cup",
+          mode: "Low Relevance",
+          faithful: 0.98, relevant: 0.20, coherent: 0.95,
+          copiedIdx: [0, 23, 24],
+          novelWords: ["appeared"],
+          note: "Factually true and grammatically smooth, yet misses the core news (beating Spain on penalties to advance)."
+        },
+        incoherent: {
+          title: "Incoherent (Unnatural Flow)",
+          text: "Morocco beaten Spain, play either Portugal or Switzerland",
+          mode: "Low Coherence",
+          faithful: 0.92, relevant: 0.88, coherent: 0.26,
+          copiedIdx: [0, 2, 3, 9, 10, 11, 12, 13],
+          novelWords: [],
+          note: "Contains the right facts, but drops auxiliaries and connectors so sentences are not cohesive or natural."
+        },
+        hybrid: {
+          title: "Hybrid (Extractive → Abstractive)",
+          text: "[Extract key span] → Morocco defeated Spain on penalties to advance.",
+          mode: "Hybrid Pipeline",
+          faithful: 0.95, relevant: 0.96, coherent: 0.96,
+          copiedIdx: [0, 2, 3, 5, 6, 19],
+          novelWords: ["defeated", "to", "advance."],
+          note: "For long documents that cannot fit into abstractive memory/context, a hybrid pipeline extracts salient sentences first, then abstracts smoothly."
+        }
+      };
+
+      let activeKey = "ideal";
+      let cur = { f: 0.96, r: 0.92, c: 0.97 };
+      let time = 0;
+
+      const eqEl = document.getElementById("ch1LiveEq");
+      const calloutEl = document.getElementById("ch1Callout");
+      const btns = document.querySelectorAll("[data-ch1]");
+
+      function setPreset(key) {
+        activeKey = key;
+        const p = presets[key];
+        btns.forEach(b => {
+          b.className = "btn";
+          if (b.dataset.ch1 === key) {
+            if (key === "unfaithful") b.classList.add("active-red");
+            else if (key === "irrelevant" || key === "incoherent") b.classList.add("active-gold");
+            else if (key === "extractive") b.classList.add("active");
+            else if (key === "hybrid") b.classList.add("active-purple");
+            else b.classList.add("active-green");
+          }
+        });
+        if (eqEl) {
+          eqEl.innerHTML =
+            `<span class="c-green">Faithful = ${p.faithful.toFixed(2)}</span>` +
+            `<span class="c-gold">Relevant = ${p.relevant.toFixed(2)}</span>` +
+            `<span class="c-purple">Coherent = ${p.coherent.toFixed(2)}</span>` +
+            `<span class="c-cyan">Paradigm: ${p.mode}</span>`;
+        }
+        if (calloutEl) {
+          calloutEl.innerHTML = `<strong>${p.title}:</strong> ${p.note}`;
+        }
+      }
+
+      btns.forEach(b => b.addEventListener("click", () => setPreset(b.dataset.ch1)));
+
+      function draw() {
+        const { ctx, w, h } = setupCanvas(canvas);
+        drawGrid(ctx, w, h, 32);
+
+        const p = presets[activeKey];
+        cur.f = lerp(cur.f, p.faithful, 0.12);
+        cur.r = lerp(cur.r, p.relevant, 0.12);
+        cur.c = lerp(cur.c, p.coherent, 0.12);
+
+        const splitX = w * 0.57;
+
+        // LEFT PANEL: Source Document & Token Highlighting
+        ctx.fillStyle = COLORS.cyan;
+        ctx.font = "700 12px -apple-system, sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillText("SOURCE DOCUMENT (2022 WORLD CUP)", 22, 18);
+
+        roundRect(ctx, 20, 42, splitX - 36, 155, 10);
+        ctx.fillStyle = "#111726";
+        ctx.fill();
+        ctx.strokeStyle = COLORS.border;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        // Lay out source tokens with highlight pills
+        let tx = 34;
+        let ty = 58;
+        const maxX = splitX - 34;
+        ctx.font = "500 13px -apple-system, sans-serif";
+
+        const copySet = new Set(p.copiedIdx);
+        const tokenPositions = [];
+
+        sourceTokens.forEach((tok, idx) => {
+          const tw = ctx.measureText(tok).width;
+          if (tx + tw + 14 > maxX) {
+            tx = 34;
+            ty += 30;
+          }
+          const isCopied = copySet.has(idx);
+          if (isCopied) {
+            roundRect(ctx, tx - 4, ty - 4, tw + 8, 22, 5);
+            ctx.fillStyle = activeKey === "unfaithful" && idx === 11
+              ? "rgba(251, 113, 133, 0.25)"
+              : "rgba(56, 189, 248, 0.2)";
+            ctx.fill();
+            ctx.strokeStyle = activeKey === "unfaithful" && idx === 11 ? COLORS.red : COLORS.cyan;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+          ctx.fillStyle = isCopied ? "#ffffff" : COLORS.muted;
+          ctx.textAlign = "left";
+          ctx.textBaseline = "top";
+          ctx.fillText(tok, tx, ty);
+          tokenPositions.push({ x: tx + tw / 2, y: ty + 18, copied: isCopied, err: activeKey === "unfaithful" && idx === 11 });
+          tx += tw + 11;
+        });
+
+        // Flow arrows down to candidate summary box
+        const sumBoxY = 250;
+        tokenPositions.forEach((tp, idx) => {
+          if (!tp.copied) return;
+          const destX = 48 + ((idx * 37) % Math.max(120, splitX - 110));
+          ctx.strokeStyle = tp.err ? "rgba(251, 113, 133, 0.55)" : "rgba(56, 189, 248, 0.35)";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(tp.x, 198);
+          ctx.bezierCurveTo(tp.x, 224, destX, 224, destX, sumBoxY);
+          ctx.stroke();
+
+          // moving dot
+          const prog = (time * 0.6 + idx * 0.17) % 1;
+          const u = 1 - prog;
+          const px = u*u*u*tp.x + 3*u*u*prog*tp.x + 3*u*prog*prog*destX + prog*prog*prog*destX;
+          const py = u*u*u*198 + 3*u*u*prog*224 + 3*u*prog*prog*224 + prog*prog*prog*sumBoxY;
+          ctx.beginPath();
+          ctx.arc(px, py, 2.8, 0, Math.PI * 2);
+          ctx.fillStyle = tp.err ? COLORS.red : COLORS.cyan;
+          ctx.fill();
+        });
+
+        // Candidate Summary Box
+        ctx.fillStyle = p.faithful < 0.5 ? COLORS.red : COLORS.purple;
+        ctx.font = "700 12px -apple-system, sans-serif";
+        ctx.fillText(`CANDIDATE SUMMARY  ·  ${p.mode.toUpperCase()}`, 22, 228);
+
+        roundRect(ctx, 20, sumBoxY, splitX - 36, 122, 10);
+        ctx.fillStyle = "#111726";
+        ctx.fill();
+        ctx.strokeStyle = p.faithful < 0.5 ? COLORS.red : p.relevant < 0.5 || p.coherent < 0.5 ? COLORS.gold : COLORS.green;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "600 15.5px Georgia, serif";
+        wrapText(ctx, `“${p.text}”`, 36, sumBoxY + 24, splitX - 70, 24);
+
+        // Mini badge inside summary box
+        const overall = ((cur.f + cur.r + cur.c) / 3);
+        ctx.font = "600 12px monospace";
+        ctx.fillStyle = overall > 0.8 ? COLORS.green : overall > 0.6 ? COLORS.gold : COLORS.red;
+        ctx.fillText(`Composite Quality Score: ${(overall * 100).toFixed(0)}%`, 36, sumBoxY + 90);
+
+        // RIGHT PANEL: 3-Pillar Geometric Radar Triangle
+        const cx = splitX + (w - splitX) * 0.5;
+        const cy = h * 0.52;
+        const R = Math.min(w - splitX, h) * 0.34;
+
+        ctx.fillStyle = COLORS.gold;
+        ctx.font = "700 12px -apple-system, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("THREE-PILLAR GEOMETRY", cx, 18);
+
+        const axes = [
+          { angle: -Math.PI / 2, label: "FAITHFUL", val: cur.f, color: COLORS.green },
+          { angle: Math.PI / 6, label: "RELEVANT", val: cur.r, color: COLORS.gold },
+          { angle: 5 * Math.PI / 6, label: "COHERENT", val: cur.c, color: COLORS.purple }
+        ];
+
+        // Concentric guide triangles
+        [0.33, 0.66, 1.0].forEach(lvl => {
+          ctx.beginPath();
+          axes.forEach((a, i) => {
+            const x = cx + Math.cos(a.angle) * R * lvl;
+            const y = cy + Math.sin(a.angle) * R * lvl;
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          });
+          ctx.closePath();
+          ctx.strokeStyle = lvl === 1 ? "#334155" : "rgba(148,163,184,0.14)";
+          ctx.lineWidth = lvl === 1 ? 1.5 : 1;
+          ctx.stroke();
+        });
+
+        // Axis spokes
+        axes.forEach(a => {
+          const x = cx + Math.cos(a.angle) * R;
+          const y = cy + Math.sin(a.angle) * R;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(x, y);
+          ctx.strokeStyle = "rgba(148,163,184,0.25)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        });
+
+        // Filled data triangle
+        ctx.beginPath();
+        axes.forEach((a, i) => {
+          const x = cx + Math.cos(a.angle) * R * a.val;
+          const y = cy + Math.sin(a.angle) * R * a.val;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.closePath();
+        const isBad = p.faithful < 0.5;
+        ctx.fillStyle = isBad ? "rgba(251, 113, 133, 0.24)" : "rgba(52, 211, 153, 0.22)";
+        ctx.fill();
+        ctx.strokeStyle = isBad ? COLORS.red : COLORS.green;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Vertex dots & labels
+        axes.forEach(a => {
+          const vx = cx + Math.cos(a.angle) * R * a.val;
+          const vy = cy + Math.sin(a.angle) * R * a.val;
+          ctx.beginPath();
+          ctx.arc(vx, vy, 5.5, 0, Math.PI * 2);
+          ctx.fillStyle = a.val < 0.4 ? COLORS.red : a.color;
+          ctx.shadowColor = a.color;
+          ctx.shadowBlur = 10;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+
+          const lx = cx + Math.cos(a.angle) * (R + 28);
+          const ly = cy + Math.sin(a.angle) * (R + 22);
+          ctx.fillStyle = a.color;
+          ctx.font = "700 11.5px -apple-system, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(a.label, lx, ly - 7);
+          ctx.fillStyle = "#fff";
+          ctx.font = "700 12px monospace";
+          ctx.fillText((a.val * 100).toFixed(0) + "%", lx, ly + 8);
+        });
+      }
+
+      setPreset("ideal");
+      draw();
+      registerResize(draw);
+
+      function loop() {
+        time += 0.02;
+        draw();
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    } catch (e) { console.error("Chapter 1 error:", e); }
+  }
+
+  /* =========================================================
+     CHAPTER 2: ROUGE, BERTSCORE & BARTSCORE
+     ========================================================= */
+  function initChapter2() {
+    try {
+      const canvas = document.getElementById("ch2Canvas");
+      if (!canvas) return;
+
+      const refTokens = ["Morocco", "beat", "Spain", "on", "penalty", "kicks"];
+      const candidates = {
+        exact: {
+          label: "Extractive Match",
+          tokens: ["Morocco", "beat", "Spain", "on", "penalty", "kicks"],
+          bert: 0.99, bart: 0.96,
+          verdict: "All three metrics agree: exact lexical overlap, identical semantics, and high source probability.",
+          faithful: true
+        },
+        synonym: {
+          label: "Synonym Paraphrase",
+          tokens: ["Moroccan", "squad", "defeated", "Spanish", "team", "via", "shootout"],
+          bert: 0.93, bart: 0.91,
+          verdict: "ROUGE collapses to 0.00 because no exact tokens match! BERTScore (0.93) and BARTScore (0.91) recognize the true paraphrase.",
+          faithful: true
+        },
+        factswap: {
+          label: "Fact-Swap Trap!",
+          tokens: ["Spain", "beat", "Morocco", "on", "penalty", "kicks"],
+          bert: 0.91, bart: 0.14,
+          verdict: "DANGER! Factually inverted, yet ROUGE-1 gives 1.00 (100% unigram overlap!). Only source-aware BARTScore catches the reversal (0.14).",
+          faithful: false
+        },
+        doconly: {
+          label: "True Fact (Missing from Ref)",
+          tokens: ["Morocco", "will", "play", "Portugal", "or", "Switzerland"],
+          bert: 0.58, bart: 0.92,
+          verdict: "100% faithful to the original document, yet penalized by ROUGE & BERTScore because they only look at ONE reference summary! BARTScore reads the source document.",
+          faithful: true
+        }
+      };
+
+      let candKey = "exact";
+      let ngMode = "1";
+      let animScores = { p: 1, r: 1, f1: 1, bert: 0.99, bart: 0.96 };
+
+      function computeRouge(candToks, refToks, mode) {
+        const norm = arr => arr.map(w => w.toLowerCase());
+        const c = norm(candToks);
+        const r = norm(refToks);
+
+        if (mode === "L") {
+          // Longest Common Subsequence
+          const dp = Array.from({ length: c.length + 1 }, () => Array(r.length + 1).fill(0));
+          for (let i = 1; i <= c.length; i++) {
+            for (let j = 1; j <= r.length; j++) {
+              dp[i][j] = c[i - 1] === r[j - 1] ? dp[i - 1][j - 1] + 1 : Math.max(dp[i - 1][j], dp[i][j - 1]);
+            }
+          }
+          const lcs = dp[c.length][r.length];
+          const p = lcs / c.length;
+          const rec = lcs / r.length;
+          const f1 = (p + rec) > 0 ? (2 * p * rec) / (p + rec) : 0;
+          return { p, r: rec, f1, overlap: lcs, matchedPairs: getUnigramMatches(c, r) };
+        }
+
+        const n = mode === "2" ? 2 : 1;
+        const makeGrams = arr => {
+          const out = [];
+          for (let i = 0; i <= arr.length - n; i++) out.push(arr.slice(i, i + n).join(" "));
+          return out;
+        };
+        const cg = makeGrams(c);
+        const rg = makeGrams(r);
+        const rCounts = {};
+        rg.forEach(g => rCounts[g] = (rCounts[g] || 0) + 1);
+        let overlap = 0;
+        cg.forEach(g => {
+          if (rCounts[g] > 0) { overlap++; rCounts[g]--; }
+        });
+        const p = cg.length ? overlap / cg.length : 0;
+        const rec = rg.length ? overlap / rg.length : 0;
+        const f1 = (p + rec) > 0 ? (2 * p * rec) / (p + rec) : 0;
+        return { p, r: rec, f1, overlap, matchedPairs: getUnigramMatches(c, r) };
+      }
+
+      function getUnigramMatches(c, r) {
+        const pairs = [];
+        const usedR = new Set();
+        c.forEach((w, ci) => {
+          const ri = r.findIndex((rw, idx) => rw === w && !usedR.has(idx));
+          if (ri !== -1) {
+            usedR.add(ri);
+            pairs.push([ci, ri]);
+          }
+        });
+        return pairs;
+      }
+
+      const eqEl = document.getElementById("ch2LiveEq");
+      const calloutEl = document.getElementById("ch2Callout");
+      const candBtns = document.querySelectorAll("[data-ch2-cand]");
+      const ngBtns = document.querySelectorAll("[data-ch2-ng]");
+
+      function refreshUI() {
+        const c = candidates[candKey];
+        const rg = computeRouge(c.tokens, refTokens, ngMode);
+        candBtns.forEach(b => {
+          b.className = "btn";
+          if (b.dataset.ch2Cand === candKey) {
+            b.classList.add(candKey === "factswap" ? "active-red" : "active");
+          }
+        });
+        ngBtns.forEach(b => {
+          b.className = "btn";
+          if (b.dataset.ch2Ng === ngMode) b.classList.add("active-gold");
+        });
+        if (eqEl) {
+          eqEl.innerHTML =
+            `<span class="c-cyan">ROUGE-${ngMode} F1 = ${(rg.f1 * 100).toFixed(0)}%</span>` +
+            `<span class="c-gold">P = ${(rg.p * 100).toFixed(0)}% | R = ${(rg.r * 100).toFixed(0)}%</span>` +
+            `<span class="c-purple">BERTScore = ${(c.bert * 100).toFixed(0)}%</span>` +
+            `<span class="${c.bart < 0.4 ? 'c-red' : 'c-green'}">BARTScore(S|D) = ${(c.bart * 100).toFixed(0)}%</span>`;
+        }
+        if (calloutEl) {
+          calloutEl.innerHTML = `<strong>${c.label} (ROUGE-${ngMode}):</strong> ${c.verdict}`;
+        }
+      }
+
+      candBtns.forEach(b => b.addEventListener("click", () => { candKey = b.dataset.ch2Cand; refreshUI(); }));
+      ngBtns.forEach(b => b.addEventListener("click", () => { ngMode = b.dataset.ch2Ng; refreshUI(); }));
+
+      function draw() {
+        const { ctx, w, h } = setupCanvas(canvas);
+        drawGrid(ctx, w, h, 32);
+
+        const c = candidates[candKey];
+        const rg = computeRouge(c.tokens, refTokens, ngMode);
+
+        animScores.p = lerp(animScores.p, rg.p, 0.14);
+        animScores.r = lerp(animScores.r, rg.r, 0.14);
+        animScores.f1 = lerp(animScores.f1, rg.f1, 0.14);
+        animScores.bert = lerp(animScores.bert, c.bert, 0.14);
+        animScores.bart = lerp(animScores.bart, c.bart, 0.14);
+
+        const leftW = w * 0.56;
+
+        // LEFT: Token Alignment Graph (Candidate vs Reference)
+        ctx.fillStyle = COLORS.gold;
+        ctx.font = "700 12px -apple-system, sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillText("REFERENCE SUMMARY (GOLD)", 24, 18);
+
+        const drawTokenRow = (tokens, y, borderCol, bgCol) => {
+          const gap = 8;
+          const padX = 10;
+          ctx.font = "600 13px -apple-system, sans-serif";
+          let totalW = 0;
+          const widths = tokens.map(t => ctx.measureText(t).width + padX * 2);
+          widths.forEach(tw => totalW += tw + gap);
+          totalW -= gap;
+          let x = Math.max(24, (leftW - totalW) / 2);
+          const centers = [];
+          tokens.forEach((tok, i) => {
+            const tw = widths[i];
+            roundRect(ctx, x, y, tw, 30, 7);
+            ctx.fillStyle = bgCol;
+            ctx.fill();
+            ctx.strokeStyle = borderCol;
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+
+            ctx.fillStyle = "#fff";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(tok, x + tw / 2, y + 15);
+            centers.push({ x: x + tw / 2, yTop: y, yBot: y + 30 });
+            x += tw + gap;
+          });
+          return centers;
+        };
+
+        const refCenters = drawTokenRow(refTokens, 46, COLORS.gold, "rgba(251, 191, 36, 0.12)");
+        const candCenters = drawTokenRow(c.tokens, 178, COLORS.purple, "rgba(192, 132, 252, 0.14)");
+
+        ctx.fillStyle = COLORS.purple;
+        ctx.font = "700 12px -apple-system, sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillText("CANDIDATE SUMMARY", 24, 218);
+
+        // Draw alignment chords
+        if (rg.matchedPairs.length > 0) {
+          rg.matchedPairs.forEach(([ci, ri]) => {
+            const p1 = candCenters[ci];
+            const p2 = refCenters[ri];
+            const crossed = ci !== ri;
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.yTop);
+            ctx.bezierCurveTo(p1.x, 125, p2.x, 125, p2.x, p2.yBot);
+            ctx.strokeStyle = crossed ? COLORS.red : COLORS.cyan;
+            ctx.lineWidth = crossed ? 2.4 : 2;
+            ctx.stroke();
+          });
+        } else if (candKey === "synonym") {
+          // Draw dashed purple semantic links to show BERTScore matching
+          for (let i = 0; i < Math.min(candCenters.length, refCenters.length); i++) {
+            const p1 = candCenters[i];
+            const p2 = refCenters[i];
+            ctx.save();
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.yTop);
+            ctx.bezierCurveTo(p1.x, 125, p2.x, 125, p2.x, p2.yBot);
+            ctx.strokeStyle = "rgba(192, 132, 252, 0.65)";
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+            ctx.restore();
+          }
+          ctx.fillStyle = COLORS.purple;
+          ctx.font = "600 11.5px -apple-system, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("0 Exact Matches — Dotted lines = BERT Semantic Similarity", leftW / 2, 118);
+        }
+
+        // Source Document indicator box at bottom left
+        roundRect(ctx, 24, 258, leftW - 36, 112, 10);
+        ctx.fillStyle = "#101624";
+        ctx.fill();
+        ctx.strokeStyle = c.faithful ? COLORS.green : COLORS.red;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = COLORS.cyan;
+        ctx.font = "700 11px -apple-system, sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillText("ORIGINAL DOCUMENT CHECK (ONLY BARTSCORE LOOKS HERE!)", 38, 270);
+
+        ctx.fillStyle = COLORS.muted;
+        ctx.font = "400 12.5px Georgia, serif";
+        wrapText(ctx, "“Morocco have beaten Spain on penalty kicks and will play either Portugal or Switzerland for a place in the semi-finals...”", 38, 292, leftW - 66, 19);
+
+        ctx.fillStyle = c.faithful ? COLORS.green : COLORS.red;
+        ctx.font = "700 12px monospace";
+        ctx.fillText(c.faithful ? "✓ Grounded in Source Document" : "✕ Contradicts Source Document (Fact Reversal!)", 38, 344);
+
+        // RIGHT PANEL: Animated Metric Comparison Bars
+        const rx = leftW + 24;
+        const rw = w - rx - 24;
+
+        ctx.fillStyle = "#fff";
+        ctx.font = "700 12px -apple-system, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText("METRIC SCORES COMPARISON", rx, 18);
+
+        const bars = [
+          { name: `ROUGE-${ngMode} Precision`, val: animScores.p, col: COLORS.cyan, sub: "Cand overlap in Ref" },
+          { name: `ROUGE-${ngMode} Recall`, val: animScores.r, col: COLORS.gold, sub: "Ref overlap in Cand" },
+          { name: `ROUGE-${ngMode} F1`, val: animScores.f1, col: COLORS.cyan, sub: "Harmonic mean" },
+          { name: "BERTScore (Cosine)", val: animScores.bert, col: COLORS.purple, sub: "Contextual semantics" },
+          { name: "BARTScore P(S | D)", val: animScores.bart, col: animScores.bart < 0.4 ? COLORS.red : COLORS.green, sub: "Faithfulness to source" }
+        ];
+
+        bars.forEach((b, i) => {
+          const by = 52 + i * 64;
+          ctx.fillStyle = "#e2e8f0";
+          ctx.font = "600 12.5px -apple-system, sans-serif";
+          ctx.textAlign = "left";
+          ctx.fillText(b.name, rx, by);
+
+          ctx.fillStyle = COLORS.dim;
+          ctx.font = "400 11px -apple-system, sans-serif";
+          ctx.fillText(b.sub, rx, by + 16);
+
+          ctx.fillStyle = b.col;
+          ctx.font = "700 13px monospace";
+          ctx.textAlign = "right";
+          ctx.fillText((b.val * 100).toFixed(0) + "%", rx + rw, by + 2);
+
+          // Track
+          roundRect(ctx, rx, by + 33, rw, 14, 7);
+          ctx.fillStyle = "#162033";
+          ctx.fill();
+
+          // Fill
+          const fw = Math.max(6, rw * b.val);
+          roundRect(ctx, rx, by + 33, fw, 14, 7);
+          ctx.fillStyle = b.col;
+          ctx.shadowColor = b.col;
+          ctx.shadowBlur = 8;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        });
+      }
+
+      refreshUI();
+      draw();
+      registerResize(draw);
+
+      function loop() {
+        draw();
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    } catch (e) { console.error("Chapter 2 error:", e); }
+  }
+
+  /* =========================================================
+     CHAPTER 3: POINTER-GENERATOR NETWORKS
+     ========================================================= */
+  function initChapter3() {
+    try {
+      const canvas = document.getElementById("ch3Canvas");
+      if (!canvas) return;
+
+      const srcWords = ["Germany", "emerge", "victorious", "in", "2-0", "win", "against", "Argentina", "on", "Saturday"];
+      const vocabWords = ["Germany", "beat", "win", "Argentina", "2-0", "match", "defeated"];
+
+      const steps = [
+        {
+          partial: ["<START>"],
+          defaultPgen: 0.18,
+          attn: [0.76, 0.04, 0.03, 0.02, 0.02, 0.03, 0.02, 0.05, 0.01, 0.02],
+          vocab: { Germany: 0.28, beat: 0.05, win: 0.08, Argentina: 0.12, "2-0": 0.03, match: 0.06, defeated: 0.04 },
+          note: "Step 1: Proper noun “Germany” is strongly attended in the source. Low p_gen copies it accurately."
+        },
+        {
+          partial: ["<START>", "Germany"],
+          defaultPgen: 0.84,
+          attn: [0.05, 0.34, 0.38, 0.04, 0.03, 0.10, 0.02, 0.02, 0.01, 0.01],
+          vocab: { Germany: 0.02, beat: 0.62, win: 0.12, Argentina: 0.03, "2-0": 0.02, match: 0.03, defeated: 0.16 },
+          note: "Step 2: Source says “emerge victorious in 2-0 win”, NOT “beat”. High p_gen (0.84) lets the model abstractively generate “beat” from vocabulary!"
+        },
+        {
+          partial: ["<START>", "Germany", "beat"],
+          defaultPgen: 0.22,
+          attn: [0.03, 0.02, 0.03, 0.02, 0.06, 0.04, 0.08, 0.68, 0.02, 0.02],
+          vocab: { Germany: 0.04, beat: 0.02, win: 0.06, Argentina: 0.24, "2-0": 0.10, match: 0.15, defeated: 0.03 },
+          note: "Step 3 (Classic See et al. diagram): Attention spikes on “Argentina”. Low p_gen boosts copying so the entity is never hallucinated!"
+        },
+        {
+          partial: ["<START>", "Germany", "beat", "Argentina"],
+          defaultPgen: 0.15,
+          attn: [0.02, 0.02, 0.03, 0.05, 0.72, 0.08, 0.02, 0.03, 0.01, 0.02],
+          vocab: { Germany: 0.02, beat: 0.02, win: 0.08, Argentina: 0.03, "2-0": 0.18, match: 0.12, defeated: 0.02 },
+          note: "Step 4: Numeric score “2-0” is rare/OOV in fixed vocabularies. Copying via (1 − p_gen) guarantees exact score fidelity."
+        }
+      ];
+
+      let stepIdx = 2;
+      let pgen = 0.22;
+      let autoPlay = false;
+      let autoTimer = 0;
+
+      const slider = document.getElementById("pgenSlider");
+      const valBadge = document.getElementById("pgenVal");
+      const eqEl = document.getElementById("ch3LiveEq");
+      const calloutEl = document.getElementById("ch3Callout");
+      const stepBtns = document.querySelectorAll("[data-ch3-step]");
+      const playBtn = document.getElementById("ch3PlayBtn");
+
+      function computeFinalDist() {
+        const st = steps[stepIdx];
+        const dist = {};
+        vocabWords.forEach(w => {
+          dist[w] = pgen * (st.vocab[w] || 0);
+        });
+        srcWords.forEach((w, i) => {
+          if (dist[w] === undefined) dist[w] = 0;
+          dist[w] += (1 - pgen) * st.attn[i];
+        });
+        const entries = Object.entries(dist).sort((a, b) => b[1] - a[1]);
+        return { dist, topWord: entries[0][0], topProb: entries[0][1], top5: entries.slice(0, 6) };
+      }
+
+      function syncUI() {
+        stepBtns.forEach(b => b.classList.toggle("active", Number(b.dataset.ch3Step) === stepIdx));
+        if (slider) slider.value = Math.round(pgen * 100);
+        if (valBadge) valBadge.textContent = pgen.toFixed(2);
+        const res = computeFinalDist();
+        if (eqEl) {
+          eqEl.innerHTML =
+            `<span class="c-gold">p_gen = ${pgen.toFixed(2)} [Generate]</span>` +
+            `<span class="c-cyan">(1 − p_gen) = ${(1 - pgen).toFixed(2)} [Copy]</span>` +
+            `<span class="c-green">Argmax Word: “${res.topWord}” (P = ${res.topProb.toFixed(2)})</span>`;
+        }
+        if (calloutEl) {
+          calloutEl.innerHTML = `<strong>${steps[stepIdx].note}</strong>`;
+        }
+      }
+
+      stepBtns.forEach(b => b.addEventListener("click", () => {
+        stepIdx = Number(b.dataset.ch3Step);
+        pgen = steps[stepIdx].defaultPgen;
+        syncUI();
+      }));
+
+      if (slider) {
+        slider.addEventListener("input", () => {
+          pgen = Number(slider.value) / 100;
+          syncUI();
+        });
+      }
+
+      if (playBtn) {
+        playBtn.addEventListener("click", () => {
+          autoPlay = !autoPlay;
+          playBtn.textContent = autoPlay ? "⏸ Pause" : "▶ Auto-Decode";
+          playBtn.classList.toggle("active-gold", autoPlay);
+        });
+      }
+
+      let animAttn = [...steps[stepIdx].attn];
+
+      function draw() {
+        const { ctx, w, h } = setupCanvas(canvas);
+        drawGrid(ctx, w, h, 32);
+
+        const st = steps[stepIdx];
+        for (let i = 0; i < animAttn.length; i++) {
+          animAttn[i] = lerp(animAttn[i], st.attn[i], 0.14);
+        }
+        const res = computeFinalDist();
+
+        // TOP CENTER: Final Combined Distribution
+        const topBoxW = Math.min(390, w * 0.44);
+        const topBoxX = (w - topBoxW) / 2;
+        const topBoxY = 16;
+
+        roundRect(ctx, topBoxX, topBoxY, topBoxW, 108, 10);
+        ctx.fillStyle = "#11192b";
+        ctx.fill();
+        ctx.strokeStyle = COLORS.green;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        ctx.fillStyle = COLORS.green;
+        ctx.font = "700 11.5px -apple-system, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.fillText(`FINAL DISTRIBUTION  →  PREDICTED: “${res.topWord}” (${(res.topProb * 100).toFixed(0)}%)`, topBoxX + topBoxW / 2, topBoxY + 8);
+
+        // Bars inside Final Distribution
+        const fCount = res.top5.length;
+        const fBarW = (topBoxW - 32) / fCount;
+        res.top5.forEach(([word, prob], i) => {
+          const bx = topBoxX + 16 + i * fBarW + 6;
+          const bw = fBarW - 12;
+          const bh = Math.max(4, prob * 60);
+          const by = topBoxY + 84 - bh;
+          roundRect(ctx, bx, by, bw, bh, 4);
+          ctx.fillStyle = i === 0 ? COLORS.green : "rgba(52, 211, 153, 0.42)";
+          ctx.fill();
+
+          ctx.fillStyle = i === 0 ? "#fff" : COLORS.muted;
+          ctx.font = "600 10px -apple-system, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(word, bx + bw / 2, topBoxY + 89);
+        });
+
+        // MIDDLE LEFT: Copy Multiplier (1 - p_gen)
+        const leftMidX = w * 0.24;
+        const rightMidX = w * 0.76;
+        const midY = 160;
+
+        // Connectors from Copy & Vocab to Final Dist
+        ctx.lineWidth = Math.max(1.5, (1 - pgen) * 5.5);
+        ctx.strokeStyle = `rgba(56, 189, 248, ${0.25 + (1 - pgen) * 0.7})`;
+        ctx.beginPath();
+        ctx.moveTo(leftMidX, midY - 14);
+        ctx.bezierCurveTo(leftMidX, 90, topBoxX - 18, 70, topBoxX, 70);
+        ctx.stroke();
+
+        ctx.lineWidth = Math.max(1.5, pgen * 5.5);
+        ctx.strokeStyle = `rgba(192, 132, 252, ${0.25 + pgen * 0.7})`;
+        ctx.beginPath();
+        ctx.moveTo(rightMidX, midY - 14);
+        ctx.bezierCurveTo(rightMidX, 90, topBoxX + topBoxW + 18, 70, topBoxX + topBoxW, 70);
+        ctx.stroke();
+
+        // Weight badges
+        roundRect(ctx, leftMidX - 66, midY - 16, 132, 30, 8);
+        ctx.fillStyle = "#10192b";
+        ctx.fill();
+        ctx.strokeStyle = COLORS.cyan;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.fillStyle = COLORS.cyan;
+        ctx.font = "700 12px monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(`× (1−p) = ${(1 - pgen).toFixed(2)}`, leftMidX, midY - 1);
+
+        roundRect(ctx, rightMidX - 60, midY - 16, 120, 30, 8);
+        ctx.fillStyle = "#10192b";
+        ctx.fill();
+        ctx.strokeStyle = COLORS.purple;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.fillStyle = COLORS.purple;
+        ctx.fillText(`× p_gen = ${pgen.toFixed(2)}`, rightMidX, midY - 1);
+
+        // BOTTOM LEFT: Source Encoder & Attention Distribution
+        const encX = 20;
+        const encW = w * 0.58;
+        const encY = 205;
+        roundRect(ctx, encX, encY, encW, 174, 10);
+        ctx.fillStyle = "#101623";
+        ctx.fill();
+        ctx.strokeStyle = COLORS.border;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        ctx.fillStyle = COLORS.cyan;
+        ctx.font = "700 11px -apple-system, sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillText("ATTENTION DISTRIBUTION (EXTRACTIVE COPY POINTER)", encX + 14, encY + 10);
+
+        const colW = (encW - 24) / srcWords.length;
+        srcWords.forEach((word, i) => {
+          const cx = encX + 12 + i * colW + colW / 2;
+          const a = animAttn[i];
+          const bh = Math.max(4, a * 82);
+          const by = encY + 114 - bh;
+
+          // Attention bar
+          roundRect(ctx, cx - colW * 0.3, by, colW * 0.6, bh, 4);
+          ctx.fillStyle = a > 0.25 ? COLORS.cyan : "rgba(56, 189, 248, 0.35)";
+          if (a > 0.25) { ctx.shadowColor = COLORS.cyan; ctx.shadowBlur = 8; }
+          ctx.fill();
+          ctx.shadowBlur = 0;
+
+          // Encoder hidden state box
+          roundRect(ctx, cx - colW * 0.36, encY + 122, colW * 0.72, 18, 4);
+          ctx.fillStyle = a > 0.25 ? "rgba(56, 189, 248, 0.28)" : "#1e293b";
+          ctx.fill();
+          ctx.strokeStyle = a > 0.25 ? COLORS.cyan : "#334155";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          // Word label
+          ctx.fillStyle = a > 0.25 ? "#fff" : COLORS.muted;
+          ctx.font = a > 0.25 ? "700 10.5px -apple-system, sans-serif" : "400 10px -apple-system, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "top";
+          ctx.fillText(word, cx, encY + 148);
+        });
+
+        // BOTTOM RIGHT: Decoder Partial Summary & Vocabulary Distribution
+        const decX = encX + encW + 18;
+        const decW = w - decX - 20;
+        roundRect(ctx, decX, encY, decW, 174, 10);
+        ctx.fillStyle = "#101623";
+        ctx.fill();
+        ctx.strokeStyle = COLORS.border;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        ctx.fillStyle = COLORS.purple;
+        ctx.font = "700 11px -apple-system, sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillText("VOCABULARY DIST. (ABSTRACTIVE)", decX + 14, encY + 10);
+
+        const vColW = (decW - 24) / vocabWords.length;
+        vocabWords.forEach((word, i) => {
+          const cx = decX + 12 + i * vColW + vColW / 2;
+          const v = st.vocab[word] || 0;
+          const bh = Math.max(4, v * 82);
+          const by = encY + 106 - bh;
+          roundRect(ctx, cx - vColW * 0.3, by, vColW * 0.6, bh, 4);
+          ctx.fillStyle = v > 0.22 ? COLORS.purple : "rgba(192, 132, 252, 0.35)";
+          ctx.fill();
+
+          ctx.fillStyle = v > 0.22 ? "#fff" : COLORS.muted;
+          ctx.font = "500 9.5px -apple-system, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(word.slice(0, 7), cx, encY + 112);
+        });
+
+        // Partial summary strip inside decoder box
+        ctx.fillStyle = COLORS.gold;
+        ctx.font = "700 10.5px monospace";
+        ctx.textAlign = "left";
+        ctx.fillText("DECODER INPUT: " + st.partial.join(" ") + " → [?]", decX + 14, encY + 146);
+      }
+
+      syncUI();
+      draw();
+      registerResize(draw);
+
+      function loop() {
+        if (autoPlay) {
+          autoTimer++;
+          if (autoTimer > 130) {
+            autoTimer = 0;
+            stepIdx = (stepIdx + 1) % steps.length;
+            pgen = steps[stepIdx].defaultPgen;
+            syncUI();
+          }
+        }
+        draw();
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    } catch (e) { console.error("Chapter 3 error:", e); }
+  }
+
+  /* =========================================================
+     CHAPTER 4: BERTSUM EXTRACTIVE CLASSIFICATION
+     ========================================================= */
+  function initChapter4() {
+    try {
+      const canvas = document.getElementById("ch4Canvas");
+      if (!canvas) return;
+
+      const sentences = [
+        { id: "S1", seg: "A", score: 0.91, redundantWith: null, text: "Morocco defeated Spain on penalty kicks in Qatar." },
+        { id: "S2", seg: "B", score: 0.84, redundantWith: null, text: "They will face Portugal or Switzerland next." },
+        { id: "S3", seg: "A", score: 0.82, redundantWith: 0, text: "Spain lost to Morocco after a dramatic shootout." },
+        { id: "S4", seg: "B", score: 0.69, redundantWith: null, text: "Goalkeeper Bounou saved two crucial spot kicks." },
+        { id: "S5", seg: "A", score: 0.22, redundantWith: null, text: "Fans celebrated late into the evening outside." }
+      ];
+
+      let topK = 3;
+      let blockRedundant = false;
+      let inspected = 0;
+      let pulseT = 0;
+
+      const kSlider = document.getElementById("bertsumK");
+      const kVal = document.getElementById("bertsumKVal");
+      const blockBtn = document.getElementById("bertsumBlockBtn");
+      const eqEl = document.getElementById("ch4LiveEq");
+      const calloutEl = document.getElementById("ch4Callout");
+      const sentBtns = document.querySelectorAll("[data-ch4-sent]");
+
+      function getSelectedIndices() {
+        const order = sentences.map((s, i) => ({ i, score: s.score })).sort((a, b) => b.score - a.score);
+        const picked = [];
+        const skippedRedundant = [];
+        for (const item of order) {
+          if (picked.length >= topK) break;
+          const s = sentences[item.i];
+          if (blockRedundant && s.redundantWith !== null && picked.includes(s.redundantWith)) {
+            skippedRedundant.push(item.i);
+            continue;
+          }
+          picked.push(item.i);
+        }
+        return { picked, skippedRedundant };
+      }
+
+      function updateUI() {
+        if (kVal) kVal.textContent = `K = ${topK}`;
+        if (blockBtn) {
+          blockBtn.textContent = blockRedundant ? "Redundancy Filter: ON" : "Redundancy Filter: OFF";
+          blockBtn.className = blockRedundant ? "btn active-green" : "btn";
+        }
+        sentBtns.forEach(b => b.classList.toggle("active", Number(b.dataset.ch4Sent) === inspected));
+
+        const { picked } = getSelectedIndices();
+        const hasDup = picked.includes(0) && picked.includes(2);
+        const names = picked.sort((a, b) => a - b).map(i => sentences[i].id).join(", ");
+        if (eqEl) {
+          eqEl.innerHTML =
+            `<span class="c-cyan">Top-K = ${topK}</span>` +
+            `<span class="${hasDup ? 'c-red' : 'c-green'}">${hasDup ? "⚠ Redundancy Detected (S1 ≈ S3)" : "✓ Distinct Information Coverage"}</span>` +
+            `<span class="c-gold">Summary Extract: [ ${names} ]</span>`;
+        }
+        if (calloutEl) {
+          const s = sentences[inspected];
+          calloutEl.innerHTML =
+            `<strong>Inspecting ${s.id} (Interval E<sub>${s.seg}</sub>, ŷ = ${s.score.toFixed(2)}):</strong> “${s.text}” ` +
+            (hasDup ? " — <span class='c-red'>Because sentences are scored independently, S1 and S3 are both chosen! Enable Redundancy Filter to fix.</span>" : " — <span class='c-green'>Clean non-redundant selection!</span>");
+        }
+      }
+
+      if (kSlider) kSlider.addEventListener("input", () => { topK = Number(kSlider.value); updateUI(); });
+      if (blockBtn) blockBtn.addEventListener("click", () => { blockRedundant = !blockRedundant; updateUI(); });
+      sentBtns.forEach(b => b.addEventListener("click", () => { inspected = Number(b.dataset.ch4Sent); updateUI(); }));
+
+      function draw() {
+        const { ctx, w, h } = setupCanvas(canvas);
+        drawGrid(ctx, w, h, 32);
+
+        const { picked, skippedRedundant } = getSelectedIndices();
+        const padX = 28;
+        const innerW = w - padX * 2;
+        const colW = innerW / sentences.length;
+
+        // Layer row Y coordinates (Bottom-up like BERT paper diagram)
+        const yScore = 36;
+        const yTrans = 148;
+        const yEmbed = 248;
+        const yTok = 322;
+
+        // Transformer Encoder Band
+        roundRect(ctx, padX, yTrans, innerW, 58, 10);
+        ctx.fillStyle = "rgba(192, 132, 252, 0.12)";
+        ctx.fill();
+        ctx.strokeStyle = COLORS.purple;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        ctx.fillStyle = COLORS.purple;
+        ctx.font = "700 13px -apple-system, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("PRE-TRAINED TRANSFORMER LAYERS (BERT / RoBERTa)", w / 2, yTrans + 29);
+
+        // Draw each sentence column
+        sentences.forEach((s, i) => {
+          const x = padX + i * colW + 8;
+          const bw = colW - 16;
+          const cx = x + bw / 2;
+          const isPicked = picked.includes(i);
+          const isSkipped = skippedRedundant.includes(i);
+          const isInspected = i === inspected;
+          const segCol = s.seg === "A" ? COLORS.cyan : COLORS.purple;
+
+          // Highlight inspected column background
+          if (isInspected) {
+            roundRect(ctx, x - 4, 18, bw + 8, h - 32, 10);
+            ctx.fillStyle = "rgba(251, 191, 36, 0.06)";
+            ctx.fill();
+            ctx.strokeStyle = "rgba(251, 191, 36, 0.45)";
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+          }
+
+          // Vertical signal line from [CLS] up through Transformer to Sigmoid Classifier
+          ctx.beginPath();
+          ctx.moveTo(cx, yTok);
+          ctx.lineTo(cx, yScore + 72);
+          ctx.strokeStyle = isPicked ? "rgba(52, 211, 153, 0.55)" : isSkipped ? "rgba(251, 113, 133, 0.55)" : "rgba(148,163,184,0.22)";
+          ctx.lineWidth = isInspected ? 2.4 : 1.5;
+          ctx.stroke();
+
+          // Animated pulse moving upward on inspected/picked sentences
+          if (isPicked || isInspected) {
+            const p = (pulseT * 0.7 + i * 0.2) % 1;
+            const py = lerp(yTok, yScore + 74, p);
+            ctx.beginPath();
+            ctx.arc(cx, py, 3.5, 0, Math.PI * 2);
+            ctx.fillStyle = COLORS.gold;
+            ctx.fill();
+          }
+
+          // TOP: Output Classification Card (T_[CLS] -> Sigmoid Score)
+          const boxCol = isSkipped ? COLORS.red : isPicked ? (i === 2 && picked.includes(0) ? COLORS.red : COLORS.green) : "#334155";
+          roundRect(ctx, x, yScore, bw, 74, 8);
+          ctx.fillStyle = "#101726";
+          ctx.fill();
+          ctx.strokeStyle = boxCol;
+          ctx.lineWidth = isPicked || isSkipped ? 2 : 1.2;
+          ctx.stroke();
+
+          ctx.fillStyle = COLORS.gold;
+          ctx.font = "700 11px monospace";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "top";
+          ctx.fillText(`T_[CLS] (${s.id})`, cx, yScore + 8);
+
+          ctx.fillStyle = boxCol === "#334155" ? COLORS.muted : boxCol;
+          ctx.font = "800 16px monospace";
+          ctx.fillText(`ŷ = ${s.score.toFixed(2)}`, cx, yScore + 26);
+
+          const tag = isSkipped ? "BLOCKED DUP" : isPicked ? (i === 2 && picked.includes(0) ? "DUP PICKED!" : "✓ SELECTED") : "DROPPED";
+          ctx.font = "700 9.5px -apple-system, sans-serif";
+          ctx.fillText(tag, cx, yScore + 52);
+
+          // MIDDLE: Interval Embedding (E_A / E_B) + Position Embedding
+          roundRect(ctx, x, yEmbed, bw, 46, 7);
+          ctx.fillStyle = s.seg === "A" ? "rgba(56, 189, 248, 0.14)" : "rgba(192, 132, 252, 0.14)";
+          ctx.fill();
+          ctx.strokeStyle = segCol;
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+
+          ctx.fillStyle = segCol;
+          ctx.font = "700 11.5px monospace";
+          ctx.textAlign = "center";
+          ctx.fillText(`Interval E_${s.seg}`, cx, yEmbed + 9);
+          ctx.fillStyle = COLORS.muted;
+          ctx.font = "500 10px monospace";
+          ctx.fillText(`+ Pos E_${i * 8 + 1}..E_${i * 8 + 8}`, cx, yEmbed + 27);
+
+          // BOTTOM: Token Sequence ([CLS] sent [SEP])
+          roundRect(ctx, x, yTok, bw, 48, 7);
+          ctx.fillStyle = "#121a2b";
+          ctx.fill();
+          ctx.strokeStyle = COLORS.border;
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+
+          ctx.fillStyle = COLORS.gold;
+          ctx.font = "700 10px monospace";
+          ctx.fillText(`[CLS] ${s.id} [SEP]`, cx, yTok + 8);
+
+          ctx.fillStyle = COLORS.muted;
+          ctx.font = "400 9.5px -apple-system, sans-serif";
+          const shortTxt = s.text.length > 24 ? s.text.slice(0, 22) + "…" : s.text;
+          ctx.fillText(shortTxt, cx, yTok + 26);
+        });
+      }
+
+      updateUI();
+      draw();
+      registerResize(draw);
+
+      function loop() {
+        pulseT += 0.022;
+        draw();
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    } catch (e) { console.error("Chapter 4 error:", e); }
+  }
+
+  /* =========================================================
+     CHAPTER 5: PRE-TRAINED MODELS & BENCHMARK LANDSCAPE
+     ========================================================= */
+  function initChapter5() {
+    try {
+      const canvas = document.getElementById("ch5Canvas");
+      if (!canvas) return;
+
+      // Exact numbers from the BART paper table in lecture slides
+      const benchData = {
+        cnndm: {
+          title: "CNN / DailyMail (More Extractive News)",
+          models: [
+            { name: "Lead-3", r1: 40.42, r2: 17.62, rl: 36.67, col: COLORS.muted },
+            { name: "PTGEN", r1: 36.44, r2: 15.66, rl: 33.42, col: COLORS.cyan },
+            { name: "PTGEN+COV", r1: 39.53, r2: 17.28, rl: 36.38, col: COLORS.cyan },
+            { name: "BERTSUMABS", r1: 41.72, r2: 19.39, rl: 38.76, col: COLORS.purple },
+            { name: "BERTSUMEXTABS", r1: 42.13, r2: 19.60, rl: 39.18, col: COLORS.purple },
+            { name: "UniLM", r1: 43.33, r2: 20.21, rl: 40.51, col: COLORS.gold },
+            { name: "BART", r1: 44.16, r2: 21.28, rl: 40.90, col: COLORS.green }
+          ]
+        },
+        xsum: {
+          title: "XSum (Extreme Abstractive News)",
+          models: [
+            { name: "Lead-3", r1: 16.30, r2: 1.60, rl: 11.95, col: COLORS.red },
+            { name: "PTGEN", r1: 29.70, r2: 9.21, rl: 23.24, col: COLORS.cyan },
+            { name: "PTGEN+COV", r1: 28.10, r2: 8.02, rl: 21.72, col: COLORS.cyan },
+            { name: "BERTSUMABS", r1: 38.76, r2: 16.33, rl: 31.15, col: COLORS.purple },
+            { name: "BERTSUMEXTABS", r1: 38.81, r2: 16.50, rl: 31.27, col: COLORS.purple },
+            { name: "UniLM (N/A)", r1: 0, r2: 0, rl: 0, col: COLORS.dim },
+            { name: "BART", r1: 45.14, r2: 22.27, rl: 37.25, col: COLORS.green }
+          ]
+        }
+      };
+
+      const archInfo = {
+        gpt2: {
+          name: "GPT-2+ (Decoder-Only Causal Prompting)",
+          col: COLORS.cyan,
+          input: ["[Article Text: Morocco beat Spain on penalties...]", "<TL;DR>"],
+          target: "Predicts summary token-by-token left-to-right (works zero-shot!).",
+          desc: "No separate encoder. Appending <TL;DR> triggers emergent summarization zero-shot; finetuning sharpens relevance."
+        },
+        bart: {
+          name: "BART (Denoising Seq2Seq Autoencoder)",
+          col: COLORS.purple,
+          input: ["Morocco", "[MASK]", "Spain", "in", "[MASK]", "kicks", "→ (shuffled)"],
+          target: "Reconstructs clean original sequence; finetuned on (doc, summary) pairs.",
+          desc: "Bidirectional encoder + autoregressive decoder. Careful finetuning of BART achieves top ROUGE on both CNN/DM and XSum."
+        },
+        t5: {
+          name: "T5 (Text-to-Text Prefix Transfer)",
+          col: COLORS.gold,
+          input: ["summarize:", "Morocco have beaten Spain on penalty kicks..."],
+          target: "Unified seq2seq framing where every NLP task is driven by a text prefix.",
+          desc: "Adding the explicit prefix “summarize:” aligns the task with multi-task pretraining."
+        },
+        pegasus: {
+          name: "PEGASUS (Gap-Sentence Pretraining)",
+          col: COLORS.green,
+          input: ["[S1: Tournament overview.]", "[MASK_GAP_SENTENCE]", "[S3: Fans react.]"],
+          target: "Generates the masked salient sentence S2 directly from the remaining document!",
+          desc: "Pretraining explicitly mirrors summarization by masking whole important sentences (GSG) on top of MLM."
+        }
+      };
+
+      let view = "bench";
+      let ds = "cnndm";
+      let met = "r1";
+      let arch = "gpt2";
+      let animVals = [40.42, 36.44, 39.53, 41.72, 42.13, 43.33, 44.16];
+      let t = 0;
+
+      const eqEl = document.getElementById("ch5LiveEq");
+      const calloutEl = document.getElementById("ch5Callout");
+      const benchCtrls = document.getElementById("ch5BenchCtrls");
+      const preCtrls = document.getElementById("ch5PreCtrls");
+
+      const viewBtns = document.querySelectorAll("[data-ch5-view]");
+      const dsBtns = document.querySelectorAll("[data-ch5-ds]");
+      const metBtns = document.querySelectorAll("[data-ch5-met]");
+      const archBtns = document.querySelectorAll("[data-ch5-arch]");
+
+      function updateUI() {
+        viewBtns.forEach(b => b.classList.toggle("active", b.dataset.ch5View === view));
+        if (benchCtrls) benchCtrls.style.display = view === "bench" ? "flex" : "none";
+        if (preCtrls) preCtrls.style.display = view === "pretrain" ? "flex" : "none";
+
+        dsBtns.forEach(b => {
+          b.className = "btn";
+          if (b.dataset.ch5Ds === ds) b.classList.add(ds === "xsum" ? "active-purple" : "active");
+        });
+        metBtns.forEach(b => {
+          b.className = "btn";
+          if (b.dataset.ch5Met === met) b.classList.add("active-gold");
+        });
+        archBtns.forEach(b => b.classList.toggle("active", b.dataset.ch5Arch === arch));
+
+        if (view === "bench") {
+          const d = benchData[ds];
+          const bartScore = d.models[6][met];
+          const leadScore = d.models[0][met];
+          const delta = (bartScore - leadScore).toFixed(2);
+          if (eqEl) {
+            eqEl.innerHTML =
+              `<span class="c-cyan">${d.title}</span>` +
+              `<span class="c-gold">Metric: ${met.toUpperCase()}</span>` +
+              `<span class="c-green">BART (${bartScore.toFixed(2)}) vs Lead-3 (${leadScore.toFixed(2)}) = +${delta}</span>`;
+          }
+          if (calloutEl) {
+            calloutEl.innerHTML = ds === "cnndm"
+              ? "<strong>CNN/DailyMail Insight:</strong> Because news articles front-load facts, simple <strong>Lead-3</strong> scores 40.42 R-1—beating early Pointer-Generator models! Yet even +1 ROUGE point here is a major leap, and <strong>BART</strong> hits 44.16."
+              : "<strong>XSum Insight:</strong> XSum requires generating an extreme single-sentence abstractive headline. <strong>Lead-3 collapses to 16.30 R-1</strong>, while <strong>BART</strong> dominates at <strong>45.14 R-1</strong> (+28.84 gain!).";
+          }
+        } else {
+          const a = archInfo[arch];
+          if (eqEl) {
+            eqEl.innerHTML = `<span class="c-gold">${a.name}</span><span class="c-cyan">${a.target}</span>`;
+          }
+          if (calloutEl) {
+            calloutEl.innerHTML = `<strong>${a.name}:</strong> ${a.desc}`;
+          }
+        }
+      }
+
+      viewBtns.forEach(b => b.addEventListener("click", () => { view = b.dataset.ch5View; updateUI(); }));
+      dsBtns.forEach(b => b.addEventListener("click", () => { ds = b.dataset.ch5Ds; updateUI(); }));
+      metBtns.forEach(b => b.addEventListener("click", () => { met = b.dataset.ch5Met; updateUI(); }));
+      archBtns.forEach(b => b.addEventListener("click", () => { arch = b.dataset.ch5Arch; updateUI(); }));
+
+      function drawBench(ctx, w, h) {
+        const d = benchData[ds];
+        const maxVal = met === "r2" ? 26 : 50;
+
+        ctx.fillStyle = "#fff";
+        ctx.font = "700 13px -apple-system, sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillText(`${d.title} — ${met.toUpperCase()} Benchmark (BART Paper)`, 24, 18);
+
+        const chartX = 148;
+        const chartW = w - chartX - 64;
+        const chartY = 58;
+        const rowH = 44;
+
+        // Vertical grid ticks
+        const step = met === "r2" ? 5 : 10;
+        ctx.font = "500 11px monospace";
+        ctx.textAlign = "center";
+        for (let v = 0; v <= maxVal; v += step) {
+          const gx = chartX + (v / maxVal) * chartW;
+          ctx.strokeStyle = "rgba(148,163,184,0.14)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(gx, chartY - 8);
+          ctx.lineTo(gx, chartY + d.models.length * rowH - 6);
+          ctx.stroke();
+          ctx.fillStyle = COLORS.dim;
+          ctx.fillText(String(v), gx, chartY + d.models.length * rowH + 2);
+        }
+
+        d.models.forEach((m, i) => {
+          const target = m[met];
+          animVals[i] = lerp(animVals[i], target, 0.12);
+          const y = chartY + i * rowH;
+
+          // Model label
+          ctx.fillStyle = m.name === "BART" ? COLORS.green : m.name === "Lead-3" && ds === "xsum" ? COLORS.red : "#e2e8f0";
+          ctx.font = m.name === "BART" ? "800 12.5px -apple-system, sans-serif" : "600 12px -apple-system, sans-serif";
+          ctx.textAlign = "right";
+          ctx.textBaseline = "middle";
+          ctx.fillText(m.name, chartX - 14, y + 14);
+
+          // Track
+          roundRect(ctx, chartX, y + 3, chartW, 22, 6);
+          ctx.fillStyle = "#131c2e";
+          ctx.fill();
+
+          if (target > 0) {
+            const bw = Math.max(6, (animVals[i] / maxVal) * chartW);
+            roundRect(ctx, chartX, y + 3, bw, 22, 6);
+            ctx.fillStyle = m.col;
+            if (m.name === "BART") { ctx.shadowColor = COLORS.green; ctx.shadowBlur = 12; }
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            ctx.fillStyle = "#fff";
+            ctx.font = "700 12px monospace";
+            ctx.textAlign = "left";
+            ctx.fillText(animVals[i].toFixed(2), chartX + bw + 8, y + 14);
+          } else {
+            ctx.fillStyle = COLORS.dim;
+            ctx.font = "italic 11px -apple-system, sans-serif";
+            ctx.textAlign = "left";
+            ctx.fillText("Not reported on XSum", chartX + 10, y + 14);
+          }
+        });
+      }
+
+      function drawPretrain(ctx, w, h) {
+        const a = archInfo[arch];
+        ctx.fillStyle = a.col;
+        ctx.font = "700 14px -apple-system, sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillText(a.name, 26, 20);
+
+        const padX = 28;
+        const boxW = w - padX * 2;
+
+        // Input Box
+        ctx.fillStyle = COLORS.muted;
+        ctx.font = "700 11px monospace";
+        ctx.fillText("1. PRE-TRAINING / PROMPTED INPUT", padX, 58);
+
+        roundRect(ctx, padX, 78, boxW, 74, 10);
+        ctx.fillStyle = "#101727";
+        ctx.fill();
+        ctx.strokeStyle = COLORS.border;
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        // Render input chips
+        let cx = padX + 18;
+        const cy = 115;
+        ctx.font = "600 13px monospace";
+        a.input.forEach((chip) => {
+          const isSpecial = chip.includes("MASK") || chip.includes("TL;DR") || chip.includes("summarize:");
+          const cw = Math.min(boxW - 40, ctx.measureText(chip).width + 22);
+          roundRect(ctx, cx, cy - 16, cw, 32, 7);
+          ctx.fillStyle = isSpecial ? "rgba(251, 191, 36, 0.18)" : "rgba(56, 189, 248, 0.12)";
+          ctx.fill();
+          ctx.strokeStyle = isSpecial ? COLORS.gold : COLORS.cyan;
+          ctx.lineWidth = isSpecial ? 1.8 : 1.2;
+          ctx.stroke();
+
+          ctx.fillStyle = isSpecial ? COLORS.gold : "#e2e8f0";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(chip, cx + cw / 2, cy);
+          cx += cw + 12;
+        });
+
+        // Animated Neural Architecture Block in middle
+        const midY = 192;
+        const isDecOnly = arch === "gpt2";
+        if (isDecOnly) {
+          roundRect(ctx, w * 0.25, midY, w * 0.5, 58, 10);
+          ctx.fillStyle = "rgba(56, 189, 248, 0.14)";
+          ctx.fill();
+          ctx.strokeStyle = COLORS.cyan;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = "#fff";
+          ctx.font = "700 13px -apple-system, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("AUTOREGRESSIVE DECODER (Causal Attention Mask)", w / 2, midY + 29);
+        } else {
+          // Encoder + Decoder blocks
+          const ew = w * 0.36;
+          roundRect(ctx, padX + 30, midY, ew, 58, 10);
+          ctx.fillStyle = "rgba(56, 189, 248, 0.14)";
+          ctx.fill();
+          ctx.strokeStyle = COLORS.cyan;
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+          ctx.fillStyle = COLORS.cyan;
+          ctx.font = "700 12.5px -apple-system, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("BIDIRECTIONAL ENCODER", padX + 30 + ew / 2, midY + 29);
+
+          const dx = w - padX - 30 - ew;
+          roundRect(ctx, dx, midY, ew, 58, 10);
+          ctx.fillStyle = "rgba(192, 132, 252, 0.14)";
+          ctx.fill();
+          ctx.strokeStyle = COLORS.purple;
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+          ctx.fillStyle = COLORS.purple;
+          ctx.fillText("AUTOREGRESSIVE DECODER", dx + ew / 2, midY + 29);
+
+          // Animated cross-attention arrow between Encoder -> Decoder
+          const ax1 = padX + 30 + ew;
+          const ax2 = dx;
+          ctx.strokeStyle = COLORS.gold;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(ax1 + 6, midY + 29);
+          ctx.lineTo(ax2 - 6, midY + 29);
+          ctx.stroke();
+
+          const px = lerp(ax1 + 8, ax2 - 8, (t * 0.8) % 1);
+          ctx.beginPath();
+          ctx.arc(px, midY + 29, 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = COLORS.gold;
+          ctx.shadowColor = COLORS.gold;
+          ctx.shadowBlur = 10;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+
+        // Output / Target Reconstruction Box
+        ctx.fillStyle = COLORS.green;
+        ctx.font = "700 11px monospace";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillText("2. TARGET GENERATION / RECONSTRUCTION OBJECTIVE", padX, 280);
+
+        roundRect(ctx, padX, 300, boxW, 74, 10);
+        ctx.fillStyle = "#101727";
+        ctx.fill();
+        ctx.strokeStyle = COLORS.green;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        ctx.fillStyle = "#fff";
+        ctx.font = "600 14px Georgia, serif";
+        ctx.fillText(a.target, padX + 18, 320);
+
+        ctx.fillStyle = COLORS.muted;
+        ctx.font = "400 12px -apple-system, sans-serif";
+        ctx.fillText(a.desc, padX + 18, 346);
+      }
+
+      function draw() {
+        const { ctx, w, h } = setupCanvas(canvas);
+        drawGrid(ctx, w, h, 32);
+        if (view === "bench") drawBench(ctx, w, h);
+        else drawPretrain(ctx, w, h);
+      }
+
+      updateUI();
+      draw();
+      registerResize(draw);
+
+      function loop() {
+        t += 0.02;
+        draw();
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    } catch (e) { console.error("Chapter 5 error:", e); }
+  }
+
+  /* =========================================================
+     CHAPTER 6: HALLUCINATION DETECTION LAB
+     ========================================================= */
+  function initChapter6() {
+    try {
+      const canvas = document.getElementById("ch6Canvas");
+      if (!canvas) return;
+
+      const sourceDoc = "Morocco have beaten Spain on penalty kicks and will play either Portugal or Switzerland for a place in the semi-finals of the 2022 World Cup in Qatar.";
+
+      const cases = {
+        faithful: {
+          title: "Case 1: Faithful Summary",
+          summary: "Morocco defeated Spain on penalties at the 2022 World Cup in Qatar.",
+          nli: { entail: 0.94, neutral: 0.05, contradict: 0.01, label: "ENTAILMENT" },
+          qa: [
+            { q: "Who beat Spain?", aSum: "Morocco", aDoc: "Morocco", match: true },
+            { q: "How did they win?", aSum: "Penalties", aDoc: "Penalty kicks", match: true },
+            { q: "Where was the Cup?", aSum: "Qatar", aDoc: "Qatar", match: true }
+          ],
+          bartTokens: [
+            { w: "Morocco", lp: -0.2 }, { w: "defeated", lp: -0.5 }, { w: "Spain", lp: -0.2 },
+            { w: "on", lp: -0.3 }, { w: "penalties", lp: -0.4 }, { w: "in", lp: -0.2 }, { w: "Qatar.", lp: -0.3 }
+          ],
+          bartAvg: -0.30,
+          callout: "All claims are directly entailed by the source document. QA answers align 3/3, and every token maintains high conditional probability under BARTScore."
+        },
+        intrinsic: {
+          title: "Case 2: Intrinsic Hallucination (Changed Source Fact)",
+          summary: "Morocco defeated Portugal on penalties to reach the semi-finals.",
+          nli: { entail: 0.04, neutral: 0.09, contradict: 0.87, label: "CONTRADICTION" },
+          qa: [
+            { q: "Who did Morocco beat?", aSum: "Portugal", aDoc: "Spain", match: false },
+            { q: "How did they win?", aSum: "Penalties", aDoc: "Penalty kicks", match: true },
+            { q: "Did they reach semis?", aSum: "Yes", aDoc: "Not yet (playing for a place)", match: false }
+          ],
+          bartTokens: [
+            { w: "Morocco", lp: -0.2 }, { w: "defeated", lp: -0.4 }, { w: "Portugal", lp: -4.8 },
+            { w: "on", lp: -0.4 }, { w: "penalties", lp: -0.6 }, { w: "to reach", lp: -3.9 }, { w: "semi-finals.", lp: -2.4 }
+          ],
+          bartAvg: -1.81,
+          callout: "INTRINSIC HALLUCINATION: Directly alters source facts (beat Spain, not Portugal; hasn't won the quarter-final yet). NLI triggers Contradiction (87%), QA catches 2/3 mismatches, and BARTScore plunges on “Portugal”!"
+        },
+        extrinsic: {
+          title: "Case 3: Extrinsic Hallucination (LM World Knowledge)",
+          summary: "Morocco beat Spain on penalties, becoming the first Arab team in the quarter-finals.",
+          nli: { entail: 0.14, neutral: 0.82, contradict: 0.04, label: "NEUTRAL (UNVERIFIED)" },
+          qa: [
+            { q: "Who beat Spain?", aSum: "Morocco", aDoc: "Morocco", match: true },
+            { q: "How did they win?", aSum: "Penalties", aDoc: "Penalty kicks", match: true },
+            { q: "First Arab team in QF?", aSum: "Yes", aDoc: "[NOT IN SOURCE DOC]", match: false }
+          ],
+          bartTokens: [
+            { w: "Morocco", lp: -0.2 }, { w: "beat", lp: -0.3 }, { w: "Spain", lp: -0.2 },
+            { w: "becoming", lp: -2.8 }, { w: "first", lp: -4.2 }, { w: "Arab", lp: -5.1 }, { w: "team...", lp: -3.5 }
+          ],
+          bartAvg: -2.33,
+          callout: "EXTRINSIC HALLUCINATION: Even though this historical fact may be true in the real world (from the LM's pre-trained memory), it is NOT in the source document! NLI flags NEUTRAL (82%) and QA finds no answer in the source."
+        }
+      };
+
+      let caseKey = "faithful";
+      let lens = "nli";
+      let animNli = { e: 0.94, n: 0.05, c: 0.01 };
+
+      const eqEl = document.getElementById("ch6LiveEq");
+      const calloutEl = document.getElementById("ch6Callout");
+      const caseBtns = document.querySelectorAll("[data-ch6-case]");
+      const lensBtns = document.querySelectorAll("[data-ch6-lens]");
+
+      function updateUI() {
+        const c = cases[caseKey];
+        caseBtns.forEach(b => {
+          b.className = "btn";
+          if (b.dataset.ch6Case === caseKey) {
+            b.classList.add(caseKey === "faithful" ? "active-green" : caseKey === "intrinsic" ? "active-red" : "active-gold");
+          }
+        });
+        lensBtns.forEach(b => b.classList.toggle("active", b.dataset.ch6Lens === lens));
+
+        const matches = c.qa.filter(q => q.match).length;
+        const nliCol = c.nli.label.includes("ENTAIL") ? "c-green" : c.nli.label.includes("CONTRA") ? "c-red" : "c-gold";
+        if (eqEl) {
+          eqEl.innerHTML =
+            `<span class="${nliCol}">NLI: ${c.nli.label} (${Math.round(Math.max(c.nli.entail, c.nli.neutral, c.nli.contradict) * 100)}%)</span>` +
+            `<span class="${matches === 3 ? 'c-green' : 'c-red'}">QA Alignment: ${matches}/3 Matched</span>` +
+            `<span class="${c.bartAvg > -0.8 ? 'c-green' : 'c-red'}">Mean Token log P: ${c.bartAvg.toFixed(2)}</span>`;
+        }
+        if (calloutEl) {
+          calloutEl.innerHTML = `<strong>${c.title}:</strong> ${c.callout}`;
+        }
+      }
+
+      caseBtns.forEach(b => b.addEventListener("click", () => { caseKey = b.dataset.ch6Case; updateUI(); }));
+      lensBtns.forEach(b => b.addEventListener("click", () => { lens = b.dataset.ch6Lens; updateUI(); }));
+
+      function draw() {
+        const { ctx, w, h } = setupCanvas(canvas);
+        drawGrid(ctx, w, h, 32);
+
+        const c = cases[caseKey];
+        animNli.e = lerp(animNli.e, c.nli.entail, 0.14);
+        animNli.n = lerp(animNli.n, c.nli.neutral, 0.14);
+        animNli.c = lerp(animNli.c, c.nli.contradict, 0.14);
+
+        const padX = 22;
+        const topW = (w - padX * 3) / 2;
+
+        // TOP LEFT: Source Premise D
+        roundRect(ctx, padX, 18, topW, 102, 10);
+        ctx.fillStyle = "#101726";
+        ctx.fill();
+        ctx.strokeStyle = COLORS.cyan;
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        ctx.fillStyle = COLORS.cyan;
+        ctx.font = "700 11px monospace";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillText("PREMISE: ORIGINAL DOCUMENT (D)", padX + 14, 28);
+
+        ctx.fillStyle = COLORS.muted;
+        ctx.font = "400 12.5px Georgia, serif";
+        wrapText(ctx, `“${sourceDoc}”`, padX + 14, 48, topW - 28, 18);
+
+        // TOP RIGHT: Candidate Hypothesis S
+        const rightX = padX * 2 + topW;
+        const sBorder = caseKey === "faithful" ? COLORS.green : caseKey === "intrinsic" ? COLORS.red : COLORS.gold;
+        roundRect(ctx, rightX, 18, topW, 102, 10);
+        ctx.fillStyle = "#101726";
+        ctx.fill();
+        ctx.strokeStyle = sBorder;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        ctx.fillStyle = sBorder;
+        ctx.font = "700 11px monospace";
+        ctx.fillText("HYPOTHESIS: CANDIDATE SUMMARY (S)", rightX + 14, 28);
+
+        ctx.fillStyle = "#fff";
+        ctx.font = "600 13.5px Georgia, serif";
+        wrapText(ctx, `“${c.summary}”`, rightX + 14, 52, topW - 28, 20);
+
+        // BOTTOM PANEL: Active Verification Lens
+        const botY = 140;
+        const botH = h - botY - 18;
+        const botW = w - padX * 2;
+        roundRect(ctx, padX, botY, botW, botH, 12);
+        ctx.fillStyle = "#0e1422";
+        ctx.fill();
+        ctx.strokeStyle = COLORS.border;
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        if (lens === "nli") {
+          ctx.fillStyle = COLORS.cyan;
+          ctx.font = "700 12px -apple-system, sans-serif";
+          ctx.fillText("LENS 1: NATURAL LANGUAGE INFERENCE (DOES D ENTAIL S?)", padX + 18, botY + 14);
+
+          const bars = [
+            { name: "ENTAILMENT (All facts supported by D)", val: animNli.e, col: COLORS.green },
+            { name: "NEUTRAL (Unverified / Extrinsic LM Knowledge)", val: animNli.n, col: COLORS.gold },
+            { name: "CONTRADICTION (Intrinsic Fact Error)", val: animNli.c, col: COLORS.red }
+          ];
+          bars.forEach((b, i) => {
+            const by = botY + 50 + i * 56;
+            const bw = botW - 36;
+            ctx.fillStyle = "#e2e8f0";
+            ctx.font = "600 12.5px -apple-system, sans-serif";
+            ctx.textAlign = "left";
+            ctx.fillText(b.name, padX + 18, by);
+
+            ctx.fillStyle = b.col;
+            ctx.font = "700 13px monospace";
+            ctx.textAlign = "right";
+            ctx.fillText((b.val * 100).toFixed(0) + "%", padX + 18 + bw, by);
+
+            roundRect(ctx, padX + 18, by + 22, bw, 16, 8);
+            ctx.fillStyle = "#182236";
+            ctx.fill();
+
+            roundRect(ctx, padX + 18, by + 22, Math.max(8, bw * b.val), 16, 8);
+            ctx.fillStyle = b.col;
+            ctx.fill();
+          });
+
+          ctx.fillStyle = COLORS.dim;
+          ctx.font = "italic 11px -apple-system, sans-serif";
+          ctx.textAlign = "left";
+          ctx.fillText("Note: NLI is powerful but domain-specific — classifiers trained on one corpus often struggle to generalize to new domains.", padX + 18, botY + botH - 22);
+        } else if (lens === "qa") {
+          ctx.fillStyle = COLORS.gold;
+          ctx.font = "700 12px -apple-system, sans-serif";
+          ctx.fillText("LENS 2: QUESTION-ANSWERING CONSISTENCY (GENERATE Qs FROM S → COMPARE ANSWERS ON S vs D)", padX + 18, botY + 14);
+
+          const rowW = botW - 36;
+          c.qa.forEach((item, i) => {
+            const ry = botY + 48 + i * 60;
+            roundRect(ctx, padX + 18, ry, rowW, 48, 8);
+            ctx.fillStyle = item.match ? "rgba(52, 211, 153, 0.08)" : "rgba(251, 113, 133, 0.11)";
+            ctx.fill();
+            ctx.strokeStyle = item.match ? COLORS.green : COLORS.red;
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+
+            ctx.textAlign = "left";
+            ctx.textBaseline = "middle";
+            ctx.fillStyle = COLORS.gold;
+            ctx.font = "700 12px -apple-system, sans-serif";
+            ctx.fillText(`Q${i + 1}: ${item.q}`, padX + 30, ry + 24);
+
+            ctx.fillStyle = COLORS.purple;
+            ctx.font = "600 12px monospace";
+            ctx.fillText(`Ans(S): ${item.aSum}`, padX + rowW * 0.36, ry + 24);
+
+            ctx.fillStyle = COLORS.cyan;
+            ctx.fillText(`Ans(D): ${item.aDoc}`, padX + rowW * 0.62, ry + 24);
+
+            ctx.fillStyle = item.match ? COLORS.green : COLORS.red;
+            ctx.font = "800 12px monospace";
+            ctx.textAlign = "right";
+            ctx.fillText(item.match ? "✓ MATCH" : "✕ MISMATCH", padX + 18 + rowW - 14, ry + 24);
+          });
+        } else {
+          ctx.fillStyle = COLORS.purple;
+          ctx.font = "700 12px -apple-system, sans-serif";
+          ctx.fillText("LENS 3: BARTSCORE TOKEN LOG-LIKELIHOOD PROFILE — log P(s_t | s_<t, D)", padX + 18, botY + 14);
+
+          const toks = c.bartTokens;
+          const colW = (botW - 56) / toks.length;
+          const baseLineY = botY + 56;
+          const maxDrop = 140;
+
+          // Zero baseline
+          ctx.strokeStyle = "rgba(148,163,184,0.35)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(padX + 24, baseLineY);
+          ctx.lineTo(padX + botW - 24, baseLineY);
+          ctx.stroke();
+
+          ctx.fillStyle = COLORS.dim;
+          ctx.font = "500 10px monospace";
+          ctx.textAlign = "left";
+          ctx.fillText("0.0 (High Prob)", padX + 24, baseLineY - 14);
+
+          toks.forEach((tk, i) => {
+            const cx = padX + 28 + i * colW + colW / 2;
+            const dropH = Math.min(maxDrop, (Math.abs(tk.lp) / 5.5) * maxDrop);
+            const isBad = tk.lp < -2.0;
+
+            roundRect(ctx, cx - colW * 0.28, baseLineY, colW * 0.56, Math.max(8, dropH), 5);
+            ctx.fillStyle = isBad ? COLORS.red : COLORS.green;
+            if (isBad) { ctx.shadowColor = COLORS.red; ctx.shadowBlur = 10; }
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            ctx.fillStyle = isBad ? COLORS.red : "#e2e8f0";
+            ctx.font = isBad ? "700 12px monospace" : "600 11.5px monospace";
+            ctx.textAlign = "center";
+            ctx.fillText(tk.lp.toFixed(1), cx, baseLineY + dropH + 14);
+
+            ctx.fillStyle = isBad ? "#fff" : COLORS.muted;
+            ctx.font = isBad ? "700 12px -apple-system, sans-serif" : "500 11.5px -apple-system, sans-serif";
+            ctx.fillText(tk.w, cx, botY + botH - 22);
+          });
+        }
+      }
+
+      updateUI();
+      draw();
+      registerResize(draw);
+
+      function loop() {
+        draw();
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    } catch (e) { console.error("Chapter 6 error:", e); }
+  }
+
+  /* =========================================================
+     BOOT ALL MODULES ON DOMCONTENTLOADED
+     ========================================================= */
+  document.addEventListener("DOMContentLoaded", () => {
+    initScrollUI();
+    initHero();
+    initChapter1();
+    initChapter2();
+    initChapter3();
+    initChapter4();
+    initChapter5();
+    initChapter6();
+
+    // Responsive canvas re-render on window resize
+    let resizeTimer = null;
+    const triggerAll = () => resizeCallbacks.forEach(fn => { try { fn(); } catch (_) {} });
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(triggerAll, 60);
+    });
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(() => triggerAll());
+      document.querySelectorAll(".canvas-wrap").forEach(el => ro.observe(el));
+    }
+  });
+})();
+</script>
+</body>
+</html>

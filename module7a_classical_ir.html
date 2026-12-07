@@ -1,0 +1,2399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Module 7A · Information Retrieval (Part 1): Classical &amp; Probabilistic IR</title>
+<style>
+  /* =========================================================
+     DESIGN TOKENS & BASE RESET (100% SELF-CONTAINED)
+     ========================================================= */
+  :root {
+    --bg-canvas: #0b0e14;
+    --bg-card: #131926;
+    --bg-control: #1a2234;
+    --bg-elevated: #212b40;
+    --border-subtle: rgba(148, 163, 184, 0.14);
+    --border-strong: rgba(148, 163, 184, 0.28);
+    --text-main: #e2e8f0;
+    --text-muted: #94a3b8;
+    --text-dim: #64748b;
+
+    /* Semantic Color System */
+    --c-query: #38bdf8;   /* Cyan: Query / Information Need */
+    --c-doc: #a78bfa;     /* Purple: Document / Vector / Candidate */
+    --c-rel: #34d399;     /* Emerald: Relevant / Positive / Optimal */
+    --c-neg: #fb7185;     /* Coral: Irrelevant / Penalty / Hard Negative */
+    --c-param: #fbbf24;   /* Gold: Parameters / Weights / Objectives */
+
+    --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-math: Georgia, Cambria, "Times New Roman", Times, serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --radius-lg: 16px;
+    --radius-md: 10px;
+    --radius-sm: 6px;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg-canvas);
+    color: var(--text-main);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.06), transparent 35%),
+      radial-gradient(circle at 85% 30%, rgba(167, 139, 250, 0.05), transparent 40%),
+      radial-gradient(circle at 50% 85%, rgba(52, 211, 153, 0.05), transparent 40%);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Semantic Color Classes */
+  .c-query { color: var(--c-query); }
+  .c-doc   { color: var(--c-doc); }
+  .c-rel   { color: var(--c-rel); }
+  .c-neg   { color: var(--c-neg); }
+  .c-param { color: var(--c-param); }
+  .c-muted { color: var(--text-muted); }
+
+  /* =========================================================
+     STICKY NAVIGATION & SCROLL PROGRESS
+     ========================================================= */
+  nav.top-nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(11, 14, 20, 0.88);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .nav-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0.75rem 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .nav-brand {
+    font-weight: 700;
+    font-size: 0.98rem;
+    letter-spacing: -0.01em;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .nav-brand:hover {
+    color: var(--c-query);
+  }
+
+  .nav-brand-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--c-query), var(--c-rel));
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+    flex-shrink: 0;
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+  }
+
+  .nav-links a {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 0.82rem;
+    font-weight: 500;
+    padding: 0.35rem 0.65rem;
+    border-radius: var(--radius-sm);
+    transition: color 0.2s, background 0.2s, border-color 0.2s;
+  }
+
+  .nav-links a:hover,
+  .nav-links a.active {
+    color: var(--text-main);
+    background: rgba(56, 189, 248, 0.12);
+  }
+
+  .nav-links a.nav-part-link {
+    margin-left: 0.35rem;
+    color: var(--c-rel);
+    background: rgba(52, 211, 153, 0.1);
+    border: 1px solid rgba(52, 211, 153, 0.35);
+    font-weight: 600;
+  }
+
+  .nav-links a.nav-part-link:hover {
+    background: rgba(52, 211, 153, 0.2);
+    color: #ecfdf5;
+  }
+
+  .scroll-progress-track {
+    width: 100%;
+    height: 3px;
+    background: rgba(148, 163, 184, 0.1);
+  }
+
+  .scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--c-query), var(--c-rel));
+    box-shadow: 0 0 12px rgba(52, 211, 153, 0.7);
+    transition: width 0.08s linear;
+  }
+
+  /* =========================================================
+     MAIN LAYOUT & SECTIONS
+     ========================================================= */
+  main {
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 2rem 1.25rem 5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 3.5rem;
+  }
+
+  section.chapter {
+    scroll-margin-top: 78px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: 2rem;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+    transition: border-color 0.25s ease;
+  }
+
+  section.chapter:hover {
+    border-color: rgba(148, 163, 184, 0.24);
+  }
+
+  .chapter-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--c-query);
+    margin-bottom: 0.4rem;
+    display: inline-block;
+  }
+
+  h1 {
+    font-size: clamp(2rem, 4vw, 3rem);
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    margin-bottom: 0.85rem;
+    background: linear-gradient(120deg, #f8fafc 15%, var(--c-query) 55%, var(--c-rel) 95%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  h2 {
+    font-size: clamp(1.45rem, 2.5vw, 1.9rem);
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    margin-bottom: 0.75rem;
+    color: #f8fafc;
+  }
+
+  h3 {
+    font-size: 1.02rem;
+    line-height: 1.35;
+    color: #f8fafc;
+    margin-bottom: 0.5rem;
+  }
+
+  .hero-question {
+    font-size: 1.12rem;
+    color: #cbd5e1;
+    max-width: 840px;
+    margin-bottom: 1.4rem;
+    border-left: 3px solid var(--c-query);
+    padding-left: 1rem;
+  }
+
+  .intuition-text {
+    color: #cbd5e1;
+    font-size: 0.98rem;
+    margin-bottom: 1.35rem;
+    max-width: 980px;
+  }
+
+  .intuition-text strong {
+    color: #f8fafc;
+    font-weight: 600;
+  }
+
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+    background: rgba(148, 163, 184, 0.12);
+    padding: 0.12rem 0.36rem;
+    border-radius: 4px;
+    color: #e2e8f0;
+  }
+
+  /* Legend Strip */
+  .legend-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+    padding: 0.8rem 1rem;
+    background: var(--bg-control);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    margin-bottom: 1.35rem;
+    font-size: 0.85rem;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: #cbd5e1;
+  }
+
+  .legend-swatch {
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+
+  /* =========================================================
+     CONCEPT CARDS, DERIVATIONS & CALLOUTS
+     ========================================================= */
+  .info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1rem;
+    margin: 1.35rem 0;
+  }
+
+  .info-card {
+    background: rgba(26, 34, 52, 0.65);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 1.1rem 1.2rem;
+    font-size: 0.9rem;
+    color: #cbd5e1;
+  }
+
+  .info-card h3 {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.96rem;
+    margin-bottom: 0.55rem;
+  }
+
+  .info-card p {
+    margin-bottom: 0.55rem;
+  }
+
+  .info-card p:last-child {
+    margin-bottom: 0;
+  }
+
+  .info-card ul, .info-card ol {
+    padding-left: 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .info-card li strong {
+    color: #f8fafc;
+  }
+
+  .callout {
+    background: rgba(11, 14, 20, 0.68);
+    border: 1px solid var(--border-subtle);
+    border-left: 3px solid var(--c-param);
+    border-radius: var(--radius-md);
+    padding: 0.95rem 1.15rem;
+    margin: 1.25rem 0;
+    font-size: 0.9rem;
+    color: #cbd5e1;
+  }
+
+  .callout.callout-rel { border-left-color: var(--c-rel); }
+  .callout.callout-query { border-left-color: var(--c-query); }
+  .callout.callout-neg { border-left-color: var(--c-neg); }
+
+  .callout strong {
+    color: #f8fafc;
+  }
+
+  .deriv-box {
+    background: rgba(11, 14, 20, 0.72);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 1.2rem 1.35rem;
+    margin: 1.35rem 0;
+  }
+
+  .deriv-box h3 {
+    margin-bottom: 0.75rem;
+    font-size: 1rem;
+  }
+
+  .deriv-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .deriv-step {
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    gap: 0.75rem;
+    align-items: start;
+    font-size: 0.9rem;
+    color: #cbd5e1;
+  }
+
+  .step-num {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: var(--c-query);
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 0.12rem;
+  }
+
+  .sub-section-title {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--c-param);
+    margin: 1.65rem 0 0.65rem;
+  }
+
+  .mini-matrix {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    margin-top: 0.6rem;
+  }
+
+  .mini-matrix th, .mini-matrix td {
+    border: 1px solid var(--border-subtle);
+    padding: 0.3rem 0.45rem;
+    text-align: center;
+  }
+
+  .mini-matrix th {
+    background: rgba(11, 14, 20, 0.7);
+    color: var(--text-muted);
+  }
+
+  .mini-matrix td.hit {
+    color: var(--c-rel);
+    font-weight: 700;
+    background: rgba(52, 211, 153, 0.12);
+  }
+
+  /* =========================================================
+     PURE HTML/CSS MATH TYPOGRAPHY
+     ========================================================= */
+  .eq-box {
+    background: rgba(11, 14, 20, 0.72);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 1.15rem 1.35rem;
+    margin-bottom: 1.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .eq-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .math {
+    font-family: var(--font-math);
+    font-size: 1.12rem;
+    line-height: 1.6;
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    color: #f1f5f9;
+  }
+
+  .math.sm {
+    font-size: 0.96rem;
+  }
+
+  .math i {
+    font-style: italic;
+  }
+
+  .math sub, .math sup {
+    font-size: 0.72em;
+    line-height: 0;
+  }
+
+  .math .big-op {
+    font-size: 1.45em;
+    line-height: 1;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 0 0.2rem;
+    vertical-align: middle;
+  }
+
+  .math .big-op .lim {
+    font-size: 0.46em;
+    font-family: var(--font-math);
+    line-height: 1.1;
+  }
+
+  .frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    margin: 0 0.22rem;
+    font-size: 0.92em;
+    line-height: 1.25;
+  }
+
+  .frac .num {
+    border-bottom: 1.5px solid rgba(226, 232, 240, 0.65);
+    padding: 0 0.3rem 0.12rem;
+    text-align: center;
+  }
+
+  .frac .den {
+    padding: 0.14rem 0.3rem 0;
+    text-align: center;
+  }
+
+  .live-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 1.15rem;
+    padding-top: 0.75rem;
+    border-top: 1px dashed var(--border-subtle);
+    font-family: var(--font-mono);
+    font-size: 0.84rem;
+    color: #cbd5e1;
+  }
+
+  .live-pill {
+    background: var(--bg-control);
+    border: 1px solid var(--border-subtle);
+    padding: 0.28rem 0.62rem;
+    border-radius: var(--radius-sm);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  /* =========================================================
+     INTERACTIVE CONTROLS & CANVAS WRAPPER
+     ========================================================= */
+  .sim-container {
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+
+  .controls-bar {
+    background: var(--bg-control);
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 0.9rem 1.1rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.15rem;
+  }
+
+  .ctrl-group {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .ctrl-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .ctrl-val {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    min-width: 2.6rem;
+    text-align: right;
+  }
+
+  button.btn {
+    background: var(--bg-elevated);
+    color: var(--text-main);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    padding: 0.42rem 0.82rem;
+    font-family: var(--font-sans);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    white-space: nowrap;
+  }
+
+  button.btn:hover {
+    background: #2b3854;
+    border-color: var(--c-query);
+  }
+
+  button.btn.active {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: var(--c-query);
+    color: var(--c-query);
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.22);
+  }
+
+  button.btn.btn-rel {
+    background: rgba(52, 211, 153, 0.14);
+    border-color: rgba(52, 211, 153, 0.5);
+    color: var(--c-rel);
+  }
+
+  button.btn.btn-rel:hover {
+    background: rgba(52, 211, 153, 0.24);
+  }
+
+  button.btn.btn-param {
+    background: rgba(251, 191, 36, 0.14);
+    border-color: rgba(251, 191, 36, 0.5);
+    color: var(--c-param);
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 118px;
+    height: 5px;
+    border-radius: 99px;
+    background: #2d3a54;
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--c-query);
+    box-shadow: 0 0 8px rgba(56, 189, 248, 0.7);
+    cursor: pointer;
+  }
+
+  input[type="checkbox"] {
+    accent-color: var(--c-rel);
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+  }
+
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    background: var(--bg-canvas);
+    overflow: hidden;
+  }
+
+  .canvas-wrap canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .canvas-hint {
+    position: absolute;
+    bottom: 8px;
+    right: 12px;
+    font-family: var(--font-mono);
+    font-size: 0.73rem;
+    color: var(--text-dim);
+    pointer-events: none;
+    background: rgba(11, 14, 20, 0.72);
+    padding: 2px 7px;
+    border-radius: 4px;
+  }
+
+  /* =========================================================
+     SYNTHESIS MATRIX TABLE & PART LINK CARD
+     ========================================================= */
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: rgba(11, 14, 20, 0.65);
+  }
+
+  table.synthesis {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+    min-width: 820px;
+  }
+
+  table.synthesis th {
+    text-align: left;
+    padding: 0.9rem 1rem;
+    background: var(--bg-control);
+    color: #f8fafc;
+    font-weight: 700;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    border-bottom: 1px solid var(--border-strong);
+  }
+
+  table.synthesis td {
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--border-subtle);
+    vertical-align: top;
+    color: #cbd5e1;
+  }
+
+  table.synthesis tr:last-child td {
+    border-bottom: none;
+  }
+
+  table.synthesis tr:hover td {
+    background: rgba(56, 189, 248, 0.04);
+  }
+
+  .badge {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    padding: 0.18rem 0.5rem;
+    border-radius: 99px;
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+  }
+
+  .badge-query { background: rgba(56, 189, 248, 0.15); color: var(--c-query); }
+  .badge-doc   { background: rgba(167, 139, 250, 0.15); color: var(--c-doc); }
+  .badge-rel   { background: rgba(52, 211, 153, 0.15); color: var(--c-rel); }
+  .badge-param { background: rgba(251, 191, 36, 0.15); color: var(--c-param); }
+  .badge-neg   { background: rgba(251, 113, 133, 0.15); color: var(--c-neg); }
+
+  .part-nav-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+    flex-wrap: wrap;
+    margin-top: 1.75rem;
+    padding: 1.35rem 1.5rem;
+    border-radius: var(--radius-md);
+    background: linear-gradient(120deg, rgba(56, 189, 248, 0.1), rgba(52, 211, 153, 0.1));
+    border: 1px solid rgba(52, 211, 153, 0.35);
+    text-decoration: none;
+    color: var(--text-main);
+    transition: transform 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .part-nav-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--c-rel);
+    box-shadow: 0 12px 28px rgba(52, 211, 153, 0.14);
+  }
+
+  .part-nav-cta {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--c-rel);
+    white-space: nowrap;
+  }
+
+  footer {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 0.82rem;
+    padding: 2rem 1rem 3rem;
+  }
+
+  @media (max-width: 720px) {
+    section.chapter { padding: 1.25rem; }
+    .controls-bar { padding: 0.75rem; }
+    input[type="range"] { width: 95px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- =========================================================
+     STICKY NAVIGATION
+     ========================================================= -->
+<nav class="top-nav">
+  <div class="nav-inner">
+    <a href="index.html" class="nav-brand" title="Back to CS 7650 Course Index">
+      <span class="nav-brand-dot"></span>
+      Module 7A &middot; Classical &amp; Probabilistic IR
+    </a>
+    <div class="nav-links" id="navLinks">
+      <a href="#hero">Overview</a>
+      <a href="#ch1">1. Indexing &amp; Phrases</a>
+      <a href="#ch2">2. TF-IDF, BIM &amp; BM25</a>
+      <a href="#ch3">3. Benchmarks &amp; Metrics</a>
+      <a href="#synthesis">Synthesis</a>
+      <a href="module7b_neural_ir.html" class="nav-part-link">Part 2: Neural IR &rarr;</a>
+    </div>
+  </div>
+  <div class="scroll-progress-track">
+    <div class="scroll-progress-bar" id="scrollProgress"></div>
+  </div>
+</nav>
+
+<main>
+
+<!-- =========================================================
+     HERO SECTION
+     ========================================================= -->
+<section class="chapter" id="hero">
+  <span class="chapter-eyebrow">Module 7A &middot; Information Retrieval (Part 1 of 2)</span>
+  <h1>Classical &amp; Probabilistic Information Retrieval</h1>
+  <p class="hero-question">
+    How does a search engine turn an ambiguous human information need into a millisecond-latency ranked list across millions of documents—before a single neural network is even invoked?
+  </p>
+
+  <div class="legend-strip">
+    <div class="legend-item"><span class="legend-swatch" style="background:var(--c-query); box-shadow:0 0 8px var(--c-query);"></span><span><strong class="c-query">Query</strong> / Information Need</span></div>
+    <div class="legend-item"><span class="legend-swatch" style="background:var(--c-doc); box-shadow:0 0 8px var(--c-doc);"></span><span><strong class="c-doc">Document</strong> / Posting / Candidate</span></div>
+    <div class="legend-item"><span class="legend-swatch" style="background:var(--c-rel); box-shadow:0 0 8px var(--c-rel);"></span><span><strong class="c-rel">Relevant</strong> / Match / Optimal</span></div>
+    <div class="legend-item"><span class="legend-swatch" style="background:var(--c-neg); box-shadow:0 0 8px var(--c-neg);"></span><span><strong class="c-neg">Irrelevant</strong> / Penalty / High df</span></div>
+    <div class="legend-item"><span class="legend-swatch" style="background:var(--c-param); box-shadow:0 0 8px var(--c-param);"></span><span><strong class="c-param">Parameters</strong> / k, b, Weights</span></div>
+  </div>
+
+  <div class="sim-container">
+    <div class="controls-bar">
+      <span class="ctrl-label">Classical Stage Focus:</span>
+      <div class="ctrl-group" id="heroModes">
+        <button class="btn active" data-mode="full">Full Classical Pipeline</button>
+        <button class="btn" data-mode="boolean">Boolean Inverted Index</button>
+        <button class="btn" data-mode="bm25">Probabilistic BM25</button>
+      </div>
+      <span class="ctrl-label" style="margin-left:auto;" id="heroStatus">Active: Normalize &rarr; Inverted Index &rarr; BM25 Ranking</span>
+    </div>
+    <div class="canvas-wrap" style="height: 340px; width: 100%;">
+      <canvas id="heroCanvas" width="900" height="340"></canvas>
+      <div class="canvas-hint">Live animated classical IR flow</div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     CHAPTER 1: TASK DEFINITION, NORMALIZATION, INVERTED & POSITIONAL INDEX
+     ========================================================= -->
+<section class="chapter" id="ch1">
+  <span class="chapter-eyebrow">Chapter 01 &middot; Task Definition, Text Preprocessing &amp; Indexing</span>
+  <h2>Task Definition, Normalization, Inverted Index &amp; Positional Index</h2>
+  <p class="intuition-text">
+    Information Retrieval (IR) is arguably the defining task of the information age: searching a large collection of text documents (the web, emails, legal/personal archives) to satisfy a user's <strong>information need</strong>. Term-matching systems start with binary incidence tables, compress sparsity via the <strong>Inverted Index</strong>, normalize language variation, and extend posting lists to a <strong>Positional Index</strong> for exact phrases.
+  </p>
+
+  <!-- 1A. Information Need, Relevance Ambiguity, Precision & Recall -->
+  <div class="info-grid">
+    <div class="info-card">
+      <h3 class="c-query">Information Need vs. Query &amp; Ambiguity</h3>
+      <p><strong>Information Need:</strong> &ldquo;Find out when my NAACL paper is due.&rdquo;<br>
+      <strong>Submitted Query:</strong> <code>"naacl dates"</code></p>
+      <ul>
+        <li><strong>Indirect relation:</strong> Relevance is defined with respect to the <em>underlying information need</em>, not mere keyword match. A page containing both <code>"naacl"</code> and <code>"dates"</code> is still <strong class="c-neg">irrelevant</strong> if it omits the actual paper submission deadline.</li>
+        <li><strong>Inherent ambiguity:</strong> <em>Which</em> date is the user asking for (abstract deadline, camera-ready, conference dates)? <em>Which year</em>?</li>
+      </ul>
+    </div>
+    <div class="info-card">
+      <h3 class="c-rel">Set-Based Precision &amp; Recall</h3>
+      <p>Given a returned result set <span class="math sm"><i>R</i> = {<i>d</i><sub>1</sub>, &hellip;, <i>d<sub>n</sub></i>}</span> from collection <i>C</i> with true relevant subset <span class="math sm">Rel &sube; <i>C</i></span>:</p>
+      <div class="math sm" style="margin: 0.45rem 0;">
+        <span class="c-query">Precision</span> =
+        <span class="frac"><span class="num c-rel">|<i>R</i> &cap; Rel|</span><span class="den c-doc">|<i>R</i>|</span></span>
+        &nbsp;&nbsp;
+        <span class="c-rel">Recall</span> =
+        <span class="frac"><span class="num c-rel">|<i>R</i> &cap; Rel|</span><span class="den c-param">|Rel|</span></span>
+      </div>
+      <ul>
+        <li><strong>Precision:</strong> Fraction of returned documents in <i>R</i> that are actually relevant.</li>
+        <li><strong>Recall:</strong> Fraction of all relevant documents in the entire collection that appear in <i>R</i>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 1B. Term-Document Incidence Matrix & Wikipedia Sparsity + Normalization -->
+  <div class="info-grid">
+    <div class="info-card">
+      <h3 class="c-doc">Term-Document Incidence Matrix &amp; Sparsity</h3>
+      <p>Rows = unique vocabulary terms, columns = documents, entries &isin; {0, 1}. Boolean queries execute via fast <strong>bitwise <code>AND</code> / <code>OR</code> / <code>NOT</code></strong> on binary row vectors:</p>
+      <table class="mini-matrix">
+        <thead>
+          <tr><th>Term</th><th>D0 (NAACL '21)</th><th>D1 (NAACL '22)</th><th>D2 (ACL '22)</th><th>D3 (NLP Conf)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>naacl</code></td><td class="hit">1</td><td class="hit">1</td><td>0</td><td class="hit">1</td></tr>
+          <tr><td><code>dates</code></td><td class="hit">1</td><td class="hit">1</td><td class="hit">1</td><td>0</td></tr>
+          <tr><td><strong>AND</strong></td><td class="hit">1</td><td class="hit">1</td><td>0</td><td>0</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:0.65rem;"><strong>Wikipedia Case Study (March 7, 2022):</strong> &gt;6M English articles containing <strong>&gt;4 billion words</strong>. With 1M unique terms, the incidence matrix requires <strong>&gt;6.5 trillion bits</strong>. Yet each article averages only <strong>~630 words</strong> &rarr; <strong class="c-neg">&gt;93% wasted zero bits</strong>! Switching to a sparse <strong>Inverted Index</strong> stores only non-zero sorted Doc IDs (posting lists) plus document frequency <code>df</code>.</p>
+    </div>
+
+    <div class="info-card">
+      <h3 class="c-param">Term Normalization &amp; Text Preprocessing</h3>
+      <p>Before indexing, normalizing surface forms shrinks vocabulary size and bridges minor lexical variants:</p>
+      <ul>
+        <li><strong>Lowercasing &amp; punctuation stripping:</strong> <code>Ke$ha &rarr; kesha</code></li>
+        <li><strong>Stemming &amp; lemmatization:</strong> <code>am, are, is &rarr; be</code>; <code>organizes, organizing &rarr; organize</code></li>
+        <li><strong>Stop-word removal:</strong> dropping ultra-frequent function words (<code>the, a, of, &hellip;</code>)</li>
+        <li><strong>Language dependence:</strong> rules vary dramatically across morphological/non-spaced languages.</li>
+        <li><strong>Precision&ndash;Recall tradeoff:</strong> aggressive normalization raises recall (more matches) but hurts precision (merges distinct senses)—and even after normalization, a dense incidence matrix remains far too large.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Interactive Inverted Index Canvas -->
+  <div class="eq-box">
+    <div class="eq-row">
+      <div class="math">
+        <span class="c-param"><i>T</i></span>(<span class="c-query"><i>L</i><sub>1</sub></span>, <span class="c-doc"><i>L</i><sub>2</sub></span>) =
+        <span class="c-param"><i>O</i></span>(<span class="c-query"><i>L</i><sub>1</sub></span> + <span class="c-doc"><i>L</i><sub>2</sub></span>)
+      </div>
+      <div class="math" style="font-size:1rem;">
+        <span class="c-muted">Boolean Query:</span>
+        <span class="c-query">naacl</span> &and; (<span class="c-doc">dates</span> &or; <span class="c-doc">calendar</span>) &and; &not;<span class="c-neg">2021</span>
+      </div>
+    </div>
+    <div class="live-strip" id="ch1Live">
+      <span class="live-pill">Step: <strong class="c-param" id="ch1Step">0</strong></span>
+      <span class="live-pill">Comparisons: <strong class="c-query" id="ch1Comp">0</strong></span>
+      <span class="live-pill">Result Doc IDs: <strong class="c-rel" id="ch1Res">[ ]</strong></span>
+      <span class="live-pill">Matched Titles: <strong class="c-rel" id="ch1Titles">None yet</strong></span>
+    </div>
+  </div>
+
+  <div class="sim-container">
+    <div class="controls-bar">
+      <div class="ctrl-group" id="ch1QueryModes">
+        <button class="btn active" data-q="and">naacl AND dates</button>
+        <button class="btn" data-q="or">naacl OR calendar</button>
+        <button class="btn" data-q="andnot">naacl AND NOT 2021</button>
+      </div>
+      <div class="ctrl-group">
+        <button class="btn btn-rel" id="ch1StepBtn">Step Forward</button>
+        <button class="btn" id="ch1PlayBtn">Play</button>
+        <button class="btn" id="ch1ResetBtn">Reset</button>
+      </div>
+      <label class="ctrl-group" style="cursor:pointer; margin-left:auto;">
+        <input type="checkbox" id="ch1OptCheck" checked>
+        <span class="ctrl-label">Optimize: Rarest Term First</span>
+      </label>
+    </div>
+    <div class="canvas-wrap" style="height: 360px; width: 100%;">
+      <canvas id="ch1Canvas" width="900" height="360"></canvas>
+      <div class="canvas-hint">Two-pointer sorted posting list merge (dominant IR tool for decades; still used in email/doc search)</div>
+    </div>
+  </div>
+
+  <!-- 1C. Phrase Queries & Positional Index -->
+  <div class="sub-section-title">Handling Multi-Word Phrase Queries &amp; Proximity Search</div>
+  <div class="info-grid">
+    <div class="info-card">
+      <h3 class="c-neg">Why N-Grams &amp; Bi-Word Chaining Fall Short</h3>
+      <p>Consider the phrase query <code>"red hot chilli peppers"</code>:</p>
+      <ul>
+        <li><strong>Index all n-grams as terms:</strong> combinatorially explodes vocabulary &rarr; <em>way too large</em>.</li>
+        <li><strong>Bi-word (bi-gram) chaining:</strong> index consecutive pairs and intersect <code>"red hot" AND "hot chilli" AND "chilli peppers"</code>. Still produces <strong>false positives</strong> (a doc can contain all three pairs in separate sentences) and the index remains huge.</li>
+      </ul>
+    </div>
+    <div class="info-card">
+      <h3 class="c-rel">Positional Index &amp; Hybrid Compression</h3>
+      <ul>
+        <li><strong>Structure:</strong> For each term and document, store the exact list of <strong>token positions</strong>: e.g., <code>red &rarr; &lt;Doc 4: [12, 85]&gt;</code>, <code>hot &rarr; &lt;Doc 4: [13, 40]&gt;</code>.</li>
+        <li><strong>Two-stage merge:</strong> First intersect Doc IDs, then check consecutive offsets (<code>pos<sub>2</sub> = pos<sub>1</sub> + 1</code>). Also natively supports <strong>proximity queries</strong> (within <em>k</em> words).</li>
+        <li><strong>Space cost:</strong> <strong>2&ndash;4&times; larger</strong> than a standard inverted index (roughly <strong>~50% of original raw text size</strong>); frequent terms are especially expensive.</li>
+        <li><strong>Mitigations:</strong> Apply <strong>index compression</strong> (delta/gap encoding) and combine with a <strong>hybrid bi-gram index</strong> that stores ultra-popular phrases like <code>"Michael Jackson"</code> directly as single terms.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     CHAPTER 2: RANKED RETRIEVAL — JACCARD, TF-IDF, BIM & BM25
+     ========================================================= -->
+<section class="chapter" id="ch2">
+  <span class="chapter-eyebrow">Chapter 02 &middot; Vector Space &amp; Probabilistic IR</span>
+  <h2>Ranked Retrieval: Jaccard, TF-IDF, BIM &amp; BM25</h2>
+  <p class="intuition-text">
+    Boolean search produces <strong>&ldquo;feast or famine&rdquo;</strong> (either thousands of unsorted hits or zero hits)—great for experts and machines, poor for everyday users. <strong>Ranked retrieval</strong> accepts free-text queries, scores every <code>(q, d)</code> pair, and returns a manageable top-<em>k</em> list. Below we trace the progression from set overlap (Jaccard) &rarr; heuristic weighting (TF-IDF) &rarr; probabilistic log-odds (BIM) &rarr; two-Poisson saturation (BM25).
+  </p>
+
+  <!-- 2A. Jaccard & Standalone TF-IDF -->
+  <div class="info-grid">
+    <div class="info-card">
+      <h3 class="c-neg">Baseline: Jaccard Similarity &amp; 3 Fatal Flaws</h3>
+      <div class="math sm" style="margin: 0.35rem 0 0.65rem;">
+        <span class="c-param"><i>J</i></span>(<span class="c-doc"><i>A</i></span>, <span class="c-query"><i>B</i></span>) =
+        <span class="frac"><span class="num">|<i>A</i> &cap; <i>B</i>|</span><span class="den">|<i>A</i> &cup; <i>B</i>|</span></span>
+        &nbsp;<span class="c-muted" style="font-size:0.85em;">(0 if disjoint, 1 if <i>A</i>=<i>B</i>)</span>
+      </div>
+      <p>Treating document <i>A</i> and query <i>B</i> as plain word sets fails because Jaccard ignores:</p>
+      <ol>
+        <li><strong>Term frequency:</strong> how many times a query word repeats inside the document.</li>
+        <li><strong>Term rarity:</strong> rare words (<code>"naacl"</code>) carry far more signal than common words (<code>"dates"</code>).</li>
+        <li><strong>Document &amp; query length:</strong> normalizing fairly across short vs. long texts.</li>
+      </ol>
+    </div>
+
+    <div class="info-card">
+      <h3 class="c-doc">Standalone TF-IDF Equations &amp; Nuances</h3>
+      <div class="math sm" style="margin: 0.25rem 0;">
+        <span class="c-query">log-TF</span> = 1 + log(<i>tf<sub>t,d</sub></i>) &nbsp;&nbsp;(0 if absent)
+      </div>
+      <div class="math sm" style="margin: 0.25rem 0;">
+        <span class="c-neg">IDF<sub><i>t</i></sub></span> = log<sub>10</sub><span class="frac"><span class="num c-doc"><i>N</i></span><span class="den c-neg"><i>df<sub>t</sub></i></span></span>
+      </div>
+      <div class="math sm" style="margin: 0.35rem 0 0.6rem;">
+        <span class="c-rel">TF-IDF</span> =
+        <span class="big-op c-param" style="font-size:1.25em;"><span>&sum;</span><span class="lim"><i>t</i> &isin; <i>q</i> &cap; <i>d</i></span></span>
+        (1 + log <i>tf<sub>t,d</sub></i>) &times; log<sub>10</sub><span class="frac"><span class="num"><i>N</i></span><span class="den"><i>df<sub>t</sub></i></span></span>
+      </div>
+      <ul>
+        <li><strong>Sub-linear TF:</strong> 50 occurrences vs. 5 is <em>not</em> 10&times; more relevant.</li>
+        <li><strong><code>df</code> vs. <code>cf</code>:</strong> Document frequency (<code>df</code>, docs containing <em>t</em>) beats collection frequency (<code>cf</code>, total corpus count) because <code>df</code> is <strong>more robust to outliers and spam</strong>.</li>
+        <li><strong>Single-term query edge case:</strong> For a 1-word query, IDF is an identical constant for every matching document—so <strong>IDF has zero effect on ranking single-term queries</strong>. (Variants drop logs or weight query terms; chosen experimentally.)</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 2B. Binary Independence Model (BIM) Derivation & 5 Flawed Assumptions -->
+  <div class="deriv-box">
+    <h3 class="c-query">Binary Independence Model (BIM): Probabilistic Derivation of IDF</h3>
+    <div class="deriv-steps">
+      <div class="deriv-step">
+        <span class="step-num">1</span>
+        <div>
+          <strong>Rank by Relevance Odds (Bayes / Chain Rule):</strong> Ranking by <span class="math sm"><i>P</i>(<i>R</i>=1 | <i>d</i>, <i>q</i>)</span> is strictly equivalent to ranking by odds:
+          <div class="math sm" style="margin-top:0.35rem;">
+            <span class="frac"><span class="num c-rel"><i>P</i>(<i>R</i>=1 | <i>d</i>, <i>q</i>)</span><span class="den c-neg"><i>P</i>(<i>R</i>=0 | <i>d</i>, <i>q</i>)</span></span>
+            =
+            <span class="frac"><span class="num c-doc"><i>P</i>(<i>d</i> | <i>q</i>, <i>R</i>=1)</span><span class="den c-doc"><i>P</i>(<i>d</i> | <i>q</i>, <i>R</i>=0)</span></span>
+            &middot;
+            <span class="frac" style="opacity:0.6;"><span class="num"><i>P</i>(<i>R</i>=1 | <i>q</i>)</span><span class="den"><i>P</i>(<i>R</i>=0 | <i>q</i>)</span></span>
+          </div>
+          The query-only prior ratio on the right is constant across all documents for a fixed query <i>q</i>, so we drop it.
+        </div>
+      </div>
+
+      <div class="deriv-step">
+        <span class="step-num">2</span>
+        <div>
+          <strong>Conditional Independence over Binary Incidence Vectors:</strong> Represent <i>d</i> as binary bag-of-words <span class="math sm"><i>x</i> = (<i>x</i><sub>1</sub>, &hellip;, <i>x<sub>V</sub></i>)</span>. Define <span class="math sm"><span class="c-rel"><i>p<sub>i</sub></i></span> = <i>P</i>(<i>x<sub>i</sub></i>=1 | <i>q</i>, <i>R</i>=1)</span> and <span class="math sm"><span class="c-neg"><i>r<sub>i</sub></i></span> = <i>P</i>(<i>x<sub>i</sub></i>=1 | <i>q</i>, <i>R</i>=0)</span>. Factoring across independent terms:
+          <div class="math sm" style="margin-top:0.35rem;">
+            <span class="big-op c-query" style="font-size:1.25em;"><span>&prod;</span><span class="lim"><i>x<sub>i</sub></i>=1</span></span>
+            <span class="frac"><span class="num c-rel"><i>p<sub>i</sub></i></span><span class="den c-neg"><i>r<sub>i</sub></i></span></span>
+            &middot;
+            <span class="big-op c-muted" style="font-size:1.25em;"><span>&prod;</span><span class="lim"><i>x<sub>i</sub></i>=0</span></span>
+            <span class="frac"><span class="num">1 &minus; <span class="c-rel"><i>p<sub>i</sub></i></span></span><span class="den">1 &minus; <span class="c-neg"><i>r<sub>i</sub></i></span></span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="deriv-step">
+        <span class="step-num">3</span>
+        <div>
+          <strong>Assume Non-Query Terms Are Uninformative (<span class="math sm"><i>p<sub>i</sub></i> = <i>r<sub>i</sub></i></span> when <span class="math sm"><i>q<sub>i</sub></i> = 0</span>):</strong> All non-query terms cancel to 1. Regrouping isolates query-only constants (dropped) and yields a product purely over matching terms <span class="math sm"><i>i</i> &isin; <i>d</i> &cap; <i>q</i></span>. Taking logarithms gives the additive <strong>Retrieval Status Value (RSV)</strong>:
+          <div class="math sm" style="margin-top:0.35rem;">
+            <span class="c-rel">RSV</span>(<i>d</i>, <i>q</i>) =
+            <span class="big-op c-param" style="font-size:1.25em;"><span>&sum;</span><span class="lim"><i>i</i> &isin; <i>d</i> &cap; <i>q</i></span></span>
+            <span style="padding:0 0.2rem;">[</span>
+            log<span class="frac"><span class="num c-rel"><i>p<sub>i</sub></i></span><span class="den">1 &minus; <span class="c-rel"><i>p<sub>i</sub></i></span></span></span>
+            +
+            log<span class="frac"><span class="num">1 &minus; <span class="c-neg"><i>r<sub>i</sub></i></span></span><span class="den c-neg"><i>r<sub>i</sub></i></span></span>
+            <span style="padding:0 0.2rem;">]</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="deriv-step">
+        <span class="step-num">4</span>
+        <div>
+          <strong>Recovering IDF &amp; Estimating <span class="math sm"><i>p<sub>i</sub></i></span>:</strong> Because the vast majority of documents are non-relevant, <span class="math sm"><i>r<sub>i</sub></i> &approx; <i>df<sub>i</sub></i> / <i>N</i> &ll; 1</span>, so <span class="math sm">log((1 &minus; <i>r<sub>i</sub></i>) / <i>r<sub>i</sub></i>) &approx; log(<i>N</i> / <i>df<sub>i</sub></i>)</span>—a clean probabilistic justification for <strong>IDF</strong>! Estimating <span class="math sm"><i>p<sub>i</sub></i></span> is harder: learn it from labeled relevance data if available, or set <span class="math sm"><i>p<sub>i</sub></i> / (1 &minus; <i>p<sub>i</sub></i>)</span> to a constant (e.g., <span class="math sm"><i>p<sub>i</sub></i> = 0.5</span>).
+        </div>
+      </div>
+    </div>
+
+    <div class="callout callout-neg" style="margin: 1rem 0 0;">
+      <strong>5 Flawed Assumptions of BIM:</strong>
+      <ol style="padding-left:1.25rem; margin-top:0.4rem; display:flex; flex-direction:column; gap:0.28rem;">
+        <li><strong>Term Independence:</strong> assumes terms appear independently given <code>(q, R)</code>—keeps math tractable, but violated by real language collocations.</li>
+        <li><strong>Non-Query Terms Ignored (<code>p<sub>i</sub> = r<sub>i</sub></code>):</strong> synonyms, translations, and related terms not literally present in <em>q</em> cannot boost a relevant document.</li>
+        <li><strong>Boolean Bag-of-Words:</strong> discards both term frequency and word order—famously unable to distinguish <strong>&ldquo;man bites dog&rdquo;</strong> from <strong>&ldquo;dog bites man&rdquo;</strong>.</li>
+        <li><strong>Binary Relevance Only:</strong> collapses nuanced relevance into <code>{0, 1}</code> rather than graded degrees (&ldquo;much more relevant than&rdquo;).</li>
+        <li><strong>Independent Document Relevance:</strong> evaluates each document in isolation, ignoring <strong>duplicates, overlap, and result-set diversity</strong>.</li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- 2C. BM25 Theoretical Nuances -->
+  <div class="info-grid">
+    <div class="info-card">
+      <h3 class="c-rel">BM25: Two-Poisson &ldquo;Elite&rdquo; Model &amp; Saturation</h3>
+      <p><strong>Best Match 25</strong> (the 25th Okapi variant) keeps BIM's IID multinomial structure for IDF but models term frequency via a <strong>Two-Poisson mixture</strong> distinguishing:</p>
+      <ul>
+        <li><strong class="c-rel">Elite terms:</strong> words central to the document's core topic (higher Poisson rate).</li>
+        <li><strong class="c-muted">Non-elite terms:</strong> words only mentioned incidentally.</li>
+      </ul>
+      <p style="margin-top:0.45rem;">The resulting log-odds ratio is approximated by the smooth saturating curve <span class="math sm"><span class="frac"><span class="num c-query"><i>tf</i></span><span class="den"><span class="c-param"><i>k</i></span> + <span class="c-query"><i>tf</i></span></span></span></span> (saturates at 1; scaled by <code>k+1</code> in the standard formula). Setting <strong><code>k = 0</code></strong> collapses back to the binary model; making <strong><code>k</code> large</strong> approaches raw un-saturated <code>tf</code>.</p>
+    </div>
+    <div class="info-card">
+      <h3 class="c-param">Why Document Length Is Ambiguous (<code>b &isin; [0, 1]</code>)</h3>
+      <p>Longer documents naturally accumulate higher raw <code>tf</code>, yet length carries two competing hypotheses:</p>
+      <ul>
+        <li><strong>Scope hypothesis (positive):</strong> a longer document covers a broader scope and may genuinely be <em>more</em> likely to answer the query.</li>
+        <li><strong>Verbosity / spam hypothesis (negative):</strong> a long page may simply be repetitive or keyword-stuffed and <em>less</em> relevant.</li>
+      </ul>
+      <p style="margin-top:0.45rem;">BM25 resolves this empirically with a single tunable knob <strong><code>b &isin; [0, 1]</code></strong>: <code>b = 0</code> disables length normalization completely; <code>b = 1</code> normalizes fully proportionally to <code>dl / avgdl</code>. Only two free parameters total: <strong>(k, b)</strong>.</p>
+    </div>
+  </div>
+
+  <!-- Existing BM25 Equation Box & Interactive Canvas -->
+  <div class="eq-box">
+    <div class="eq-row">
+      <div class="math">
+        <span class="c-rel">BM25</span>(<span class="c-query"><i>q</i></span>, <span class="c-doc"><i>d</i></span>) =
+        <span class="big-op c-param"><span>&sum;</span><span class="lim"><i>i</i> &isin; <i>q</i></span></span>
+        log<span class="frac"><span class="num c-doc"><i>N</i></span><span class="den c-neg"><i>df<sub>i</sub></i></span></span>
+        &middot;
+        <span class="frac">
+          <span class="num">(<span class="c-param"><i>k</i></span> + 1) &middot; <span class="c-query"><i>tf<sub>i</sub></i></span></span>
+          <span class="den">
+            <span class="c-param"><i>k</i></span> &middot; ( (1 &minus; <span class="c-param"><i>b</i></span>) + <span class="c-param"><i>b</i></span> &middot; <span class="frac" style="font-size:0.85em;"><span class="num c-doc"><i>dl</i></span><span class="den c-muted"><i>avgdl</i></span></span> ) + <span class="c-query"><i>tf<sub>i</sub></i></span>
+          </span>
+        </span>
+      </div>
+    </div>
+    <div class="live-strip">
+      <span class="live-pill">IDF = <strong class="c-doc" id="ch2Idf">0.00</strong></span>
+      <span class="live-pill">Length Factor B = <strong class="c-param" id="ch2Bfac">1.00</strong></span>
+      <span class="live-pill">TF Saturation = <strong class="c-query" id="ch2Sat">0.00</strong></span>
+      <span class="live-pill">BM25 Score = <strong class="c-rel" id="ch2Score">0.00</strong></span>
+      <span class="live-pill">Log TF-IDF = <strong class="c-doc" id="ch2Tfidf">0.00</strong></span>
+    </div>
+  </div>
+
+  <div class="sim-container">
+    <div class="controls-bar">
+      <div class="ctrl-group">
+        <span class="ctrl-label c-param">k (Sat):</span>
+        <input type="range" id="ch2K" min="0" max="5" step="0.1" value="1.2">
+        <span class="ctrl-val c-param" id="ch2KVal">1.2</span>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label c-param">b (Len):</span>
+        <input type="range" id="ch2B" min="0" max="1" step="0.05" value="0.75">
+        <span class="ctrl-val c-param" id="ch2BVal">0.75</span>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label c-query">tf:</span>
+        <input type="range" id="ch2Tf" min="0" max="30" step="1" value="5">
+        <span class="ctrl-val c-query" id="ch2TfVal">5</span>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label c-doc">dl:</span>
+        <input type="range" id="ch2Dl" min="50" max="800" step="10" value="200">
+        <span class="ctrl-val c-doc" id="ch2DlVal">200</span>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label c-neg">df (N=1000):</span>
+        <input type="range" id="ch2Df" min="1" max="500" step="1" value="50">
+        <span class="ctrl-val c-neg" id="ch2DfVal">50</span>
+      </div>
+      <div class="ctrl-group" style="width:100%; padding-top:0.25rem;">
+        <span class="ctrl-label">Presets:</span>
+        <button class="btn active" id="ch2PreStd">Standard BM25 (k=1.2, b=0.75)</button>
+        <button class="btn" id="ch2PreBin">Binary Model (k=0)</button>
+        <button class="btn" id="ch2PreNoLen">No Length Norm (b=0)</button>
+      </div>
+    </div>
+    <div class="canvas-wrap" style="height: 390px; width: 100%;">
+      <canvas id="ch2Canvas" width="900" height="390"></canvas>
+      <div class="canvas-hint">Watch Verbose Spam drop below Concise NAACL 2022 as b increases</div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     CHAPTER 3: BENCHMARKS, METRICS & ONLINE INTERLEAVED A/B TESTING
+     ========================================================= -->
+<section class="chapter" id="ch3">
+  <span class="chapter-eyebrow">Chapter 03 &middot; Evaluation Datasets, Ranking Metrics &amp; Online A/B Testing</span>
+  <h2>Benchmarks, Metrics &amp; Online Interleaved A/B Testing</h2>
+  <p class="intuition-text">
+    A search relevance benchmark pairs a <strong>document collection</strong>, <strong>real user queries</strong>, and <strong>relevance labels</strong> for <code>(q, d)</code> pairs. Because labeling every pair is impossible, offline benchmarks rely on pooling—while production search engines complement offline metrics with <strong>interleaved online A/B testing</strong> over live click logs.
+  </p>
+
+  <!-- 3A. Benchmarks & Pooling Bias -->
+  <div class="info-grid">
+    <div class="info-card">
+      <h3 class="c-query">TREC</h3>
+      <p><strong>Text REtrieval Conference</strong>—one of the earliest and most influential benchmark suites, rising alongside web search with tracks spanning <strong>web search, deep learning, question answering (QA), legal, and medical</strong> domains.</p>
+    </div>
+    <div class="info-card">
+      <h3 class="c-doc">MS MARCO</h3>
+      <p>Microsoft's large-scale web benchmark: <strong>~1 million real Bing search queries</strong> paired with <strong>8.8 million web passages</strong>, multiple relevance labels per query, plus <strong>human-written free-text QA answers</strong> for question queries.</p>
+    </div>
+    <div class="info-card">
+      <h3 class="c-rel">BEIR</h3>
+      <p>A heterogeneous meta-benchmark spanning <strong>web search, tweets, news, and scientific articles</strong>, designed explicitly to evaluate <strong>zero-shot cross-domain generalization</strong> to unseen domains.</p>
+    </div>
+  </div>
+
+  <div class="callout callout-neg">
+    <strong>Pooling Bias &amp; False Negatives:</strong> Even with crowdsourcing, exhaustively labeling all <code>|Q| &times; |D|</code> pairs is infeasible. Benchmark builders instead fetch likely candidates using a baseline retriever (e.g., TF-IDF) and annotate only that pool. This introduces <strong>model bias</strong> and <strong>false negatives</strong>: relevant documents missed by the pooling retriever are never judged and treated as non-relevant. The only mitigation is labeling a sufficiently deep, diverse candidate pool.
+  </div>
+
+  <!-- 3B. Metric Nuances -->
+  <div class="info-grid">
+    <div class="info-card">
+      <h3 class="c-param">P@k, MAP &amp; Exhaustive Recall</h3>
+      <ul>
+        <li><strong>Precision@k:</strong> depends strongly on cutoff <em>k</em> (e.g., <code>k=10</code> for page 1); ignores ordering inside top-<em>k</em>.</li>
+        <li><strong>MAP (Mean Average Precision):</strong> averages precision at every rank where a relevant doc occurs (e.g., ranks 2, 4, 7, 8 &rarr; <code>(1/2 + 2/4 + 3/7 + 4/8) / 4 = 0.482</code>), then averages across queries (0 if no hits).</li>
+        <li><strong>Assumption:</strong> weights <em>every</em> relevant document equally—best when users want <strong>all</strong> relevant docs and queries have many positive labels.</li>
+      </ul>
+    </div>
+    <div class="info-card">
+      <h3 class="c-query">MRR vs. CG / DCG / NDCG Discounting</h3>
+      <ul>
+        <li><strong>MRR (<code>1 / r</code>):</strong> considers only the <em>first</em> relevant result—ideal when one answer satisfies the need (web search/QA). Models top-to-bottom <strong>user scanning effort</strong> via steep <strong>linear discounting (<code>1/r</code>)</strong>.</li>
+        <li><strong>Cumulative Gain (CG):</strong> <span class="math sm">CG@<i>n</i> = <i>r</i><sub>1</sub> + &hellip; + <i>r<sub>n</sub></i></span>. If ratings are binary <code>{0, 1}</code>, CG is equivalent to <code>P@n</code> (scaled by <em>n</em>).</li>
+        <li><strong>NDCG:</strong> handles graded ratings <code>{0, 1, 2, &hellip;}</code>, normalizes by maximal ground-truth <strong>IDCG</strong> to <code>[0, 1]</code> (fair across queries with differing relevant counts), and applies milder <strong>logarithmic discounting (<code>1 / log i</code>)</strong> than MRR.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Existing Evaluation Metrics Equation Box & Interactive Canvas -->
+  <div class="eq-box">
+    <div class="eq-row" style="gap: 1.35rem;">
+      <div class="math" style="font-size:0.98rem;">
+        <span class="c-query">P@<i>k</i></span> =
+        <span class="frac"><span class="num c-rel">Rel &cap; Top-<i>k</i></span><span class="den c-param"><i>k</i></span></span>
+      </div>
+      <div class="math" style="font-size:0.98rem;">
+        <span class="c-doc">RR</span> =
+        <span class="frac"><span class="num">1</span><span class="den c-rel"><i>r</i><sub>first</sub></span></span>
+      </div>
+      <div class="math" style="font-size:0.98rem;">
+        <span class="c-param">CG</span> = <i>r</i><sub>1</sub> + &hellip; + <i>r<sub>n</sub></i>
+      </div>
+      <div class="math" style="font-size:0.98rem;">
+        <span class="c-rel">NDCG@<i>n</i></span> =
+        <span class="frac"><span class="num c-rel">DCG@<i>n</i></span><span class="den c-param">IDCG@<i>n</i></span></span>,
+        &nbsp;
+        <span class="c-rel">DCG</span> = <span class="c-rel"><i>r</i><sub>1</sub></span> +
+        <span class="big-op c-param" style="font-size:1.25em;"><span>&sum;</span><span class="lim"><i>i</i>=2..<i>n</i></span></span>
+        <span class="frac"><span class="num c-rel"><i>r<sub>i</sub></i></span><span class="den c-muted">log<sub>2</sub>(<i>i</i>)</span></span>
+      </div>
+    </div>
+    <div class="live-strip">
+      <span class="live-pill">P@<span id="ch3KLabel">5</span> = <strong class="c-query" id="ch3Pk">0.400</strong></span>
+      <span class="live-pill">Recall@k = <strong class="c-doc" id="ch3Rec">0.500</strong></span>
+      <span class="live-pill">AP = <strong class="c-param" id="ch3Ap">0.482</strong></span>
+      <span class="live-pill">RR = <strong class="c-query" id="ch3Rr">0.500</strong></span>
+      <span class="live-pill">CG = <strong class="c-param" id="ch3Cg">5</strong></span>
+      <span class="live-pill">DCG / IDCG = <strong class="c-rel" id="ch3Dcg">2.69 / 3.13</strong></span>
+      <span class="live-pill">NDCG@8 = <strong class="c-rel" id="ch3Ndcg">0.859</strong></span>
+    </div>
+  </div>
+
+  <div class="sim-container">
+    <div class="controls-bar">
+      <div class="ctrl-group">
+        <span class="ctrl-label c-query">Cutoff k:</span>
+        <input type="range" id="ch3K" min="1" max="8" step="1" value="5">
+        <span class="ctrl-val c-query" id="ch3KVal">5</span>
+      </div>
+      <div class="ctrl-group">
+        <button class="btn btn-rel" id="ch3SortIdeal">Sort to Ideal Order</button>
+        <button class="btn" id="ch3Shuffle">Shuffle</button>
+        <button class="btn btn-param" id="ch3Swap14">Swap #1 &harr; #4</button>
+      </div>
+      <div class="ctrl-group" style="margin-left:auto;">
+        <span class="ctrl-label">Presets:</span>
+        <button class="btn active" id="ch3PreLec">Lecture (0,1,0,2,0,0,1,1)</button>
+        <button class="btn" id="ch3PreNav">Navigational Hit #1</button>
+        <button class="btn" id="ch3PreLate">Late Relevant Docs</button>
+      </div>
+    </div>
+    <div class="canvas-wrap" style="height: 380px; width: 100%;">
+      <canvas id="ch3Canvas" width="900" height="380" style="cursor:pointer;"></canvas>
+      <div class="canvas-hint">Click any document slot (#1&ndash;#8) to cycle relevance r &isin; {0, 1, 2}</div>
+    </div>
+  </div>
+
+  <!-- 3C. Online Interleaved A/B Testing -->
+  <div class="callout callout-rel" style="margin-top:1.35rem; margin-bottom:0;">
+    <strong>Online Evaluation &mdash; Interleaved A/B Testing:</strong> Offline datasets measure research progress, but production engines optimize real user value using cheap, plentiful <strong>user click data</strong>. To compare two competing rankers (Model A vs. Model B) online, we <strong>randomly interleave</strong> top results from both systems into a single presented list, log user clicks while tracking which model originated each clicked document, and aggregate attributed clicks—the ranker earning more clicks wins.
+  </div>
+</section>
+
+<!-- =========================================================
+     PART 1 SYNTHESIS MATRIX
+     ========================================================= -->
+<section class="chapter" id="synthesis">
+  <span class="chapter-eyebrow">Part 1 Synthesis Matrix</span>
+  <h2>Comparing Classical &amp; Probabilistic IR Paradigms</h2>
+  <p class="intuition-text">
+    Classical term-matching methods are remarkably fast, interpretable, and hard to beat on exact keywords—but because they rely solely on surface forms, they miss paraphrases, context, and natural-language questions (the motivation for Part 2).
+  </p>
+
+  <div class="table-wrap">
+    <table class="synthesis">
+      <thead>
+        <tr>
+          <th>Method</th>
+          <th>Core Mechanism</th>
+          <th>Key Mathematical Form</th>
+          <th>Space / Latency</th>
+          <th>Core Strength</th>
+          <th>Primary Limitation</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="badge badge-neg">Baseline</span><br><strong>Incidence Matrix</strong></td>
+          <td>Dense binary term &times; doc table with bitwise AND/OR/NOT.</td>
+          <td><span class="math sm"><i>v</i><sub>1</sub> &and; <i>v</i><sub>2</sub> &isin; {0, 1}<sup><i>N</i></sup></span></td>
+          <td>&gt;6.5T bits on Wiki (&gt;93% zeros).</td>
+          <td>Conceptually trivial Boolean logic.</td>
+          <td>Completely infeasible memory footprint.</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-query">Sparse Index</span><br><strong>Inverted &amp; Positional Index</strong></td>
+          <td>Sorted posting lists (+ token positions) merged via two-pointer scan.</td>
+          <td><span class="math sm"><i>T</i> = <i>O</i>(<span class="c-query"><i>L</i><sub>1</sub></span> + <span class="c-doc"><i>L</i><sub>2</sub></span>)</span></td>
+          <td>Ultra-fast; positional index is 2&ndash;4&times; (~50% text).</td>
+          <td>Exact Boolean, phrase &amp; proximity control; rarest-first opt.</td>
+          <td>Feast or famine; no relevance ranking.</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-param">Set Overlap</span><br><strong>Jaccard Similarity</strong></td>
+          <td>Ratio of shared unique terms to union of query &amp; doc sets.</td>
+          <td><span class="math sm"><span class="frac"><span class="num">|<i>A</i> &cap; <i>B</i>|</span><span class="den">|<i>A</i> &cup; <i>B</i>|</span></span></span></td>
+          <td>Fast over sets.</td>
+          <td>Simple bounded [0, 1] similarity.</td>
+          <td>Ignores TF, term rarity (IDF), and length.</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-doc">Vector Space</span><br><strong>TF-IDF</strong></td>
+          <td>Sub-linear log-TF multiplied by log IDF (<code>df</code> over <code>cf</code>).</td>
+          <td><span class="math sm">&sum; (1 + log <span class="c-query"><i>tf</i></span>) &middot; log<sub>10</sub>(<span class="c-doc"><i>N</i></span>/<span class="c-neg"><i>df</i></span>)</span></td>
+          <td>Fast via inverted index.</td>
+          <td>Classic robust weighting heuristic; spam-resistant <code>df</code>.</td>
+          <td>Unbounded TF; no length norm; IDF inert on 1-term queries.</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-query">Probabilistic</span><br><strong>Binary Independence Model (BIM)</strong></td>
+          <td>Log-odds ranking under conditional term independence.</td>
+          <td><span class="math sm">&sum; [log<span class="frac"><span class="num"><i>p<sub>i</sub></i></span><span class="den">1&minus;<i>p<sub>i</sub></i></span></span> + log<span class="frac"><span class="num">1&minus;<i>r<sub>i</sub></i></span><span class="den"><i>r<sub>i</sub></i></span></span>]</span></td>
+          <td>Fast via inverted index.</td>
+          <td>Principled probabilistic derivation of IDF.</td>
+          <td>5 strong assumptions (BoW, no TF/order, binary rel, no diversity).</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-rel">Gold Baseline</span><br><strong>BM25 (Best Match 25)</strong></td>
+          <td>Two-Poisson elite/non-elite TF saturation + tunable length norm <i>b</i>.</td>
+          <td><span class="math sm">&sum; IDF &middot; <span class="frac"><span class="num">(<span class="c-param"><i>k</i></span>+1)<span class="c-query"><i>tf</i></span></span><span class="den"><span class="c-param"><i>k</i></span><i>B</i> + <span class="c-query"><i>tf</i></span></span></span></span></td>
+          <td>Millisecond Stage-1 candidate generator.</td>
+          <td>Only 2 knobs (<i>k, b</i>); zero-shot strong on exact entities.</td>
+          <td>Surface lexical matching only; misses synonyms &amp; semantics.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <a href="module7b_neural_ir.html" class="part-nav-card">
+    <div>
+      <div class="chapter-eyebrow" style="color:var(--c-rel); margin-bottom:0.2rem;">Next Lecture &middot; Part 2 of 2</div>
+      <h3 style="margin-bottom:0.2rem;">Continue to Module 7B: Neural IR, Learning to Rank &amp; Dense Search</h3>
+      <p style="font-size:0.88rem; color:var(--text-muted); margin:0;">Multi-stage reranking, RankNet / LambdaMART, BERT cross-encoders, DESM / DSSM, IVF ANN search, DPR, ANCE &amp; hybrid retrieval.</p>
+    </div>
+    <span class="part-nav-cta">Open Module 7B &rarr;</span>
+  </a>
+</section>
+
+</main>
+
+<footer>
+  CS 7650 NLP Notes &middot; Module 7A: Classical &amp; Probabilistic Information Retrieval &middot; <a href="index.html" style="color:var(--c-query); text-decoration:none;">Back to Course Index</a>
+</footer>
+
+<script>
+/* =========================================================
+   CORE UTILITIES: GUARANTEED FRAME-0 CANVAS & RESIZE HELPER
+   ========================================================= */
+const C = {
+  bg: '#0b0e14',
+  grid: 'rgba(148, 163, 184, 0.07)',
+  axis: 'rgba(148, 163, 184, 0.28)',
+  text: '#e2e8f0',
+  muted: '#94a3b8',
+  dim: '#64748b',
+  query: '#38bdf8',
+  doc: '#a78bfa',
+  rel: '#34d399',
+  neg: '#fb7185',
+  param: '#fbbf24'
+};
+
+function setupCanvas(canvas) {
+  const rect = canvas.getBoundingClientRect();
+  let w = rect.width;
+  let h = rect.height;
+  if (!w || w === 0) w = parseFloat(canvas.getAttribute('width')) || 900;
+  if (!h || h === 0) h = parseFloat(canvas.getAttribute('height')) || 360;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, width: w, height: h };
+}
+
+function observeResize(canvas, onResize) {
+  let timer = null;
+  const trigger = () => {
+    clearTimeout(timer);
+    timer = setTimeout(onResize, 60);
+  };
+  if (typeof ResizeObserver !== 'undefined' && canvas.parentElement) {
+    const ro = new ResizeObserver(trigger);
+    ro.observe(canvas.parentElement);
+  }
+  window.addEventListener('resize', trigger);
+}
+
+function drawGrid(ctx, w, h, step = 36) {
+  ctx.save();
+  ctx.strokeStyle = C.grid;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = step; x < w; x += step) {
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, h);
+  }
+  for (let y = step; y < h; y += step) {
+    ctx.moveTo(0, y);
+    ctx.lineTo(w, y);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+/* =========================================================
+   SCROLL PROGRESS & ACTIVE NAV HIGHLIGHT
+   ========================================================= */
+function initScrollProgress() {
+  const bar = document.getElementById('scrollProgress');
+  const links = Array.from(document.querySelectorAll('#navLinks a'))
+    .filter(a => (a.getAttribute('href') || '').startsWith('#'));
+  const sections = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+
+  function update() {
+    const docH = document.documentElement.scrollHeight - window.innerHeight;
+    const pct = docH > 0 ? Math.min(100, Math.max(0, (window.scrollY / docH) * 100)) : 0;
+    if (bar) bar.style.width = pct + '%';
+
+    let current = sections[0];
+    for (const sec of sections) {
+      if (sec.getBoundingClientRect().top <= 140) current = sec;
+    }
+    links.forEach(a => {
+      a.classList.toggle('active', current && a.getAttribute('href') === '#' + current.id);
+    });
+  }
+  window.addEventListener('scroll', update, { passive: true });
+  update();
+}
+
+/* =========================================================
+   DOMCONTENTLOADED: INITIALIZE PART 1 CANVASES
+   ========================================================= */
+document.addEventListener('DOMContentLoaded', () => {
+  initScrollProgress();
+
+  /* ---------------------------------------------------------
+     HERO ANIMATED CLASSICAL PIPELINE
+     --------------------------------------------------------- */
+  try {
+    const canvas = document.getElementById('heroCanvas');
+    let { ctx, width: W, height: H } = setupCanvas(canvas);
+    let mode = 'full';
+    let t = 0;
+
+    const particles = Array.from({ length: 44 }, (_, i) => ({
+      phase: (i / 44) * Math.PI * 2,
+      speed: 0.008 + (i % 5) * 0.0022,
+      lane: (i % 7) - 3,
+      rel: i % 4 === 0
+    }));
+
+    const statusEl = document.getElementById('heroStatus');
+    document.querySelectorAll('#heroModes button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#heroModes button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        mode = btn.dataset.mode;
+        if (mode === 'full') statusEl.textContent = 'Active: Normalize → Inverted Index → BM25 Ranking';
+        if (mode === 'boolean') statusEl.textContent = 'Active: Exact Boolean Merge over Sorted Posting Lists';
+        if (mode === 'bm25') statusEl.textContent = 'Active: Probabilistic Log-Odds + Two-Poisson BM25';
+      });
+    });
+
+    function drawHero() {
+      ctx.clearRect(0, 0, W, H);
+      drawGrid(ctx, W, H, 34);
+
+      const qx = W * 0.12, qy = H * 0.5;
+      const s1x = W * 0.35, s2x = W * 0.60, s3x = W * 0.85;
+
+      const stages = [
+        { x: s1x, title: '1. Inverted Index', sub: 'Norm + Postings', active: true, color: C.query },
+        { x: s2x, title: '2. BM25 / TF-IDF', sub: 'Sat TF + IDF', active: mode !== 'boolean', color: C.param },
+        { x: s3x, title: '3. Top-K Ranked', sub: 'NDCG / MAP Eval', active: true, color: C.rel }
+      ];
+      if (mode === 'boolean') {
+        stages[1] = { x: s2x, title: '2. Pointer Merge', sub: 'AND / OR / NOT', active: true, color: C.doc };
+        stages[2] = { x: s3x, title: '3. Exact Match Set', sub: 'Binary Result R', active: true, color: C.rel };
+      } else if (mode === 'bm25') {
+        stages[0] = { x: s1x, title: '1. Posting Lookup', sub: 'df + tf + dl', active: true, color: C.doc };
+        stages[1] = { x: s2x, title: '2. BM25 Scoring', sub: 'Two-Poisson (k,b)', active: true, color: C.param };
+      }
+
+      ctx.save();
+      for (let i = 0; i < 3; i++) {
+        const xA = i === 0 ? qx + 42 : stages[i - 1].x + 56;
+        const xB = stages[i].x - 56;
+        ctx.strokeStyle = 'rgba(148,163,184,0.18)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(xA, qy);
+        ctx.lineTo(xB, qy);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      particles.forEach(p => {
+        const prog = ((t * p.speed + p.phase) % 1 + 1) % 1;
+        const px = qx + 30 + prog * (s3x - qx - 60);
+        let spread = Math.sin(prog * Math.PI) * 58;
+        if (prog > 0.65 && !p.rel) spread *= 1.45;
+        if (prog > 0.65 && p.rel) spread *= 0.35;
+        const py = qy + p.lane * (spread / 3.2) + Math.sin(t * 0.04 + p.phase) * 6;
+
+        const alpha = prog > 0.72 && !p.rel ? Math.max(0.08, 1 - (prog - 0.72) * 3.5) : 0.85;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = p.rel ? C.rel : (mode === 'boolean' ? C.doc : C.neg);
+        if (p.rel) {
+          ctx.shadowColor = C.rel;
+          ctx.shadowBlur = 10;
+        }
+        ctx.beginPath();
+        ctx.arc(px, py, p.rel ? 4.2 : 2.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      stages.forEach((st, idx) => {
+        const bw = Math.min(138, W * 0.18);
+        const bh = 96;
+        const bx = st.x - bw / 2;
+        const by = qy - bh / 2;
+        ctx.save();
+        ctx.fillStyle = '#131926';
+        ctx.strokeStyle = st.active ? st.color : 'rgba(148,163,184,0.2)';
+        ctx.lineWidth = st.active ? 2 : 1;
+        if (st.active) {
+          ctx.shadowColor = st.color;
+          ctx.shadowBlur = 14;
+        }
+        roundRect(ctx, bx, by, bw, bh, 12);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = C.text;
+        ctx.font = 'bold 12px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText(st.title, st.x, by + 30);
+        ctx.fillStyle = C.muted;
+        ctx.font = '11px system-ui';
+        ctx.fillText(st.sub, st.x, by + 48);
+
+        if (idx === 2) {
+          for (let r = 0; r < 3; r++) {
+            ctx.fillStyle = r === 0 ? C.rel : 'rgba(52,211,153,0.45)';
+            roundRect(ctx, bx + 16, by + 60 + r * 10, (bw - 32) * (1 - r * 0.2), 6, 3);
+            ctx.fill();
+          }
+        } else {
+          ctx.fillStyle = st.color;
+          for (let r = 0; r < 4; r++) {
+            const pulse = 0.5 + 0.5 * Math.sin(t * 0.08 + r + idx);
+            ctx.globalAlpha = 0.35 + pulse * 0.65;
+            ctx.beginPath();
+            ctx.arc(bx + 24 + r * ((bw - 48) / 3), by + 72, 4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        }
+      });
+
+      ctx.save();
+      const pulseR = 34 + Math.sin(t * 0.06) * 3;
+      const grad = ctx.createRadialGradient(qx, qy, 6, qx, qy, pulseR + 18);
+      grad.addColorStop(0, 'rgba(56,189,248,0.45)');
+      grad.addColorStop(1, 'rgba(56,189,248,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(qx, qy, pulseR + 18, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = C.query;
+      ctx.lineWidth = 2.5;
+      ctx.shadowColor = C.query;
+      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      ctx.arc(qx, qy, 32, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = C.query;
+      ctx.font = 'bold 12px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText('QUERY', qx, qy - 2);
+      ctx.fillStyle = C.text;
+      ctx.font = '10px ui-monospace, monospace';
+      ctx.fillText('"naacl dates"', qx, qy + 13);
+    }
+
+    observeResize(canvas, () => {
+      ({ ctx, width: W, height: H } = setupCanvas(canvas));
+      drawHero();
+    });
+
+    drawHero();
+    (function loopHero() {
+      t++;
+      drawHero();
+      requestAnimationFrame(loopHero);
+    })();
+  } catch (err) {
+    console.error('Hero init error:', err);
+  }
+
+  /* ---------------------------------------------------------
+     CHAPTER 1: TWO-POINTER POSTING LIST MERGE
+     --------------------------------------------------------- */
+  try {
+    const canvas = document.getElementById('ch1Canvas');
+    let { ctx, width: W, height: H } = setupCanvas(canvas);
+
+    const DOC_TITLES = {
+      0: 'NAACL 2021',
+      1: 'NAACL 2022',
+      2: 'ACL 2022',
+      3: 'Top NLP Conf',
+      5: 'EMNLP Call',
+      7: 'NLP Calendar'
+    };
+
+    const LISTS = {
+      naacl:    [0, 1, 3, 5],
+      dates:    [0, 1, 2, 5, 7],
+      calendar: [2, 3, 7],
+      y2021:    [0]
+    };
+
+    let qMode = 'and';
+    let optimize = true;
+    let p1 = 0, p2 = 0, steps = 0, comps = 0;
+    let result = [];
+    let done = false;
+    let lastAction = 'Ready — click Step Forward or Play';
+    let lastMatch = false;
+    let playing = false;
+    let playTimer = null;
+
+    function getActiveLists() {
+      let aName = 'naacl', a = LISTS.naacl;
+      let bName = 'dates', b = LISTS.dates;
+      if (qMode === 'or') { bName = 'calendar'; b = LISTS.calendar; }
+      if (qMode === 'andnot') { bName = '2021'; b = LISTS.y2021; }
+      if (optimize && qMode === 'and' && b.length < a.length) {
+        return { aName: bName, a: b, bName: aName, b: a };
+      }
+      return { aName, a, bName, b };
+    }
+
+    function updateReadout() {
+      document.getElementById('ch1Step').textContent = steps;
+      document.getElementById('ch1Comp').textContent = comps;
+      document.getElementById('ch1Res').textContent = '[ ' + result.join(', ') + ' ]';
+      document.getElementById('ch1Titles').textContent = result.length
+        ? result.map(id => DOC_TITLES[id] || ('Doc ' + id)).join(', ')
+        : 'None yet';
+    }
+
+    function resetCh1() {
+      playing = false;
+      clearInterval(playTimer);
+      document.getElementById('ch1PlayBtn').textContent = 'Play';
+      p1 = 0; p2 = 0; steps = 0; comps = 0;
+      result = []; done = false;
+      lastAction = 'Ready — click Step Forward or Play';
+      lastMatch = false;
+      updateReadout();
+      drawCh1();
+    }
+
+    function stepCh1() {
+      if (done) return;
+      const { a, b } = getActiveLists();
+      steps++;
+      lastMatch = false;
+
+      if (qMode === 'and') {
+        if (p1 >= a.length || p2 >= b.length) {
+          done = true;
+          lastAction = 'Merge complete!';
+        } else {
+          comps++;
+          if (a[p1] === b[p2]) {
+            result.push(a[p1]);
+            lastAction = `Match! Doc ${a[p1]} added to result`;
+            lastMatch = true;
+            p1++; p2++;
+          } else if (a[p1] < b[p2]) {
+            lastAction = `${a[p1]} < ${b[p2]} → advance top pointer`;
+            p1++;
+          } else {
+            lastAction = `${a[p1]} > ${b[p2]} → advance bottom pointer`;
+            p2++;
+          }
+          if (p1 >= a.length || p2 >= b.length) done = true;
+        }
+      } else if (qMode === 'or') {
+        if (p1 >= a.length && p2 >= b.length) {
+          done = true;
+          lastAction = 'Union complete!';
+        } else if (p1 < a.length && (p2 >= b.length || a[p1] < b[p2])) {
+          comps++;
+          result.push(a[p1]);
+          lastAction = `Emit Doc ${a[p1]} from top list`;
+          lastMatch = true;
+          p1++;
+        } else if (p2 < b.length && (p1 >= a.length || b[p2] < a[p1])) {
+          comps++;
+          result.push(b[p2]);
+          lastAction = `Emit Doc ${b[p2]} from bottom list`;
+          lastMatch = true;
+          p2++;
+        } else {
+          comps++;
+          result.push(a[p1]);
+          lastAction = `Both have Doc ${a[p1]} → emit once`;
+          lastMatch = true;
+          p1++; p2++;
+        }
+        if (p1 >= a.length && p2 >= b.length) done = true;
+      } else if (qMode === 'andnot') {
+        if (p1 >= a.length) {
+          done = true;
+          lastAction = 'AND NOT complete!';
+        } else if (p2 >= b.length || a[p1] < b[p2]) {
+          comps++;
+          result.push(a[p1]);
+          lastAction = `Doc ${a[p1]} not in 2021 → keep!`;
+          lastMatch = true;
+          p1++;
+        } else if (a[p1] === b[p2]) {
+          comps++;
+          lastAction = `Doc ${a[p1]} is in 2021 → exclude!`;
+          p1++; p2++;
+        } else {
+          comps++;
+          lastAction = `Advance NOT pointer`;
+          p2++;
+        }
+        if (p1 >= a.length) done = true;
+      }
+
+      if (done && playing) {
+        playing = false;
+        clearInterval(playTimer);
+        document.getElementById('ch1PlayBtn').textContent = 'Play';
+      }
+      updateReadout();
+      drawCh1();
+    }
+
+    function drawCh1() {
+      ctx.clearRect(0, 0, W, H);
+      drawGrid(ctx, W, H, 36);
+      const { aName, a, bName, b } = getActiveLists();
+
+      const startX = 165;
+      const boxW = Math.min(82, (W - 210) / 5.5);
+      const gap = 16;
+      const y1 = 82, y2 = 178, yRes = 282;
+
+      function drawList(label, arr, y, ptr, color) {
+        ctx.fillStyle = color;
+        ctx.font = 'bold 14px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(`${label} (df=${arr.length})`, startX - 22, y + 25);
+
+        arr.forEach((id, idx) => {
+          const x = startX + idx * (boxW + gap);
+          const isPtr = idx === ptr && !done;
+          const isPast = idx < ptr;
+
+          ctx.save();
+          ctx.fillStyle = isPtr ? 'rgba(56,189,248,0.18)' : '#131926';
+          ctx.strokeStyle = isPtr ? color : (isPast ? 'rgba(148,163,184,0.22)' : 'rgba(148,163,184,0.45)');
+          ctx.lineWidth = isPtr ? 2.5 : 1.2;
+          if (isPtr) {
+            ctx.shadowColor = color;
+            ctx.shadowBlur = 14;
+          }
+          roundRect(ctx, x, y, boxW, 42, 8);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = isPast ? C.dim : C.text;
+          ctx.font = 'bold 14px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('Doc ' + id, x + boxW / 2, y + 26);
+
+          if (isPtr) {
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(x + boxW / 2, y - 6);
+            ctx.lineTo(x + boxW / 2 - 7, y - 16);
+            ctx.lineTo(x + boxW / 2 + 7, y - 16);
+            ctx.closePath();
+            ctx.fill();
+          }
+        });
+      }
+
+      drawList(aName, a, y1, p1, C.query);
+      drawList(bName, b, y2, p2, qMode === 'andnot' ? C.neg : C.doc);
+
+      if (!done && p1 < a.length && p2 < b.length) {
+        const x1 = startX + p1 * (boxW + gap) + boxW / 2;
+        const x2 = startX + p2 * (boxW + gap) + boxW / 2;
+        ctx.save();
+        ctx.strokeStyle = a[p1] === b[p2] ? C.rel : 'rgba(251,191,36,0.55)';
+        ctx.setLineDash([5, 5]);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1 + 42);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.fillStyle = C.rel;
+      ctx.font = 'bold 14px ui-monospace, monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText('Result List', startX - 22, yRes + 25);
+
+      if (result.length === 0) {
+        ctx.fillStyle = C.dim;
+        ctx.font = '13px system-ui';
+        ctx.textAlign = 'left';
+        ctx.fillText('[ empty — step forward to merge ]', startX, yRes + 25);
+      } else {
+        result.forEach((id, idx) => {
+          const x = startX + idx * (boxW + gap);
+          ctx.save();
+          ctx.fillStyle = 'rgba(52, 211, 153, 0.16)';
+          ctx.strokeStyle = C.rel;
+          ctx.lineWidth = 2;
+          ctx.shadowColor = C.rel;
+          ctx.shadowBlur = 10;
+          roundRect(ctx, x, yRes, boxW, 42, 8);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = C.rel;
+          ctx.font = 'bold 14px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('Doc ' + id, x + boxW / 2, yRes + 26);
+        });
+      }
+
+      ctx.fillStyle = lastMatch ? C.rel : C.param;
+      ctx.font = '600 13px system-ui';
+      ctx.textAlign = 'left';
+      ctx.fillText('Action: ' + lastAction, 20, 32);
+    }
+
+    document.querySelectorAll('#ch1QueryModes button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#ch1QueryModes button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        qMode = btn.dataset.q;
+        resetCh1();
+      });
+    });
+
+    document.getElementById('ch1OptCheck').addEventListener('change', e => {
+      optimize = e.target.checked;
+      resetCh1();
+    });
+
+    document.getElementById('ch1StepBtn').addEventListener('click', stepCh1);
+    document.getElementById('ch1ResetBtn').addEventListener('click', resetCh1);
+    document.getElementById('ch1PlayBtn').addEventListener('click', () => {
+      if (playing) {
+        playing = false;
+        clearInterval(playTimer);
+        document.getElementById('ch1PlayBtn').textContent = 'Play';
+      } else {
+        if (done) resetCh1();
+        playing = true;
+        document.getElementById('ch1PlayBtn').textContent = 'Pause';
+        playTimer = setInterval(stepCh1, 750);
+      }
+    });
+
+    observeResize(canvas, () => {
+      ({ ctx, width: W, height: H } = setupCanvas(canvas));
+      drawCh1();
+    });
+    updateReadout();
+    drawCh1();
+  } catch (err) {
+    console.error('Chapter 1 init error:', err);
+  }
+
+  /* ---------------------------------------------------------
+     CHAPTER 2: TF-IDF & BM25 INTERACTIVE PLOT + RANKED DOCS
+     --------------------------------------------------------- */
+  try {
+    const canvas = document.getElementById('ch2Canvas');
+    let { ctx, width: W, height: H } = setupCanvas(canvas);
+    const N = 1000, AVGDL = 200;
+
+    const elK = document.getElementById('ch2K');
+    const elB = document.getElementById('ch2B');
+    const elTf = document.getElementById('ch2Tf');
+    const elDl = document.getElementById('ch2Dl');
+    const elDf = document.getElementById('ch2Df');
+
+    const DOCS = [
+      { name: 'Doc A: Concise NAACL 2022', dl: 120, tf: 4, color: C.rel },
+      { name: 'Doc B: Verbose Spam Blog', dl: 750, tf: 14, color: C.neg },
+      { name: 'Doc C: NAACL 2021', dl: 150, tf: 3, color: C.query },
+      { name: 'Doc D: ACL 2022', dl: 200, tf: 1, color: C.doc }
+    ];
+
+    function bm25Term(tf, dl, k, b, idf) {
+      if (tf <= 0) return 0;
+      const B = (1 - b) + b * (dl / AVGDL);
+      return idf * ((k + 1) * tf) / (k * B + tf);
+    }
+
+    function drawCh2() {
+      const k = parseFloat(elK.value);
+      const b = parseFloat(elB.value);
+      const tf = parseFloat(elTf.value);
+      const dl = parseFloat(elDl.value);
+      const df = parseFloat(elDf.value);
+
+      document.getElementById('ch2KVal').textContent = k.toFixed(1);
+      document.getElementById('ch2BVal').textContent = b.toFixed(2);
+      document.getElementById('ch2TfVal').textContent = tf;
+      document.getElementById('ch2DlVal').textContent = dl;
+      document.getElementById('ch2DfVal').textContent = df;
+
+      const idf = Math.log10(N / df);
+      const B = (1 - b) + b * (dl / AVGDL);
+      const sat = tf > 0 ? ((k + 1) * tf) / (k * B + tf) : 0;
+      const score = idf * sat;
+      const tfidf = tf > 0 ? (1 + Math.log10(tf)) * idf : 0;
+
+      document.getElementById('ch2Idf').textContent = idf.toFixed(2);
+      document.getElementById('ch2Bfac').textContent = B.toFixed(2);
+      document.getElementById('ch2Sat').textContent = sat.toFixed(2);
+      document.getElementById('ch2Score').textContent = score.toFixed(2);
+      document.getElementById('ch2Tfidf').textContent = tfidf.toFixed(2);
+
+      ctx.clearRect(0, 0, W, H);
+      drawGrid(ctx, W, H, 36);
+
+      const splitX = W * 0.54;
+
+      const padL = 52, padR = 24, padT = 44, padB = 46;
+      const pw = splitX - padL - padR;
+      const ph = H - padT - padB;
+      const maxTf = 30;
+      const maxY = Math.max(6.5, k + 2.2);
+
+      const tx = v => padL + (v / maxTf) * pw;
+      const ty = v => padT + ph - (Math.min(v, maxY) / maxY) * ph;
+
+      ctx.strokeStyle = C.axis;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(padL, padT);
+      ctx.lineTo(padL, padT + ph);
+      ctx.lineTo(padL + pw, padT + ph);
+      ctx.stroke();
+
+      ctx.fillStyle = C.text;
+      ctx.font = 'bold 13px system-ui';
+      ctx.textAlign = 'left';
+      ctx.fillText('Term Frequency Saturation Curves', padL, 24);
+
+      ctx.fillStyle = C.muted;
+      ctx.font = '11px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('Term Frequency (tf)', padL + pw / 2, H - 14);
+
+      ctx.save();
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.38)';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(padL, ty(k + 1));
+      ctx.lineTo(padL + pw, ty(k + 1));
+      ctx.stroke();
+      ctx.fillStyle = C.param;
+      ctx.textAlign = 'right';
+      ctx.fillText(`Asymptote k+1 = ${(k + 1).toFixed(1)}`, padL + pw, ty(k + 1) - 6);
+      ctx.restore();
+
+      ctx.save();
+      ctx.strokeStyle = 'rgba(251, 113, 133, 0.55)';
+      ctx.setLineDash([5, 5]);
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      for (let x = 0; x <= maxTf; x += 0.5) {
+        const py = ty(x * 0.45);
+        if (x === 0) ctx.moveTo(tx(x), py); else ctx.lineTo(tx(x), py);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      ctx.strokeStyle = C.doc;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let x = 0.2; x <= maxTf; x += 0.4) {
+        const val = 1 + Math.log10(x);
+        if (x === 0.2) ctx.moveTo(tx(x), ty(val)); else ctx.lineTo(tx(x), ty(val));
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      ctx.strokeStyle = C.rel;
+      ctx.lineWidth = 3;
+      ctx.shadowColor = C.rel;
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      for (let x = 0; x <= maxTf; x += 0.25) {
+        const val = x > 0 ? ((k + 1) * x) / (k * B + x) : 0;
+        if (x === 0) ctx.moveTo(tx(x), ty(val)); else ctx.lineTo(tx(x), ty(val));
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      const mx = tx(tf), my = ty(sat);
+      ctx.save();
+      ctx.fillStyle = C.param;
+      ctx.shadowColor = C.param;
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.arc(mx, my, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.font = '11px system-ui';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = C.rel; ctx.fillText('— BM25', padL + 10, padT + 14);
+      ctx.fillStyle = C.doc; ctx.fillText('— 1+log(tf)', padL + 75, padT + 14);
+      ctx.fillStyle = C.neg; ctx.fillText('-- Raw tf (scaled)', padL + 150, padT + 14);
+
+      const rx = splitX + 20;
+      const rw = W - rx - 24;
+
+      ctx.strokeStyle = 'rgba(148,163,184,0.16)';
+      ctx.beginPath();
+      ctx.moveTo(splitX, 18);
+      ctx.lineTo(splitX, H - 18);
+      ctx.stroke();
+
+      ctx.fillStyle = C.text;
+      ctx.font = 'bold 13px system-ui';
+      ctx.textAlign = 'left';
+      ctx.fillText('Live Ranking for Query "naacl dates"', rx, 24);
+
+      const ranked = DOCS.map(d => ({
+        ...d,
+        score: bm25Term(d.tf, d.dl, k, b, idf)
+      })).sort((a, c) => c.score - a.score);
+
+      const maxScore = Math.max(0.1, ...ranked.map(r => r.score));
+
+      ranked.forEach((d, idx) => {
+        const by = 54 + idx * 78;
+        const barW = (d.score / maxScore) * (rw - 20);
+
+        ctx.fillStyle = C.text;
+        ctx.font = '600 12px system-ui';
+        ctx.textAlign = 'left';
+        ctx.fillText(`#${idx + 1}  ${d.name}`, rx, by + 12);
+
+        ctx.fillStyle = C.muted;
+        ctx.font = '11px ui-monospace, monospace';
+        ctx.fillText(`tf=${d.tf}, dl=${d.dl}`, rx, by + 28);
+
+        ctx.fillStyle = 'rgba(148,163,184,0.12)';
+        roundRect(ctx, rx, by + 36, rw - 10, 18, 5);
+        ctx.fill();
+
+        ctx.save();
+        ctx.fillStyle = d.color;
+        ctx.shadowColor = d.color;
+        ctx.shadowBlur = idx === 0 ? 10 : 0;
+        roundRect(ctx, rx, by + 36, Math.max(6, barW), 18, 5);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.fillStyle = C.text;
+        ctx.font = 'bold 11px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(d.score.toFixed(2), rx + rw - 12, by + 12);
+      });
+    }
+
+    [elK, elB, elTf, elDl, elDf].forEach(el => el.addEventListener('input', drawCh2));
+
+    function setPreset(kVal, bVal, activeId) {
+      elK.value = kVal;
+      elB.value = bVal;
+      ['ch2PreStd', 'ch2PreBin', 'ch2PreNoLen'].forEach(id => {
+        document.getElementById(id).classList.toggle('active', id === activeId);
+      });
+      drawCh2();
+    }
+    document.getElementById('ch2PreStd').addEventListener('click', () => setPreset(1.2, 0.75, 'ch2PreStd'));
+    document.getElementById('ch2PreBin').addEventListener('click', () => setPreset(0.0, 0.75, 'ch2PreBin'));
+    document.getElementById('ch2PreNoLen').addEventListener('click', () => setPreset(1.2, 0.0, 'ch2PreNoLen'));
+
+    observeResize(canvas, () => {
+      ({ ctx, width: W, height: H } = setupCanvas(canvas));
+      drawCh2();
+    });
+    drawCh2();
+  } catch (err) {
+    console.error('Chapter 2 init error:', err);
+  }
+
+  /* ---------------------------------------------------------
+     CHAPTER 3: INTERACTIVE RANK-LIST & METRICS EVALUATOR
+     --------------------------------------------------------- */
+  try {
+    const canvas = document.getElementById('ch3Canvas');
+    let { ctx, width: W, height: H } = setupCanvas(canvas);
+    let rels = [0, 1, 0, 2, 0, 0, 1, 1];
+    const elK = document.getElementById('ch3K');
+
+    function disc(rank1) {
+      return rank1 === 1 ? 1 : 1 / Math.log2(rank1);
+    }
+
+    function computeMetrics() {
+      const k = parseInt(elK.value, 10);
+      const totalRel = rels.filter(r => r > 0).length;
+      const relInK = rels.slice(0, k).filter(r => r > 0).length;
+      const pk = relInK / k;
+      const rec = totalRel > 0 ? relInK / totalRel : 0;
+
+      let apSum = 0, hits = 0;
+      rels.forEach((r, idx) => {
+        if (r > 0) {
+          hits++;
+          apSum += hits / (idx + 1);
+        }
+      });
+      const ap = totalRel > 0 ? apSum / totalRel : 0;
+
+      const firstIdx = rels.findIndex(r => r > 0);
+      const rr = firstIdx >= 0 ? 1 / (firstIdx + 1) : 0;
+
+      const cg = rels.reduce((acc, r) => acc + r, 0);
+      let dcg = 0;
+      rels.forEach((r, idx) => { dcg += r * disc(idx + 1); });
+      const ideal = [...rels].sort((a, b) => b - a);
+      let idcg = 0;
+      ideal.forEach((r, idx) => { idcg += r * disc(idx + 1); });
+      const ndcg = idcg > 0 ? dcg / idcg : 0;
+
+      return { k, pk, rec, ap, rr, cg, dcg, idcg, ndcg, ideal };
+    }
+
+    function getSlotRects() {
+      const padX = 28;
+      const gap = 12;
+      const slotW = (W - padX * 2 - gap * 7) / 8;
+      return rels.map((_, i) => ({
+        x: padX + i * (slotW + gap),
+        y: 38,
+        w: slotW,
+        h: 92
+      }));
+    }
+
+    function drawCh3() {
+      const m = computeMetrics();
+      document.getElementById('ch3KVal').textContent = m.k;
+      document.getElementById('ch3KLabel').textContent = m.k;
+      document.getElementById('ch3Pk').textContent = m.pk.toFixed(3);
+      document.getElementById('ch3Rec').textContent = m.rec.toFixed(3);
+      document.getElementById('ch3Ap').textContent = m.ap.toFixed(3);
+      document.getElementById('ch3Rr').textContent = m.rr.toFixed(3);
+      document.getElementById('ch3Cg').textContent = m.cg;
+      document.getElementById('ch3Dcg').textContent = `${m.dcg.toFixed(2)} / ${m.idcg.toFixed(2)}`;
+      document.getElementById('ch3Ndcg').textContent = m.ndcg.toFixed(3);
+
+      ctx.clearRect(0, 0, W, H);
+      drawGrid(ctx, W, H, 36);
+
+      const slots = getSlotRects();
+      const colors = [C.neg, C.param, C.rel];
+      const labels = ['r = 0', 'r = 1', 'r = 2'];
+
+      slots.forEach((s, i) => {
+        const r = rels[i];
+        const col = colors[r];
+        const wgt = disc(i + 1);
+        const contrib = r * wgt;
+
+        ctx.save();
+        ctx.fillStyle = r === 0 ? 'rgba(251,113,133,0.1)' : (r === 1 ? 'rgba(251,191,36,0.14)' : 'rgba(52,211,153,0.18)');
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2;
+        if (r === 2) {
+          ctx.shadowColor = C.rel;
+          ctx.shadowBlur = 12;
+        }
+        roundRect(ctx, s.x, s.y, s.w, s.h, 10);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = C.muted;
+        ctx.font = 'bold 11px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`#${i + 1}`, s.x + s.w / 2, s.y + 18);
+
+        ctx.fillStyle = col;
+        ctx.font = 'bold 14px system-ui';
+        ctx.fillText(labels[r], s.x + s.w / 2, s.y + 44);
+
+        ctx.fillStyle = C.text;
+        ctx.font = '10px ui-monospace, monospace';
+        ctx.fillText(`w=${wgt.toFixed(2)}`, s.x + s.w / 2, s.y + 64);
+        ctx.fillStyle = C.rel;
+        ctx.fillText(`+${contrib.toFixed(2)}`, s.x + s.w / 2, s.y + 80);
+      });
+
+      const cutSlot = slots[m.k - 1];
+      const cutX = cutSlot.x + cutSlot.w + 6;
+      ctx.save();
+      ctx.strokeStyle = C.query;
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([6, 4]);
+      ctx.shadowColor = C.query;
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.moveTo(cutX, 20);
+      ctx.lineTo(cutX, 145);
+      ctx.stroke();
+      ctx.fillStyle = C.query;
+      ctx.font = 'bold 11px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`Cutoff k=${m.k}`, cutX, 16);
+      ctx.restore();
+
+      const bTop = 178, bBot = H - 34;
+      const bH = bBot - bTop;
+
+      ctx.fillStyle = C.text;
+      ctx.font = 'bold 12px system-ui';
+      ctx.textAlign = 'left';
+      ctx.fillText('Logarithmic Discount Curve 1/log₂(i) & DCG Contribution', 28, bTop - 10);
+
+      slots.forEach((s, i) => {
+        const cx = s.x + s.w / 2;
+        const actH = (rels[i] * disc(i + 1) / 2) * bH;
+        const idlH = (m.ideal[i] * disc(i + 1) / 2) * bH;
+
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.14)';
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+        ctx.lineWidth = 1;
+        roundRect(ctx, cx - 16, bBot - idlH, 14, idlH, 3);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = colors[rels[i]];
+        roundRect(ctx, cx + 2, bBot - actH, 14, actH, 3);
+        ctx.fill();
+      });
+
+      ctx.save();
+      ctx.strokeStyle = C.query;
+      ctx.lineWidth = 2.5;
+      ctx.shadowColor = C.query;
+      ctx.shadowBlur = 8;
+      ctx.beginPath();
+      slots.forEach((s, i) => {
+        const cx = s.x + s.w / 2;
+        const cy = bBot - disc(i + 1) * bH * 0.92;
+        if (i === 0) ctx.moveTo(cx, cy); else ctx.lineTo(cx, cy);
+      });
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    canvas.addEventListener('click', e => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const slots = getSlotRects();
+      slots.forEach((s, i) => {
+        if (mx >= s.x && mx <= s.x + s.w && my >= s.y && my <= s.y + s.h) {
+          rels[i] = (rels[i] + 1) % 3;
+          drawCh3();
+        }
+      });
+    });
+
+    elK.addEventListener('input', drawCh3);
+    document.getElementById('ch3SortIdeal').addEventListener('click', () => {
+      rels.sort((a, b) => b - a);
+      drawCh3();
+    });
+    document.getElementById('ch3Shuffle').addEventListener('click', () => {
+      for (let i = rels.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [rels[i], rels[j]] = [rels[j], rels[i]];
+      }
+      drawCh3();
+    });
+    document.getElementById('ch3Swap14').addEventListener('click', () => {
+      [rels[0], rels[3]] = [rels[3], rels[0]];
+      drawCh3();
+    });
+
+    function setCh3Pre(arr, id) {
+      rels = [...arr];
+      ['ch3PreLec', 'ch3PreNav', 'ch3PreLate'].forEach(pid => {
+        document.getElementById(pid).classList.toggle('active', pid === id);
+      });
+      drawCh3();
+    }
+    document.getElementById('ch3PreLec').addEventListener('click', () => setCh3Pre([0,1,0,2,0,0,1,1], 'ch3PreLec'));
+    document.getElementById('ch3PreNav').addEventListener('click', () => setCh3Pre([2,0,0,0,0,0,0,0], 'ch3PreNav'));
+    document.getElementById('ch3PreLate').addEventListener('click', () => setCh3Pre([0,0,0,0,0,1,2,2], 'ch3PreLate'));
+
+    observeResize(canvas, () => {
+      ({ ctx, width: W, height: H } = setupCanvas(canvas));
+      drawCh3();
+    });
+    drawCh3();
+  } catch (err) {
+    console.error('Chapter 3 init error:', err);
+  }
+});
+</script>
+</body>
+</html>

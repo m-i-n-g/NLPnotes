@@ -1,0 +1,2494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Module 6A · Modern Neural Architectures (Part 1): Transformers &amp; PyTorch Code Walkthrough</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --bg-elev: #131926;
+    --bg-elev2: #182032;
+    --border: #232e47;
+    --border-bright: #334366;
+    --text: #e6edf7;
+    --text-dim: #94a3b8;
+    --text-muted: #64748b;
+
+    /* Semantic Color System */
+    --c-cyan: #38bdf8;
+    --c-cyan-bg: rgba(56, 189, 248, 0.12);
+    --c-gold: #fbbf24;
+    --c-gold-bg: rgba(251, 191, 36, 0.12);
+    --c-green: #34d399;
+    --c-green-bg: rgba(52, 211, 153, 0.12);
+    --c-coral: #fb7185;
+    --c-coral-bg: rgba(251, 113, 133, 0.12);
+    --c-purple: #a78bfa;
+    --c-purple-bg: rgba(167, 139, 250, 0.12);
+
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-serif: Georgia, "Times New Roman", Cambria, serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html {
+    scroll-behavior: smooth;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+  }
+
+  body {
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(rgba(56, 189, 248, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56, 189, 248, 0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Sticky Nav + Progress */
+  .top-nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(11, 14, 20, 0.88);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0.65rem 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .nav-brand {
+    font-weight: 700;
+    font-size: 0.92rem;
+    letter-spacing: 0.04em;
+    color: var(--text);
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    white-space: nowrap;
+  }
+  .nav-brand:hover {
+    color: var(--c-cyan);
+  }
+  .nav-brand .badge {
+    background: var(--c-cyan-bg);
+    color: var(--c-cyan);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    padding: 0.12rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-family: var(--font-mono);
+  }
+  .nav-links {
+    display: flex;
+    gap: 0.25rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .nav-links a {
+    color: var(--text-dim);
+    text-decoration: none;
+    font-size: 0.78rem;
+    padding: 0.32rem 0.6rem;
+    border-radius: 6px;
+    transition: all 0.2s ease;
+    font-weight: 500;
+  }
+  .nav-links a:hover, .nav-links a.active {
+    color: var(--c-cyan);
+    background: var(--c-cyan-bg);
+  }
+  .nav-links a.part-switch {
+    margin-left: 0.35rem;
+    background: var(--c-purple-bg);
+    color: var(--c-purple);
+    border: 1px solid rgba(167, 139, 250, 0.35);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 600;
+  }
+  .nav-links a.part-switch:hover {
+    background: rgba(167, 139, 250, 0.22);
+    color: #f8fafc;
+    border-color: var(--c-purple);
+  }
+  .progress-track {
+    height: 3px;
+    width: 100%;
+    background: rgba(255,255,255,0.04);
+  }
+  .progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--c-cyan), var(--c-purple), var(--c-gold), var(--c-green));
+    transition: width 0.08s linear;
+  }
+
+  /* Layout Containers */
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0 1.25rem;
+  }
+
+  /* Hero */
+  .hero {
+    padding: 3.2rem 0 2.5rem;
+    position: relative;
+  }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 2rem;
+    align-items: center;
+  }
+  @media (max-width: 860px) {
+    .hero-grid { grid-template-columns: 1fr; }
+  }
+  .hero-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--c-cyan);
+    margin-bottom: 0.75rem;
+    display: inline-block;
+  }
+  .hero h1 {
+    font-size: clamp(1.9rem, 3.8vw, 2.85rem);
+    line-height: 1.15;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    margin-bottom: 1rem;
+    background: linear-gradient(135deg, #f8fafc 20%, #38bdf8 60%, #a78bfa 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .hero-question {
+    background: var(--bg-elev);
+    border-left: 3px solid var(--c-gold);
+    border-top: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: 1rem 1.2rem;
+    border-radius: 0 10px 10px 0;
+    margin: 1.25rem 0;
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 1.05rem;
+    color: #f1f5f9;
+  }
+  .legend-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1rem;
+  }
+  .pill {
+    font-size: 0.75rem;
+    font-family: var(--font-mono);
+    padding: 0.24rem 0.62rem;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    border: 1px solid transparent;
+  }
+  .pill-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .pill-cyan { background: var(--c-cyan-bg); color: var(--c-cyan); border-color: rgba(56,189,248,0.3); }
+  .pill-gold { background: var(--c-gold-bg); color: var(--c-gold); border-color: rgba(251,191,36,0.3); }
+  .pill-green { background: var(--c-green-bg); color: var(--c-green); border-color: rgba(52,211,153,0.3); }
+  .pill-coral { background: var(--c-coral-bg); color: var(--c-coral); border-color: rgba(251,113,133,0.3); }
+  .pill-purple { background: var(--c-purple-bg); color: var(--c-purple); border-color: rgba(167,139,250,0.3); }
+
+  /* Chapter Cards */
+  section.chapter {
+    padding: 2.5rem 0;
+    scroll-margin-top: 64px;
+  }
+  .chapter-card {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.85rem;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.4);
+  }
+  .chapter-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.15rem;
+    padding-bottom: 0.9rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .chapter-num {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--c-gold);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .chapter-title {
+    font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+    font-weight: 750;
+    letter-spacing: -0.015em;
+    color: #f8fafc;
+    margin-top: 0.2rem;
+  }
+  .chapter-tag {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    background: var(--bg-elev2);
+    border: 1px solid var(--border);
+    padding: 0.25rem 0.6rem;
+    border-radius: 6px;
+  }
+
+  /* 3-Step Flow Badges */
+  .step-label {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin: 1.2rem 0 0.45rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .step-label::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .intuition-text {
+    color: #cbd5e1;
+    font-size: 0.96rem;
+    max-width: 88ch;
+  }
+  .intuition-text p + p { margin-top: 0.65rem; }
+
+  /* Info Cards Grid */
+  .info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 0.95rem;
+    margin: 1rem 0 1.2rem;
+  }
+  .info-card {
+    background: #0d1320;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 0.95rem 1.1rem;
+  }
+  .info-card.accent-gold { border-left: 3px solid var(--c-gold); }
+  .info-card.accent-cyan { border-left: 3px solid var(--c-cyan); }
+  .info-card.accent-green { border-left: 3px solid var(--c-green); }
+  .info-card.accent-purple { border-left: 3px solid var(--c-purple); }
+  .info-card.accent-coral { border-left: 3px solid var(--c-coral); }
+  .info-card-title {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #f8fafc;
+    margin-bottom: 0.45rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .info-card p, .info-card ul {
+    font-size: 0.87rem;
+    color: #cbd5e1;
+    line-height: 1.55;
+  }
+  .info-card ul {
+    padding-left: 1.1rem;
+    margin-top: 0.25rem;
+  }
+  .info-card li + li { margin-top: 0.3rem; }
+
+  /* Semantic Inline Colors */
+  .t-cyan { color: var(--c-cyan); font-weight: 600; }
+  .t-gold { color: var(--c-gold); font-weight: 600; }
+  .t-green { color: var(--c-green); font-weight: 600; }
+  .t-coral { color: var(--c-coral); font-weight: 600; }
+  .t-purple { color: var(--c-purple); font-weight: 600; }
+
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.84em;
+    background: rgba(56, 189, 248, 0.08);
+    border: 1px solid rgba(56, 189, 248, 0.18);
+    padding: 0.08rem 0.34rem;
+    border-radius: 5px;
+    color: #e2e8f0;
+  }
+
+  /* Pure HTML/CSS Math Equations */
+  .eq-box {
+    background: #0d121d;
+    border: 1px solid var(--border-bright);
+    border-radius: 12px;
+    padding: 1.15rem 1.4rem;
+    margin: 0.85rem 0 1.25rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+  }
+  .math {
+    font-family: var(--font-serif);
+    font-size: 1.16rem;
+    line-height: 1.5;
+    color: #f8fafc;
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.28rem;
+  }
+  .math i { font-style: italic; }
+  .math sub, .math sup {
+    font-size: 0.72em;
+    line-height: 0;
+  }
+  .frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    margin: 0 0.25rem;
+    line-height: 1.15;
+  }
+  .frac-num {
+    border-bottom: 1.5px solid #94a3b8;
+    padding: 0 0.35rem 0.15rem;
+    text-align: center;
+  }
+  .frac-den {
+    padding: 0.15rem 0.35rem 0;
+    text-align: center;
+  }
+  .eq-live {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    background: var(--bg-elev2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.55rem 0.85rem;
+    color: #e2e8f0;
+    min-width: 220px;
+  }
+  .eq-live-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  .eq-live-row + .eq-live-row { margin-top: 0.25rem; }
+
+  /* Canvas Wrappers (Explicit height guaranteed) */
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    height: 360px;
+    background: #090c12;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .canvas-wrap.hero-canvas-wrap { height: 320px; }
+  .canvas-wrap.tall { height: 400px; }
+  .canvas-wrap.medium { height: 340px; }
+  .canvas-wrap canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Controls Bar */
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    align-items: center;
+    margin-bottom: 0.9rem;
+    background: #0e1420;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+  }
+  .ctrl-group {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+  }
+  .ctrl-label {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .btn {
+    background: var(--bg-elev2);
+    color: var(--text);
+    border: 1px solid var(--border-bright);
+    padding: 0.36rem 0.75rem;
+    border-radius: 7px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    font-family: var(--font-sans);
+  }
+  .btn:hover {
+    border-color: var(--c-cyan);
+    color: var(--c-cyan);
+  }
+  .btn.active {
+    background: var(--c-cyan-bg);
+    border-color: var(--c-cyan);
+    color: var(--c-cyan);
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.18);
+  }
+  .btn.active-gold {
+    background: var(--c-gold-bg);
+    border-color: var(--c-gold);
+    color: var(--c-gold);
+  }
+  .btn.active-green {
+    background: var(--c-green-bg);
+    border-color: var(--c-green);
+    color: var(--c-green);
+  }
+  .btn.active-coral {
+    background: var(--c-coral-bg);
+    border-color: var(--c-coral);
+    color: var(--c-coral);
+  }
+  .btn.active-purple {
+    background: var(--c-purple-bg);
+    border-color: var(--c-purple);
+    color: var(--c-purple);
+  }
+
+  input[type="range"] {
+    accent-color: var(--c-cyan);
+    cursor: pointer;
+    width: 120px;
+  }
+
+  .callout-bar {
+    margin-top: 0.8rem;
+    padding: 0.7rem 1rem;
+    background: rgba(56, 189, 248, 0.06);
+    border: 1px solid rgba(56, 189, 248, 0.2);
+    border-radius: 8px;
+    font-size: 0.85rem;
+    color: #cbd5e1;
+  }
+
+  /* PyTorch Walkthrough Tabs & Code Styling (Ch4) */
+  .tabs-bar {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.75rem;
+    flex-wrap: wrap;
+  }
+  .code-panel {
+    display: none;
+  }
+  .code-panel.active {
+    display: block;
+  }
+  .code-layout {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 1.1rem;
+    align-items: start;
+  }
+  @media (max-width: 860px) {
+    .code-layout { grid-template-columns: 1fr; }
+  }
+  .code-card {
+    background: #090d16;
+    border: 1px solid var(--border-bright);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .code-card-head {
+    background: #101726;
+    border-bottom: 1px solid var(--border);
+    padding: 0.55rem 0.95rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--text-dim);
+  }
+  pre.py-code {
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    line-height: 1.58;
+    color: #e2e8f0;
+    margin: 0;
+  }
+  .py-kw { color: var(--c-purple); font-weight: 600; }
+  .py-fn { color: var(--c-cyan); }
+  .py-num { color: var(--c-gold); }
+  .py-cm { color: #64748b; font-style: italic; }
+  .py-str { color: var(--c-green); }
+  .py-op { color: var(--c-coral); }
+
+  .shape-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+  .shape-step {
+    background: #0d1320;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.78rem 0.95rem;
+  }
+  .shape-step-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.3rem;
+  }
+  .shape-step-name {
+    font-weight: 700;
+    font-size: 0.84rem;
+    color: #f8fafc;
+  }
+  .shape-pill {
+    font-family: var(--font-mono);
+    font-size: 0.73rem;
+    padding: 0.14rem 0.48rem;
+    border-radius: 6px;
+    background: var(--c-cyan-bg);
+    color: var(--c-cyan);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+  }
+  .shape-pill.gold { background: var(--c-gold-bg); color: var(--c-gold); border-color: rgba(251, 191, 36, 0.3); }
+  .shape-pill.green { background: var(--c-green-bg); color: var(--c-green); border-color: rgba(52, 211, 153, 0.3); }
+  .shape-pill.purple { background: var(--c-purple-bg); color: var(--c-purple); border-color: rgba(167, 139, 250, 0.3); }
+  .shape-pill.coral { background: var(--c-coral-bg); color: var(--c-coral); border-color: rgba(251, 113, 133, 0.3); }
+  .shape-step p {
+    font-size: 0.82rem;
+    color: var(--text-dim);
+    line-height: 1.48;
+  }
+
+  /* Hyperparameter Mini Grid */
+  .hp-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 0.65rem;
+    margin-bottom: 1rem;
+  }
+  .hp-item {
+    background: #0d1320;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 0.65rem 0.8rem;
+  }
+  .hp-var {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--c-cyan);
+    font-weight: 600;
+  }
+  .hp-val {
+    font-family: var(--font-mono);
+    font-size: 1.05rem;
+    color: var(--c-gold);
+    font-weight: 700;
+    margin: 0.12rem 0;
+  }
+  .hp-note {
+    font-size: 0.76rem;
+    color: var(--text-dim);
+    line-height: 1.35;
+  }
+
+  /* Synthesis Matrix Table */
+  .table-wrap {
+    overflow-x: auto;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    margin-top: 1rem;
+  }
+  table.synth-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.86rem;
+    text-align: left;
+  }
+  .synth-table th {
+    background: #0e1422;
+    color: #f1f5f9;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 0.9rem 0.95rem;
+    border-bottom: 1px solid var(--border-bright);
+  }
+  .synth-table td {
+    padding: 0.85rem 0.95rem;
+    border-bottom: 1px solid var(--border);
+    color: #cbd5e1;
+    vertical-align: top;
+  }
+  .synth-table tr:last-child td { border-bottom: none; }
+  .synth-table tbody tr:hover { background: rgba(56, 189, 248, 0.04); }
+  .synth-table .model-name {
+    font-weight: 700;
+    color: #f8fafc;
+    white-space: nowrap;
+  }
+
+  /* Continue / Part Navigation Card */
+  .part-nav-card {
+    margin-top: 1.8rem;
+    background: linear-gradient(135deg, rgba(19, 25, 38, 0.96), rgba(24, 32, 50, 0.96));
+    border: 1px solid rgba(167, 139, 250, 0.42);
+    border-radius: 16px;
+    padding: 1.45rem 1.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+    flex-wrap: wrap;
+    text-decoration: none;
+    color: var(--text);
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.38);
+  }
+  .part-nav-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--c-purple);
+    box-shadow: 0 18px 42px rgba(167, 139, 250, 0.16);
+  }
+  .part-nav-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--c-purple);
+    margin-bottom: 0.25rem;
+  }
+  .part-nav-title {
+    font-size: 1.2rem;
+    font-weight: 750;
+    color: #f8fafc;
+  }
+  .part-nav-sub {
+    font-size: 0.87rem;
+    color: var(--text-dim);
+    margin-top: 0.2rem;
+  }
+  .part-nav-cta {
+    background: var(--c-purple-bg);
+    color: var(--c-purple);
+    border: 1px solid rgba(167, 139, 250, 0.5);
+    padding: 0.58rem 1.05rem;
+    border-radius: 9px;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  footer {
+    text-align: center;
+    padding: 2.5rem 1rem 3.5rem;
+    color: var(--text-muted);
+    font-size: 0.82rem;
+    font-family: var(--font-mono);
+  }
+  footer a {
+    color: var(--c-cyan);
+    text-decoration: none;
+  }
+  footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<!-- Sticky Top Navigation -->
+<header class="top-nav">
+  <div class="nav-inner">
+    <a href="index.html" class="nav-brand" title="Back to CS 7650 Course Index">
+      <span class="badge">MODULE 6A</span>
+      <span>Transformers &amp; PyTorch Walkthrough</span>
+    </a>
+    <nav class="nav-links" id="navLinks">
+      <a href="#ch1">1. Pos &amp; Norm</a>
+      <a href="#ch2">2. Self-Attention</a>
+      <a href="#ch3">3. Decoder &amp; Loss</a>
+      <a href="#ch4">4. PyTorch Code</a>
+      <a href="#matrix">Synthesis</a>
+      <a href="module6b_foundation_models_part2.html" class="part-switch">Part 2: BERT, GPT &amp; RLHF &rarr;</a>
+    </nav>
+  </div>
+  <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+</header>
+
+<main class="container">
+
+  <!-- Hero Section -->
+  <section class="hero" id="top">
+    <div class="hero-grid">
+      <div>
+        <span class="hero-eyebrow">Module 6A &bull; Modern Neural Architectures (Part 1 of 2)</span>
+        <h1>Transformers &amp; PyTorch Code Walkthrough</h1>
+        <p class="intuition-text">
+          Recurrent networks compressed history one fragile step at a time. Transformers broke that bottleneck by processing an entire sequence window in parallel—fusing <span class="t-gold">positional geometry</span>, <span class="t-cyan">soft hash-table self-attention</span>, <span class="t-coral">strategic masking</span>, and <span class="t-purple">cross-attention decoding</span> down to exact PyTorch tensor shapes.
+        </p>
+        <div class="hero-question">
+          &ldquo;How do wide parallel windows, multi-head self-attention, encoder&ndash;decoder cross-attention, and tensor reshaping turn static token IDs into contextual sequence models?&rdquo;
+        </div>
+        <div class="legend-pills">
+          <span class="pill pill-cyan"><span class="pill-dot" style="background:var(--c-cyan)"></span>Queries / Inputs (Q, x<sub>s</sub>)</span>
+          <span class="pill pill-gold"><span class="pill-dot" style="background:var(--c-gold)"></span>Keys / Pos Encoding (K, PE)</span>
+          <span class="pill pill-green"><span class="pill-dot" style="background:var(--c-green)"></span>Values / Targets (V, y<sub>s</sub>)</span>
+          <span class="pill pill-coral"><span class="pill-dot" style="background:var(--c-coral)"></span>Masks / KL Loss (M, &#8466;<sub>KL</sub>)</span>
+          <span class="pill pill-purple"><span class="pill-dot" style="background:var(--c-purple)"></span>Softmax / Output Dist (&#375;<sub>s</sub>)</span>
+        </div>
+      </div>
+      <div>
+        <div class="canvas-wrap hero-canvas-wrap">
+          <canvas id="heroCanvas" width="540" height="320"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 1: Positional Embeddings & Layer Normalization -->
+  <section class="chapter" id="ch1">
+    <div class="chapter-card">
+      <div class="chapter-header">
+        <div>
+          <div class="chapter-num">Chapter 01 &bull; Encoder Foundations</div>
+          <h2 class="chapter-title">Parallel Windows, Positional Embeddings &amp; Layer Norm</h2>
+        </div>
+        <span class="chapter-tag">Wide Input &rarr; Sine/Cosine Waves &rarr; Residual</span>
+      </div>
+
+      <div class="step-label">01 &bull; Intuition &amp; Pre-Transformer Context</div>
+      <div class="intuition-text">
+        <p>Before Transformers, sequential neural architectures processed tokens one time-slice at a time so engineers did not have to construct one massively wide network with fixed input and output slots (previously considered inflexible and computationally prohibitive). Transformers flipped that assumption: pick a long fixed context window (e.g., <code>~1,024</code> tokens), pad shorter one-hot sequences with zeros, stack them into a matrix, and exploit modern GPU parallelization to process every token at once.</p>
+        <p>Transformers unite <strong>three core concepts</strong>: (1) a wide parallel <strong>Encoder/Decoder</strong> where the entire input and output sequences enter at once, (2) <strong>Masking</strong> (blacking out tokens for <em>infilling</em> in the middle or <em>continuation</em> at the end—also why Transformers are often called masked language models, echoing Word2Vec&rsquo;s masking intuition), and (3) <strong>Self-Attention</strong> so every time slice flows in parallel and attends to every other slice.</p>
+        <p>Because every token enters simultaneously, the network has <strong>no built-in sense of order</strong>. To solve this, we add <span class="t-gold">Positional Embeddings</span>—sine and cosine waves at different frequencies—so identical tokens at different indices look slightly different. We then branch off an untouched <span class="t-green">Residual copy</span> in the computational graph and apply <span class="t-purple">Layer Normalization</span> (plus trainable affine parameters <i>W, b</i>) so all embedding dimensions share a stable scale.</p>
+      </div>
+
+      <div class="info-grid">
+        <div class="info-card accent-cyan">
+          <div class="info-card-title">
+            <span>Pre-Transformer Recap: RNN &rarr; LSTM &rarr; Seq2Seq</span>
+            <span class="t-cyan">Sequential Era</span>
+          </div>
+          <ul>
+            <li><strong>RNNs:</strong> Process one time-slice at a time, passing hidden state forward step by step.</li>
+            <li><strong>LSTMs:</strong> Improved gating &amp; encoding into the recurrent hidden state to reduce forgetting.</li>
+            <li><strong>Seq2Seq + Attention:</strong> Collects encoder hidden states across time steps so a side-by-side decoder can attend to them alongside its own previous-step token input.</li>
+            <li><strong>Notation:</strong> Encoder takes inputs <span class="t-cyan"><i>x<sub>s</sub></i></span> and produces hidden states <span class="t-gold"><i>h<sub>s</sub></i></span>; Decoder takes target inputs <span class="t-green"><i>y<sub>s</sub></i></span> and outputs predictions <span class="t-purple"><i>&#375;<sub>s</sub></i></span>; training <span class="t-coral">loss is computed on <i>&#375;<sub>s</sub></i></span>.</li>
+          </ul>
+        </div>
+        <div class="info-card accent-gold">
+          <div class="info-card-title">
+            <span>Compute Milestone: Parallelization Unlocks Scale</span>
+            <span class="t-gold">2017 &rarr; 2020</span>
+          </div>
+          <ul>
+            <li><strong>2017 &mdash; First Transformer:</strong> <span class="t-gold">65M parameters</span> trained on <span class="t-cyan">8 GPUs</span> for <span class="t-green">3.5 days</span>. Proved parallel self-attention outperforms recurrence at a fraction of sequential training time.</li>
+            <li><strong>2020 &mdash; GPT-3 Scale-Up:</strong> <span class="t-purple">175B parameters</span> trained on <span class="t-cyan">1,024 GPUs</span> for <span class="t-gold">1 month</span> (explored further in <a href="module6b_foundation_models_part2.html" style="color:var(--c-purple);">Module 6B</a>).</li>
+            <li><strong>Why Wide Windows Won:</strong> Fixed windows (~1,024+ tokens) with zero-padding eliminated sequence-length rigidity while saturating matrix-multiply GPU hardware.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="step-label">02 &bull; Color-Coded Equations</div>
+      <div class="eq-box">
+        <div>
+          <div class="math">
+            <span class="t-gold">PE</span>(<span class="t-cyan">pos</span>, 2<i>i</i>) = sin
+            <span class="frac">
+              <span class="frac-num"><span class="t-cyan">pos</span></span>
+              <span class="frac-den">10000<sup>2<i>i</i> / <i>d</i></sup></span>
+            </span>
+            &nbsp;&nbsp;,&nbsp;&nbsp;
+            <span class="t-gold">PE</span>(<span class="t-cyan">pos</span>, 2<i>i</i>+1) = cos
+            <span class="frac">
+              <span class="frac-num"><span class="t-cyan">pos</span></span>
+              <span class="frac-den">10000<sup>2<i>i</i> / <i>d</i></sup></span>
+            </span>
+          </div>
+          <div class="math" style="margin-top:0.65rem;">
+            <span class="t-purple"><i>x</i>&prime;</span> =
+            <span class="frac">
+              <span class="frac-num"><span class="t-cyan"><i>x</i></span> &minus; <span class="t-gold">&mu;</span>(<span class="t-cyan"><i>x</i></span>)</span>
+              <span class="frac-den"><span class="t-gold">&sigma;</span>(<span class="t-cyan"><i>x</i></span>) + &epsilon;</span>
+            </span>
+            &nbsp;&nbsp;&rarr;&nbsp;&nbsp;
+            <span class="t-purple"><i>x</i>&Prime;</span> = <span class="t-green"><i>W</i></span>&middot;<span class="t-purple"><i>x</i>&prime;</span> + <span class="t-green"><i>b</i></span>
+          </div>
+        </div>
+        <div class="eq-live" id="ch1Live">
+          <div class="eq-live-row"><span>Token A pos:</span><span class="t-cyan" id="ch1PosAVal">4</span></div>
+          <div class="eq-live-row"><span>Token B pos:</span><span class="t-gold" id="ch1PosBVal">22</span></div>
+          <div class="eq-live-row"><span>PE Cosine Sim:</span><span class="t-green" id="ch1CosVal">0.00</span></div>
+          <div class="eq-live-row"><span>Norm &mu; / &sigma;:</span><span class="t-purple" id="ch1NormVal">0.00 / 1.00</span></div>
+        </div>
+      </div>
+
+      <div class="step-label">03 &bull; Interactive Simulation</div>
+      <div class="controls">
+        <div class="ctrl-group">
+          <span class="ctrl-label">Token A Pos:</span>
+          <input type="range" id="ch1PosA" min="0" max="48" value="4">
+        </div>
+        <div class="ctrl-group">
+          <span class="ctrl-label">Token B Pos:</span>
+          <input type="range" id="ch1PosB" min="0" max="48" value="22">
+        </div>
+        <div class="ctrl-group">
+          <button class="btn active-purple" id="ch1ToggleNorm">LayerNorm: ON</button>
+          <button class="btn" id="ch1PlayBtn">Animate Wave</button>
+        </div>
+      </div>
+      <div class="canvas-wrap medium">
+        <canvas id="ch1Canvas" width="960" height="340"></canvas>
+      </div>
+      <div class="callout-bar" id="ch1Callout">
+        Drag <strong>Token A</strong> and <strong>Token B</strong> across positions 0&ndash;48. Even when two tokens are the exact same word, their multi-frequency <span class="t-gold">sin/cos positional signatures</span> make their combined embeddings distinguishable.
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 2: Single- & Multi-Headed Self-Attention -->
+  <section class="chapter" id="ch2">
+    <div class="chapter-card">
+      <div class="chapter-header">
+        <div>
+          <div class="chapter-num">Chapter 02 &bull; Core Mechanism</div>
+          <h2 class="chapter-title">Self-Attention &amp; Multi-Headed Subspaces</h2>
+        </div>
+        <span class="chapter-tag">Soft Hash Table: Q &middot; K&#7488; &rarr; Mask &rarr; Softmax &rarr; &times;V</span>
+      </div>
+
+      <div class="step-label">01 &bull; Intuition</div>
+      <div class="intuition-text">
+        <p>Think of self-attention as a <strong>soft hash table</strong>. Each token&rsquo;s normalized embedding makes three copies transformed by learned affine projections: a <span class="t-cyan">Query (Q)</span> asking &ldquo;what context do I need?&rdquo;, a <span class="t-gold">Key (K)</span> advertising &ldquo;what do I represent?&rdquo;, and a <span class="t-green">Value (V)</span> carrying its actual content. Learning happens inside these projections so retrieval yields the most informative hidden states. Multiplying <span class="t-cyan">Q</span>&times;<span class="t-gold">K&#7488;</span> computes fuzzy match scores; <span class="t-coral">Masking</span> drives forbidden positions toward zero; <span class="t-purple">Softmax</span> concentrates probability mass on the best matches; multiplying by <span class="t-green">V</span> blends (&ldquo;jumbles&rdquo;) attended embeddings; a linear output layer reshapes the result, and adding the untouched <strong>Residual</strong> preserves the original token in its original order—reinforcing or inhibiting features without erasing identity.</p>
+        <p>With single-headed attention, each token tends to focus on one dominant partner. <strong>Multi-Headed Self-Attention</strong> splits the embedding into <i>h</i> independent subspaces of size <code>embed_len / num_heads</code> (any lost per-head width can be compensated by widening <code>d_embed</code> earlier), letting one word attend to multiple semantic roles simultaneously (e.g., <em>&ldquo;planet&rdquo;</em> attending to both <em>&ldquo;alien&rdquo;</em> and <em>&ldquo;earth&rdquo;</em>).</p>
+      </div>
+
+      <div class="step-label">02 &bull; Color-Coded Equations</div>
+      <div class="eq-box">
+        <div>
+          <div class="math">
+            Attention(<span class="t-cyan"><i>Q</i></span>, <span class="t-gold"><i>K</i></span>, <span class="t-green"><i>V</i></span>) =
+            <span class="t-purple">softmax</span>&Bigl(
+            <span class="frac">
+              <span class="frac-num"><span class="t-cyan"><i>Q</i></span> &middot; <span class="t-gold"><i>K</i></span><sup>T</sup></span>
+              <span class="frac-den">&radic;<span class="t-gold"><i>d</i><sub><i>k</i></sub></span></span>
+            </span>
+            + <span class="t-coral"><i>M</i></span>
+            &Bigr) &middot; <span class="t-green"><i>V</i></span>
+          </div>
+          <div class="math" style="margin-top:0.55rem; font-size:1.02rem;">
+            <span class="t-purple">MultiHead</span> = Concat(head<sub>1</sub>, &hellip;, head<sub><i>h</i></sub>) &middot; <i>W<sub>O</sub></i>
+            &nbsp;&nbsp;,&nbsp;&nbsp;
+            dim(head<sub><i>j</i></sub>) =
+            <span class="frac">
+              <span class="frac-num">embed_len</span>
+              <span class="frac-den">num_heads</span>
+            </span>
+          </div>
+        </div>
+        <div class="eq-live" id="ch2Live">
+          <div class="eq-live-row"><span>Query Token:</span><span class="t-cyan" id="ch2QName">"it"</span></div>
+          <div class="eq-live-row"><span>Top Attended Key:</span><span class="t-gold" id="ch2TopKey">"alien" (0.76)</span></div>
+          <div class="eq-live-row"><span>Active Heads:</span><span class="t-purple" id="ch2HeadInfo">Multi-Head (3)</span></div>
+        </div>
+      </div>
+
+      <div class="step-label">03 &bull; Interactive Simulation (Click any word in the sentence!)</div>
+      <div class="controls">
+        <div class="ctrl-group">
+          <span class="ctrl-label">Head:</span>
+          <button class="btn active-purple" data-head="all">Multi-Head (All 3)</button>
+          <button class="btn" data-head="0">Head 1 (Entity)</button>
+          <button class="btn" data-head="1">Head 2 (Place)</button>
+          <button class="btn" data-head="2">Head 3 (Action)</button>
+        </div>
+        <div class="ctrl-group">
+          <span class="ctrl-label">Mask:</span>
+          <button class="btn active" data-mask="none">None</button>
+          <button class="btn" data-mask="hide">Mask "hide"</button>
+          <button class="btn" data-mask="causal">Causal</button>
+        </div>
+        <div class="ctrl-group">
+          <span class="ctrl-label">Sharpness:</span>
+          <input type="range" id="ch2Temp" min="0.4" max="2.5" step="0.1" value="1.2">
+        </div>
+      </div>
+      <div class="canvas-wrap tall">
+        <canvas id="ch2Canvas" width="960" height="400"></canvas>
+      </div>
+      <div class="callout-bar" id="ch2Callout">
+        Click any token above (try <strong>&ldquo;it&rdquo;</strong>, <strong>&ldquo;planet&rdquo;</strong>, or <strong>&ldquo;alien&rdquo;</strong>). Watch how different heads specialize in different subspaces, and toggle <strong>Mask &ldquo;hide&rdquo;</strong> or <strong>Causal</strong> to see masked columns drop to 0.00 before Softmax.
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 3: Transformer Decoder, Cross-Attention & Loss -->
+  <section class="chapter" id="ch3">
+    <div class="chapter-card">
+      <div class="chapter-header">
+        <div>
+          <div class="chapter-num">Chapter 03 &bull; Cross-Attention &amp; Reconstruction</div>
+          <h2 class="chapter-title">Transformer Decoder, Generator &amp; KL-Divergence Loss</h2>
+        </div>
+        <span class="chapter-tag">Decoder Q &rarr; Encoder K, V &rarr; Vocab Log-Softmax</span>
+      </div>
+
+      <div class="step-label">01 &bull; Intuition</div>
+      <div class="intuition-text">
+        <p>The Decoder mirrors the Encoder at the bottom—embedding ground-truth target tokens <span class="t-green"><i>y</i></span> (as if Seq2Seq were teacher-forced, with masked target position(s)), adding positional embeddings, saving a residual copy, and applying Layer Normalization. The crucial architectural twist is <strong>Cross-Attention</strong>: the Decoder generates <strong>only <span class="t-cyan">Q</span></strong>, while the Encoder&rsquo;s final hidden state is copied into <strong><span class="t-gold">K</span> and <span class="t-green">V</span></strong>. In effect, the Decoder queries against the Encoder&rsquo;s learned hash table to select the most informative source hidden states.</p>
+        <p>After adding the residual and passing through a second Layer Norm + Feed-Forward Network (FFN) block, a <strong>Generator</strong> expands each vector from <code>d_embed</code> out to <code>vocab_size</code>, applies <span class="t-purple">Log Softmax</span>, and produces a log-probability distribution over vocabulary tokens. Training loss (<span class="t-coral">KL-Divergence</span>) is computed <strong>strictly at the masked position(s)</strong> between predicted <span class="t-purple"><i>&#375;</i><sub>masked</sub></span> and ground truth <span class="t-green"><i>y</i><sub>masked</sub></span>.</p>
+      </div>
+
+      <div class="info-grid">
+        <div class="info-card accent-purple">
+          <div class="info-card-title">
+            <span>FFN Expand &amp; Compress Rationale</span>
+            <span class="t-purple">d_embed &rarr; d_ff &rarr; d_embed</span>
+          </div>
+          <p>After saving a second residual and normalizing, each token passes through a two-layer feed-forward network (e.g., <code>512 &rarr; 2048 &rarr; 512</code>):</p>
+          <ul>
+            <li><strong>Expansion (<code>d_embed &rarr; d_ff</code>):</strong> Gives the network extra representational capacity to <em>spread concepts out</em> and disentangle complex contextual mixtures.</li>
+            <li><strong>Compression (<code>d_ff &rarr; d_embed</code>):</strong> Forces the network to <em>make compromises</em>—re-packing those expanded features into a newly organized embedding configuration before re-applying the residual.</li>
+          </ul>
+        </div>
+        <div class="info-card accent-green">
+          <div class="info-card-title">
+            <span>Deep Stacking: k Encoder &amp; n Decoder Layers</span>
+            <span class="t-green">Depth &times; Refinement</span>
+          </div>
+          <ul>
+            <li><strong>Encoder Stack (<i>k</i> layers):</strong> Repeat multi-head self-attention + residual + LayerNorm + FFN <strong><i>k</i> times</strong> to produce a final stack of <i>L</i> refined hidden states (one per input token), followed by a final Encoder Layer Norm.</li>
+            <li><strong>Decoder Stack (<i>n</i> layers):</strong> Repeat masked self-attention + encoder&ndash;decoder cross-attention + FFN <strong><i>n</i> times</strong> before handing the final target states to the Generator.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="step-label">02 &bull; Color-Coded Equations</div>
+      <div class="eq-box">
+        <div>
+          <div class="math">
+            CrossAttn(<span class="t-cyan"><i>Q</i><sub>dec</sub></span>, <span class="t-gold"><i>K</i><sub>enc</sub></span>, <span class="t-green"><i>V</i><sub>enc</sub></span>) =
+            <span class="t-purple">softmax</span>(<span class="t-cyan"><i>Q</i><sub>dec</sub></span>&middot;<span class="t-gold"><i>K</i><sub>enc</sub></span><sup>T</sup> / &radic;<i>d<sub>k</sub></i> + <span class="t-coral"><i>M</i></span>) &middot; <span class="t-green"><i>V</i><sub>enc</sub></span>
+          </div>
+          <div class="math" style="margin-top:0.6rem;">
+            <span class="t-coral">&#8466;<sub>KL</sub></span> =
+            &sum;<sub><i>v</i> &isin; Vocab</sub>
+            <span class="t-green"><i>y</i><sub>masked</sub></span>(<i>v</i>) &middot; log
+            <span class="frac">
+              <span class="frac-num"><span class="t-green"><i>y</i><sub>masked</sub></span>(<i>v</i>)</span>
+              <span class="frac-den"><span class="t-purple"><i>&#375;</i><sub>masked</sub></span>(<i>v</i>)</span>
+            </span>
+            = &minus;log <span class="t-purple"><i>&#375;</i><sub>masked</sub></span>(<span class="t-green"><i>v</i>*</span>)
+          </div>
+        </div>
+        <div class="eq-live">
+          <div class="eq-live-row"><span>Pipeline Stage:</span><span class="t-cyan" id="ch3StageLabel">1. Cross-Attention</span></div>
+          <div class="eq-live-row"><span>True Token Prob &#375;:</span><span class="t-purple" id="ch3ProbVal">0.68</span></div>
+          <div class="eq-live-row"><span>KL Loss &#8466;:</span><span class="t-coral" id="ch3LossVal">0.386</span></div>
+        </div>
+      </div>
+
+      <div class="step-label">03 &bull; Interactive Simulation</div>
+      <div class="controls">
+        <div class="ctrl-group">
+          <span class="ctrl-label">Step:</span>
+          <button class="btn active" data-dstep="0">1. Enc &rarr; K, V</button>
+          <button class="btn" data-dstep="1">2. Dec Q &times; K&#7488;</button>
+          <button class="btn" data-dstep="2">3. FFN Expand/Compress</button>
+          <button class="btn" data-dstep="3">4. Generator &amp; KL Loss</button>
+        </div>
+        <div class="ctrl-group">
+          <span class="ctrl-label">Predicted P(y<sub>masked</sub>):</span>
+          <input type="range" id="ch3PredProb" min="0.05" max="0.98" step="0.01" value="0.68">
+        </div>
+      </div>
+      <div class="canvas-wrap tall">
+        <canvas id="ch3Canvas" width="960" height="400"></canvas>
+      </div>
+      <div class="callout-bar" id="ch3Callout">
+        Step through the Decoder dataflow. Slide <strong>Predicted P(y<sub>masked</sub>)</strong> down toward 0.05 to watch the <span class="t-coral">KL-Divergence reconstruction loss</span> spike sharply, driving steeper backpropagation updates.
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 4 (NEW): PyTorch Transformer Code & Tensor-Shape Walkthrough -->
+  <section class="chapter" id="ch4">
+    <div class="chapter-card">
+      <div class="chapter-header">
+        <div>
+          <div class="chapter-num">Chapter 04 &bull; Implementation Walkthrough</div>
+          <h2 class="chapter-title">PyTorch Transformer Code &amp; Tensor-Shape Walkthrough</h2>
+        </div>
+        <span class="chapter-tag">Mark Riedl &bull; Sections 1.1 &ndash; 3 &bull; (B, H, L, d<sub>k</sub>)</span>
+      </div>
+
+      <div class="step-label">01 &bull; Code Analysis Overview</div>
+      <div class="intuition-text">
+        <p>Following Prof. Mark Riedl&rsquo;s annotated PyTorch notebook (<a href="https://github.com/markriedl/transformer-walkthrough" target="_blank" rel="noopener" style="color:var(--c-cyan);">github.com/markriedl/transformer-walkthrough</a>), tracking exact <strong>tensor shapes</strong> at each line demystifies how multi-head attention, masking, residuals, cross-attention, and KL-divergence loss are actually executed in PyTorch. Use the interactive tabs below to step from hyperparameter &amp; dummy-mask setup through Encoder Sections 1.1&ndash;1.3 and Decoder/Generator Sections 2&ndash;3.</p>
+      </div>
+
+      <div class="step-label">02 &bull; Interactive Walkthrough Tabs</div>
+      <div class="tabs-bar" id="ch4Tabs">
+        <button class="btn active" data-ctab="setup">1. Hyperparameters &amp; Dummy Masks</button>
+        <button class="btn" data-ctab="encoder">2. Encoder &amp; Self-Attention (Sec 1.1&ndash;1.3)</button>
+        <button class="btn" data-ctab="decoder">3. Decoder Cross-Attn &amp; Generator (Sec 2&ndash;3)</button>
+      </div>
+
+      <!-- TAB 1: Hyperparameters & Dummy Data/Masks -->
+      <div class="code-panel active" id="ch4PanelSetup">
+        <div class="hp-grid">
+          <div class="hp-item">
+            <div class="hp-var">d_embed</div>
+            <div class="hp-val">512</div>
+            <div class="hp-note">Embedding width across attention modules</div>
+          </div>
+          <div class="hp-item">
+            <div class="hp-var">num_heads</div>
+            <div class="hp-val">8 &rarr; d<sub>k</sub>=64</div>
+            <div class="hp-note">Parallel heads; 512 / 8 = 64 dims per head</div>
+          </div>
+          <div class="hp-item">
+            <div class="hp-var">num_batches</div>
+            <div class="hp-val">1</div>
+            <div class="hp-note">Single batch so tensor shapes stay transparent</div>
+          </div>
+          <div class="hp-item">
+            <div class="hp-var">vocab</div>
+            <div class="hp-val">50,000</div>
+            <div class="hp-note">Vocabulary size for embedding &amp; Generator</div>
+          </div>
+          <div class="hp-item">
+            <div class="hp-var">max_len</div>
+            <div class="hp-val">5,000</div>
+            <div class="hp-note">Max sequence length for precomputed PE table</div>
+          </div>
+          <div class="hp-item">
+            <div class="hp-var">n_layers</div>
+            <div class="hp-val">1</div>
+            <div class="hp-note">Walkthrough layer count (scales to <i>k</i> / <i>n</i>)</div>
+          </div>
+          <div class="hp-item">
+            <div class="hp-var">d_ff</div>
+            <div class="hp-val">2,048</div>
+            <div class="hp-note">4 &times; d_embed FFN expansion hidden width</div>
+          </div>
+          <div class="hp-item">
+            <div class="hp-var">epsilon</div>
+            <div class="hp-val">1e-6</div>
+            <div class="hp-note">Small non-zero floor for LayerNorm stability</div>
+          </div>
+        </div>
+
+        <div class="code-layout">
+          <div class="code-card">
+            <div class="code-card-head">
+              <span>transformer_walkthrough.py &mdash; Setup &amp; Dummy Inputs</span>
+              <span class="t-cyan">PyTorch</span>
+            </div>
+<pre class="py-code"><span class="py-cm"># Core Transformer Walkthrough Hyperparameters</span>
+d_embed     = <span class="py-num">512</span>      <span class="py-cm"># embedding size for attention modules</span>
+num_heads   = <span class="py-num">8</span>        <span class="py-cm"># d_k = d_embed // num_heads = 64</span>
+num_batches = <span class="py-num">1</span>        <span class="py-cm"># batch size B = 1 to trace shapes easily</span>
+vocab       = <span class="py-num">50000</span>    <span class="py-cm"># token vocabulary size</span>
+max_len     = <span class="py-num">5000</span>     <span class="py-cm"># max sequence length for PE lookup table</span>
+n_layers    = <span class="py-num">1</span>        <span class="py-cm"># stacked encoder/decoder layers (k, n)</span>
+d_ff        = <span class="py-num">2048</span>     <span class="py-cm"># FFN expand size (4 * d_embed)</span>
+epsilon     = <span class="py-num">1e-6</span>     <span class="py-cm"># numerical stability constant</span>
+
+<span class="py-cm"># Dummy token indices &amp; masks (e.g., S = src_len, T = tgt_len)</span>
+src = torch.<span class="py-fn">LongTensor</span>([[<span class="py-num">1</span>, <span class="py-num">42</span>, <span class="py-num">19</span>, <span class="py-num">7</span>, <span class="py-num">0</span>]])         <span class="py-cm"># (B=1, S=5)</span>
+tgt = torch.<span class="py-fn">LongTensor</span>([[<span class="py-num">1</span>, <span class="py-num">88</span>, <span class="py-num">12</span>, <span class="py-num">3</span>]])             <span class="py-cm"># (B=1, T=4)</span>
+
+<span class="py-cm"># Source mask blocks &lt;PAD&gt; (0) or masked tokens: (B, 1, S)</span>
+src_mask = (src <span class="py-op">!=</span> <span class="py-num">0</span>).<span class="py-fn">unsqueeze</span>(<span class="py-num">1</span>)
+
+<span class="py-cm"># Target mask combines padding mask + lower-triangular causal mask</span>
+subsequent_mask = torch.<span class="py-fn">tril</span>(torch.<span class="py-fn">ones</span>((<span class="py-num">1</span>, T, T))).<span class="py-fn">bool</span>()
+tgt_mask = (tgt <span class="py-op">!=</span> <span class="py-num">0</span>).<span class="py-fn">unsqueeze</span>(<span class="py-num">1</span>) <span class="py-op">&amp;</span> subsequent_mask</pre>
+          </div>
+          <div class="shape-stack">
+            <div class="shape-step">
+              <div class="shape-step-top">
+                <span class="shape-step-name">Source Token Batch (<code>src</code>)</span>
+                <span class="shape-pill">(B, S) = (1, S)</span>
+              </div>
+              <p>Integer token IDs in <code>[0, vocab)</code>. Setting <code>num_batches = 1</code> preserves the batch axis while keeping debugging transparent.</p>
+            </div>
+            <div class="shape-step">
+              <div class="shape-step-top">
+                <span class="shape-step-name">Source Mask (<code>src_mask</code>)</span>
+                <span class="shape-pill coral">(1, 1, S)</span>
+              </div>
+              <p>Broadcasts across all heads and query positions so padded (<code>0</code>) or masked source columns receive <code>-1e9</code> logits before softmax.</p>
+            </div>
+            <div class="shape-step">
+              <div class="shape-step-top">
+                <span class="shape-step-name">Target Causal Mask (<code>tgt_mask</code>)</span>
+                <span class="shape-pill coral">(1, T, T)</span>
+              </div>
+              <p>Lower-triangular boolean matrix ensuring decoder position <i>t</i> can attend only to positions <code>&le; t</code> (no peeking at future targets).</p>
+            </div>
+            <div class="shape-step">
+              <div class="shape-step-top">
+                <span class="shape-step-name">Head Dimension Split (<code>d_k</code>)</span>
+                <span class="shape-pill gold">512 / 8 = 64</span>
+              </div>
+              <p><code>d_embed</code> must be divisible by <code>num_heads</code> so each head computes attention over a 64-dimensional subspace in parallel.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: Encoder & Self-Attention (Sections 1.1-1.3) -->
+      <div class="code-panel" id="ch4PanelEncoder">
+        <div class="code-layout">
+          <div class="code-card">
+            <div class="code-card-head">
+              <span>encoder.py &mdash; Sections 1.1, 1.2 &amp; 1.3</span>
+              <span class="t-gold">Multi-Head Self-Attention + Final Norm</span>
+            </div>
+<pre class="py-code"><span class="py-cm"># Section 1.1: Token Embedding + Positional Encoding</span>
+x = <span class="py-fn">embed</span>(src) <span class="py-op">*</span> math.<span class="py-fn">sqrt</span>(d_embed)          <span class="py-cm"># (B, S, 512)</span>
+x = x <span class="py-op">+</span> pe[:, :S, :]                         <span class="py-cm"># broadcast PE (1, S, 512)</span>
+
+<span class="py-cm"># Section 1.2: Multi-Head Self-Attention Module</span>
+residual = x                                 <span class="py-cm"># save untouched branch</span>
+x_norm = <span class="py-fn">layer_norm</span>(x, eps=epsilon)          <span class="py-cm"># (B, S, 512)</span>
+
+<span class="py-cm"># Project &amp; reshape into (B, num_heads=8, S, d_k=64)</span>
+d_k = d_embed <span class="py-op">//</span> num_heads
+Q = <span class="py-fn">W_q</span>(x_norm).<span class="py-fn">view</span>(B, S, num_heads, d_k).<span class="py-fn">transpose</span>(<span class="py-num">1</span>, <span class="py-num">2</span>)
+K = <span class="py-fn">W_k</span>(x_norm).<span class="py-fn">view</span>(B, S, num_heads, d_k).<span class="py-fn">transpose</span>(<span class="py-num">1</span>, <span class="py-num">2</span>)
+V = <span class="py-fn">W_v</span>(x_norm).<span class="py-fn">view</span>(B, S, num_heads, d_k).<span class="py-fn">transpose</span>(<span class="py-num">1</span>, <span class="py-num">2</span>)
+
+<span class="py-cm"># Scaled dot-product attention + masking + softmax</span>
+scores = torch.<span class="py-fn">matmul</span>(Q, K.<span class="py-fn">transpose</span>(-<span class="py-num">2</span>, -<span class="py-num">1</span>)) <span class="py-op">/</span> math.<span class="py-fn">sqrt</span>(d_k)
+scores = scores.<span class="py-fn">masked_fill</span>(src_mask.<span class="py-fn">unsqueeze</span>(<span class="py-num">1</span>) <span class="py-op">==</span> <span class="py-num">0</span>, -<span class="py-num">1e9</span>)
+attn   = F.<span class="py-fn">softmax</span>(scores, dim=-<span class="py-num">1</span>)           <span class="py-cm"># (B, 8, S, S)</span>
+out    = torch.<span class="py-fn">matmul</span>(attn, V)               <span class="py-cm"># (B, 8, S, 64)</span>
+
+<span class="py-cm"># Concatenate heads + linear projection + residual + FFN</span>
+out = out.<span class="py-fn">transpose</span>(<span class="py-num">1</span>, <span class="py-num">2</span>).<span class="py-fn">contiguous</span>().<span class="py-fn">view</span>(B, S, d_embed)
+x   = residual <span class="py-op">+</span> <span class="py-fn">W_o</span>(out)                    <span class="py-cm"># (B, S, 512)</span>
+x   = x <span class="py-op">+</span> <span class="py-fn">ffn</span>(<span class="py-fn">layer_norm2</span>(x))                <span class="py-cm"># 512 -&gt; 2048 -&gt; 512</span>
+
+<span class="py-cm"># Section 1.3: Final Encoder Layer Normalization</span>
+memory = <span class="py-fn">final_enc_norm</span>(x)                   <span class="py-cm"># (B, S, 512) -&gt; Decoder K, V</span></pre>
+          </div>
+          <div class="shape-stack">
+            <div class="shape-step">
+              <div class="shape-step-top">
+                <span class="shape-step-name">1.1 Embed + Positional Encoding</span>
+                <span class="shape-pill">(1, S, 512)</span>
+              </div>
+              <p>Looks up each token ID in a <code>(50000, 512)</code> table and adds the precomputed sinusoidal PE slice <code>pe[:, :S, :]</code>.</p>
+            </div>
+            <div class="shape-step">
+              <div class="shape-step-top">
+                <span class="shape-step-name">1.2 Split Heads (<code>view</code> + <code>transpose</code>)</span>
+                <span class="shape-pill gold">(1, 8, S, 64)</span>
+              </div>
+              <p>Moving <code>num_heads=8</code> to axis 1 lets a single batched <code>torch.matmul</code> run all 8 attention heads simultaneously on GPU.</p>
+            </div>
+            <div class="shape-step">
+              <div class="shape-step-top">
+                <span class="shape-step-name">1.2 Attention Scores &amp; Softmax</span>
+                <span class="shape-pill coral">(1, 8, S, S)</span>
+              </div>
+              <p><code>Q @ K.T / &radic;64</code> yields pairwise compatibility per head. Masked cells get <code>-1e9</code> so <code>softmax</code> maps them to <code>0.0</code>.</p>
+            </div>
+            <div class="shape-step">
+              <div class="shape-step-top">
+                <span class="shape-step-name">1.2 Concat + W<sub>O</sub> + Residual + FFN</span>
+                <span class="shape-pill green">(1, S, 512)</span>
+              </div>
+              <p><code>attn @ V</code> produces <code>(1, 8, S, 64)</code>, reshaped back to <code>(1, S, 512)</code>, projected via <code>W_o</code>, merged with residual, then expanded/compressed via FFN (<code>512 &rarr; 2048 &rarr; 512</code>).</p>
+            </div>
+            <div class="shape-step">
+              <div class="shape-step-top">
+                <span class="shape-step-name">1.3 Final Encoder Layer Norm</span>
+                <span class="shape-pill purple">memory: (1, S, 512)</span>
+              </div>
+              <p>Stabilizes the final encoder hidden states before handing <code>memory</code> across to the Decoder as its Key and Value hash table.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: Decoder Cross-Attention & Generator (Sections 2-3) -->
+      <div class="code-panel" id="ch4PanelDecoder">
+        <div class="code-layout">
+          <div class="code-card">
+            <div class="code-card-head">
+              <span>decoder_and_generator.py &mdash; Sections 2 &amp; 3</span>
+              <span class="t-green">Cross-Attention + Vocab KL Loss</span>
+            </div>
+<pre class="py-code"><span class="py-cm"># Section 2: Decoder Masked Self-Attention</span>
+y = <span class="py-fn">embed</span>(tgt) <span class="py-op">*</span> math.<span class="py-fn">sqrt</span>(d_embed) <span class="py-op">+</span> pe[:, :T, :]   <span class="py-cm"># (B, T, 512)</span>
+y = y <span class="py-op">+</span> <span class="py-fn">multihead_attn</span>(
+    Q=<span class="py-fn">norm1</span>(y), K=<span class="py-fn">norm1</span>(y), V=<span class="py-fn">norm1</span>(y), mask=tgt_mask
+)                                                    <span class="py-cm"># (B, T, 512)</span>
+
+<span class="py-cm"># Section 2 (Core): Encoder-Decoder Cross-Attention</span>
+<span class="py-cm"># Q comes from Decoder (B, 8, T, 64); K, V come from Encoder (B, 8, S, 64)</span>
+Q_dec = <span class="py-fn">W_q_x</span>(<span class="py-fn">norm2</span>(y)).<span class="py-fn">view</span>(B, T, <span class="py-num">8</span>, <span class="py-num">64</span>).<span class="py-fn">transpose</span>(<span class="py-num">1</span>, <span class="py-num">2</span>)
+K_enc = <span class="py-fn">W_k_x</span>(memory).<span class="py-fn">view</span>(B, S, <span class="py-num">8</span>, <span class="py-num">64</span>).<span class="py-fn">transpose</span>(<span class="py-num">1</span>, <span class="py-num">2</span>)
+V_enc = <span class="py-fn">W_v_x</span>(memory).<span class="py-fn">view</span>(B, S, <span class="py-num">8</span>, <span class="py-num">64</span>).<span class="py-fn">transpose</span>(<span class="py-num">1</span>, <span class="py-num">2</span>)
+
+x_scores = (Q_dec <span class="py-op">@</span> K_enc.<span class="py-fn">transpose</span>(-<span class="py-num">2</span>, -<span class="py-num">1</span>)) <span class="py-op">/</span> math.<span class="py-fn">sqrt</span>(<span class="py-num">64</span>)  <span class="py-cm"># (B, 8, T, S)</span>
+x_scores = x_scores.<span class="py-fn">masked_fill</span>(src_mask.<span class="py-fn">unsqueeze</span>(<span class="py-num">1</span>) <span class="py-op">==</span> <span class="py-num">0</span>, -<span class="py-num">1e9</span>)
+x_out    = F.<span class="py-fn">softmax</span>(x_scores, dim=-<span class="py-num">1</span>) <span class="py-op">@</span> V_enc               <span class="py-cm"># (B, 8, T, 64)</span>
+
+y = y <span class="py-op">+</span> <span class="py-fn">W_o_x</span>(x_out.<span class="py-fn">transpose</span>(<span class="py-num">1</span>, <span class="py-num">2</span>).<span class="py-fn">contiguous</span>().<span class="py-fn">view</span>(B, T, <span class="py-num">512</span>))
+y = <span class="py-fn">final_dec_norm</span>(y <span class="py-op">+</span> <span class="py-fn">ffn_dec</span>(<span class="py-fn">norm3</span>(y)))                    <span class="py-cm"># (B, T, 512)</span>
+
+<span class="py-cm"># Section 3: Generator (d_embed -&gt; vocab) + Masked KL-Divergence Loss</span>
+logits    = <span class="py-fn">generator_linear</span>(y)                  <span class="py-cm"># (B, T, 50000)</span>
+log_probs = F.<span class="py-fn">log_softmax</span>(logits, dim=-<span class="py-num">1</span>)        <span class="py-cm"># (B, T, 50000)</span>
+loss_fn   = nn.<span class="py-fn">KLDivLoss</span>(reduction=<span class="py-str">"batchmean"</span>)
+loss      = <span class="py-fn">loss_fn</span>(log_probs[:, masked_idx], y_true_dist)</pre>
+          </div>
+          <div class="shape-stack">
+            <div class="shape-step">
+              <div class="shape-step-top">
+                <span class="shape-step-name">2. Masked Decoder Self-Attention</span>
+                <span class="shape-pill">(1, T, 512)</span>
+              </div>
+              <p>Target tokens attend only to permitted target context (<code>tgt_mask</code>) so the decoder cannot cheat by copying masked or future answers.</p>
+            </div>
+            <div class="shape-step">
+              <div class="shape-step-top">
+                <span class="shape-step-name">2. Cross-Attention Score Matrix</span>
+                <span class="shape-pill gold">(1, 8, T, S)</span>
+              </div>
+              <p>Rectangular matrix! <code>Q_dec</code> has length <i>T</i> while <code>K_enc, V_enc</code> have length <i>S</i>—matching every target slot against every source hidden state.</p>
+            </div>
+            <div class="shape-step">
+              <div class="shape-step-top">
+                <span class="shape-step-name">2. Cross-Attn Output &rarr; FFN</span>
+                <span class="shape-pill green">(1, 8, T, 64) &rarr; (1, T, 512)</span>
+              </div>
+              <p>Multiplying <code>(1, 8, T, S) @ (1, 8, S, 64)</code> recovers target length <i>T</i>, concatenates all 8 heads, adds residual, and runs FFN + Final Decoder Norm.</p>
+            </div>
+            <div class="shape-step">
+              <div class="shape-step-top">
+                <span class="shape-step-name">3. Generator + Log-Softmax</span>
+                <span class="shape-pill purple">(1, T, 50000)</span>
+              </div>
+              <p>Projects each 512-dim target vector to 50,000 vocabulary logits and applies <code>log_softmax</code> for numerically stable log probabilities.</p>
+            </div>
+            <div class="shape-step">
+              <div class="shape-step-top">
+                <span class="shape-step-name">3. Masked KL-Divergence Loss</span>
+                <span class="shape-pill coral">Scalar &#8466;<sub>KL</sub></span>
+              </div>
+              <p>Evaluated strictly at the masked position(s) <code>masked_idx</code> between predicted distribution <code>&#375;_masked</code> and ground-truth one-hot/smoothed target <code>y_masked</code>.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout-bar" id="ch4Callout">
+        Notice the critical shape invariant across the entire Transformer: every Encoder sublayer preserves <code>(B, S, d_embed)</code> and every Decoder sublayer preserves <code>(B, T, d_embed)</code>, allowing clean residual additions and arbitrary stacking of <strong><i>k</i> Encoder</strong> and <strong><i>n</i> Decoder</strong> layers.
+      </div>
+    </div>
+  </section>
+
+  <!-- Part 1 Synthesis Table -->
+  <section class="chapter" id="matrix">
+    <div class="chapter-card">
+      <div class="chapter-header">
+        <div>
+          <div class="chapter-num">Module 6A Synthesis</div>
+          <h2 class="chapter-title">Transformer Architecture &amp; Tensor-Flow Summary</h2>
+        </div>
+        <span class="chapter-tag">Part 1 Conceptual Map</span>
+      </div>
+      <div class="table-wrap">
+        <table class="synth-table">
+          <thead>
+            <tr>
+              <th>Component</th>
+              <th>Key Mechanism &amp; Tensor Shape</th>
+              <th>Core Formula / PyTorch Op</th>
+              <th>Why It Matters</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="model-name"><span class="t-cyan">RNN / LSTM / Seq2Seq</span></td>
+              <td>Sequential recurrence; encoder <i>x<sub>s</sub> &rarr; h<sub>s</sub></i>, decoder <i>y<sub>s</sub> &rarr; &#375;<sub>s</sub></i></td>
+              <td><i>h<sub>t</sub></i> = <i>f</i>(<i>h</i><sub><i>t</i>&minus;1</sub>, <i>x<sub>t</sub></i>); loss on <i>&#375;<sub>s</sub></i></td>
+              <td>Motivated wide parallel windows: recurrence avoids wide nets but bottlenecks GPU training</td>
+            </tr>
+            <tr>
+              <td class="model-name"><span class="t-gold">Positional Encoding &amp; LayerNorm</span></td>
+              <td>Multi-frequency sin/cos waves added to <code>(B, S, 512)</code> + residual branch</td>
+              <td><code>x' = (x &minus; &mu;) / (&sigma; + 1e-6)</code>; <code>Wx' + b</code></td>
+              <td>Injects token order into parallel inputs and stabilizes vector scale before attention</td>
+            </tr>
+            <tr>
+              <td class="model-name"><span class="t-purple">Multi-Head Self-Attention</span></td>
+              <td>Soft hash table split across 8 heads: <code>(B, 8, S, 64)</code> &rarr; scores <code>(B, 8, S, S)</code></td>
+              <td><code>softmax(QKᵀ / &radic;d_k + M) @ V</code> + <code>W_o</code> + Residual</td>
+              <td>Each token blends multiple contextual subspaces simultaneously without erasing its original residual</td>
+            </tr>
+            <tr>
+              <td class="model-name"><span class="t-green">FFN Expand &amp; Compress</span></td>
+              <td>Position-wise MLP: <code>512 &rarr; 2048 &rarr; 512</code> stacked <i>k</i> (Enc) / <i>n</i> (Dec) times</td>
+              <td><code>x + Linear(ReLU(Linear(LN(x))))</code></td>
+              <td>Expansion spreads concepts out with extra capacity; compression forces compromises into refined representations</td>
+            </tr>
+            <tr>
+              <td class="model-name"><span class="t-cyan">Decoder Cross-Attention</span></td>
+              <td>Decoder supplies <code>Q (B,8,T,64)</code>; Encoder supplies <code>K, V (B,8,S,64)</code></td>
+              <td><code>scores: (B, 8, T, S)</code> &rarr; <code>out: (B, T, 512)</code></td>
+              <td>Lets each target slot query the Encoder&rsquo;s normalized memory hash table for relevant source context</td>
+            </tr>
+            <tr>
+              <td class="model-name"><span class="t-coral">Generator &amp; KL Loss</span></td>
+              <td>Vocab projection <code>(B, T, 512) &rarr; (B, T, 50000)</code></td>
+              <td><code>F.log_softmax</code> + <code>KLDivLoss</code> at masked position(s)</td>
+              <td>Maps decoder hidden states to log-probabilities and backpropagates strictly from masked targets</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Continue to Part 2 Card -->
+      <a href="module6b_foundation_models_part2.html" class="part-nav-card">
+        <div>
+          <div class="part-nav-eyebrow">Next in Module 6 &bull; Part 2 of 2</div>
+          <div class="part-nav-title">Continue to Module 6B: BERT, GPT, Prompting &amp; RLHF &rarr;</div>
+          <div class="part-nav-sub">See how encoder-only BERT, causal decoder GPT (GPT-2 through GPT-3, OPT &amp; BLOOM), domain fine-tuning, instruction tuning, and RLHF turn Transformers into modern Foundation Models.</div>
+        </div>
+        <span class="part-nav-cta">Open Module 6B &rarr;</span>
+      </a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Module 6A Interactive Visual Explainer &bull; Pure HTML5 Canvas, CSS Typography &amp; Vanilla JavaScript &bull; <a href="index.html">CS 7650 Course Index</a> &bull; <a href="module6b_foundation_models_part2.html">Module 6B &rarr;</a>
+</footer>
+
+<script>
+(function() {
+  'use strict';
+
+  /* =========================================================
+     SHARED UTILITIES & CANVAS DPI HELPER
+     ========================================================= */
+  const C = {
+    bg: '#090c12',
+    card: '#131926',
+    grid: 'rgba(148, 163, 184, 0.08)',
+    border: '#24314a',
+    text: '#e6edf7',
+    dim: '#94a3b8',
+    muted: '#64748b',
+    cyan: '#38bdf8',
+    gold: '#fbbf24',
+    green: '#34d399',
+    coral: '#fb7185',
+    purple: '#a78bfa'
+  };
+
+  function setupCanvas(canvas) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    let w = rect.width;
+    let h = rect.height;
+    if (!w || w < 10) w = parseFloat(canvas.getAttribute('width')) || 800;
+    if (!h || h < 10) h = parseFloat(canvas.getAttribute('height')) || 360;
+    const targetW = Math.round(w * dpr);
+    const targetH = Math.round(h * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h, dpr };
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    const rad = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  }
+
+  function drawGrid(ctx, w, h, step = 32) {
+    ctx.save();
+    ctx.strokeStyle = C.grid;
+    ctx.lineWidth = 1;
+    for (let x = step; x < w; x += step) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+    }
+    for (let y = step; y < h; y += step) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function softmax(arr, temp = 1.0) {
+    const scaled = arr.map(v => v * temp);
+    const maxV = Math.max(...scaled);
+    const exps = scaled.map(v => Math.exp(v - maxV));
+    const sum = exps.reduce((a, b) => a + b, 0) || 1;
+    return exps.map(e => e / sum);
+  }
+
+  /* Scroll progress & active nav highlight */
+  function updateScrollUI() {
+    const scrollTop = window.scrollY || document.documentElement.scrollTop;
+    const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const pct = Math.min(100, Math.max(0, (scrollTop / docH) * 100));
+    const bar = document.getElementById('progressBar');
+    if (bar) bar.style.width = pct.toFixed(1) + '%';
+
+    const sections = ['ch1', 'ch2', 'ch3', 'ch4', 'matrix'];
+    let current = '';
+    for (const id of sections) {
+      const el = document.getElementById(id);
+      if (el && el.getBoundingClientRect().top <= 140) current = id;
+    }
+    document.querySelectorAll('#navLinks a[href^="#"]').forEach(a => {
+      a.classList.toggle('active', a.getAttribute('href') === '#' + current);
+    });
+  }
+  window.addEventListener('scroll', updateScrollUI, { passive: true });
+
+  const redrawRegistry = [];
+
+  /* =========================================================
+     HERO ANIMATED CANVAS (TRANSFORMER ATTENTION & MASKING)
+     ========================================================= */
+  function initHero() {
+    const canvas = document.getElementById('heroCanvas');
+    if (!canvas) return;
+    const tokens = ['The', 'alien', 'landed', 'on', 'earth', '[MASK]', 'planet'];
+    let t = 0;
+
+    function draw() {
+      const { ctx, w, h } = setupCanvas(canvas);
+      ctx.fillStyle = C.bg;
+      ctx.fillRect(0, 0, w, h);
+      drawGrid(ctx, w, h, 28);
+
+      // Subtle background positional sine waves
+      const waveColors = [
+        'rgba(56, 189, 248, 0.16)',
+        'rgba(251, 191, 36, 0.14)',
+        'rgba(167, 139, 250, 0.15)'
+      ];
+      waveColors.forEach((col, idx) => {
+        ctx.beginPath();
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.6;
+        const freq = 0.015 * (idx + 1);
+        const amp = 18 + idx * 7;
+        for (let x = 0; x <= w; x += 4) {
+          const y = h * 0.25 + Math.sin(x * freq + t * (0.9 + idx * 0.35)) * amp;
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      });
+
+      // Mode cycle: Encoder Self-Attention vs Decoder Masked Attention
+      const phase = (Math.sin(t * 0.45) + 1) * 0.5;
+      const isCausal = phase > 0.5;
+
+      // Top status pill
+      ctx.save();
+      roundRect(ctx, 16, 14, 246, 26, 13);
+      ctx.fillStyle = isCausal ? 'rgba(167,139,250,0.14)' : 'rgba(56,189,248,0.14)';
+      ctx.fill();
+      ctx.strokeStyle = isCausal ? C.purple : C.cyan;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = isCausal ? C.purple : C.cyan;
+      ctx.font = '600 11px ui-monospace, monospace';
+      ctx.fillText(isCausal ? 'MODE: DECODER MASKED ATTENTION' : 'MODE: ENCODER SELF-ATTENTION', 28, 31);
+      ctx.restore();
+
+      // Token nodes along bottom third
+      const padX = 44;
+      const spacing = (w - padX * 2) / (tokens.length - 1);
+      const baseY = h * 0.72;
+      const activeIdx = 5;
+
+      // Attention arcs
+      tokens.forEach((tok, i) => {
+        if (i === activeIdx) return;
+        const x1 = padX + activeIdx * spacing;
+        const x2 = padX + i * spacing;
+        const blocked = isCausal && i > activeIdx;
+        const weight = blocked ? 0.12 : (0.35 + 0.65 * Math.abs(Math.sin(t * 1.1 + i * 1.3)));
+        const arcH = 42 + Math.abs(i - activeIdx) * 18;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(x1, baseY - 14);
+        ctx.quadraticCurveTo((x1 + x2) / 2, baseY - 14 - arcH, x2, baseY - 14);
+        if (blocked) {
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = 'rgba(251, 113, 133, 0.55)';
+          ctx.lineWidth = 1.5;
+        } else {
+          ctx.strokeStyle = i % 2 === 0
+            ? `rgba(56, 189, 248, ${0.25 + weight * 0.65})`
+            : `rgba(251, 191, 36, ${0.25 + weight * 0.65})`;
+          ctx.lineWidth = 1.2 + weight * 2.4;
+        }
+        ctx.stroke();
+
+        if (!blocked) {
+          const u = (t * 0.55 + i * 0.17) % 1;
+          const inv = 1 - u;
+          const cx = (x1 + x2) / 2;
+          const cy = baseY - 14 - arcH;
+          const px = inv * inv * x2 + 2 * inv * u * cx + u * u * x1;
+          const py = inv * inv * (baseY - 14) + 2 * inv * u * cy + u * u * (baseY - 14);
+          ctx.fillStyle = C.green;
+          ctx.beginPath();
+          ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      });
+
+      // Draw token pills
+      tokens.forEach((tok, i) => {
+        const x = padX + i * spacing;
+        const isFocus = i === activeIdx;
+        const blocked = isCausal && i > activeIdx;
+        const boxW = Math.max(48, tok.length * 7.6 + 14);
+        const boxH = 28;
+        ctx.save();
+        roundRect(ctx, x - boxW / 2, baseY - boxH / 2, boxW, boxH, 7);
+        ctx.fillStyle = isFocus
+          ? 'rgba(52, 211, 153, 0.18)'
+          : blocked ? 'rgba(251, 113, 133, 0.12)' : '#141c2d';
+        ctx.fill();
+        ctx.strokeStyle = isFocus ? C.green : blocked ? C.coral : '#2b3a59';
+        ctx.lineWidth = isFocus ? 1.8 : 1;
+        ctx.stroke();
+
+        ctx.fillStyle = isFocus ? C.green : blocked ? C.coral : C.text;
+        ctx.font = '600 11.5px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(tok, x, baseY);
+
+        for (let b = 0; b < 5; b++) {
+          const val = Math.sin(i * 1.4 + b * 0.9 + t * 0.5);
+          ctx.fillStyle = val > 0 ? 'rgba(56,189,248,0.65)' : 'rgba(167,139,250,0.55)';
+          const bh = 3 + Math.abs(val) * 14;
+          ctx.fillRect(x - 15 + b * 6.5, baseY + 22, 4.5, bh);
+        }
+        ctx.restore();
+      });
+
+      ctx.fillStyle = C.dim;
+      ctx.font = '11px -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Live Multi-Frequency Positional Waves + Dynamic Self-Attention Graph', w / 2, h - 12);
+    }
+
+    redrawRegistry.push(draw);
+    draw();
+    function loop() {
+      t += 0.018;
+      draw();
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  /* =========================================================
+     CHAPTER 1: POSITIONAL EMBEDDINGS & LAYER NORMALIZATION
+     ========================================================= */
+  function initCh1() {
+    const canvas = document.getElementById('ch1Canvas');
+    if (!canvas) return;
+    const sliderA = document.getElementById('ch1PosA');
+    const sliderB = document.getElementById('ch1PosB');
+    const normBtn = document.getElementById('ch1ToggleNorm');
+    const playBtn = document.getElementById('ch1PlayBtn');
+
+    let posA = parseInt(sliderA.value, 10);
+    let posB = parseInt(sliderB.value, 10);
+    let useNorm = true;
+    let animating = false;
+    let animPhase = 0;
+
+    const freqs = [0.65, 0.36, 0.21, 0.11];
+    const dimColors = [C.cyan, C.gold, C.green, C.coral];
+    const dimNames = ['dim 0 (sin)', 'dim 1 (cos)', 'dim 2 (sin)', 'dim 3 (cos)'];
+    const baseWordEmb = [0.85, -0.40, 1.35, 0.25];
+
+    function getPE(pos) {
+      return freqs.map((f, i) => (i % 2 === 0 ? Math.sin(pos * f) : Math.cos(pos * f)));
+    }
+
+    function layerNorm(vec) {
+      const mean = vec.reduce((a, b) => a + b, 0) / vec.length;
+      const variance = vec.reduce((a, b) => a + (b - mean) ** 2, 0) / vec.length;
+      const std = Math.sqrt(variance + 1e-6);
+      return { norm: vec.map(v => (v - mean) / std), mean, std };
+    }
+
+    function cosineSim(a, b) {
+      let dot = 0, ma = 0, mb = 0;
+      for (let i = 0; i < a.length; i++) {
+        dot += a[i] * b[i]; ma += a[i] * a[i]; mb += b[i] * b[i];
+      }
+      return dot / (Math.sqrt(ma * mb) || 1);
+    }
+
+    function draw() {
+      const { ctx, w, h } = setupCanvas(canvas);
+      ctx.fillStyle = C.bg;
+      ctx.fillRect(0, 0, w, h);
+      drawGrid(ctx, w, h, 32);
+
+      const leftW = w * 0.63;
+      const padL = 44, padT = 34, padB = 42, padR = 16;
+      const plotW = leftW - padL - padR;
+      const plotH = h - padT - padB;
+      const midY = padT + plotH / 2;
+
+      ctx.fillStyle = C.text;
+      ctx.font = '700 12.5px -apple-system, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('Multi-Frequency Sinusoidal Positional Waves (pos = 0 .. 48)', padL, 20);
+
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + plotH);
+      ctx.moveTo(padL, midY); ctx.lineTo(padL + plotW, midY);
+      ctx.stroke();
+
+      ctx.fillStyle = C.muted;
+      ctx.font = '10px ui-monospace, monospace';
+      ctx.textAlign = 'right';
+      ['+1.0', '0.0', '-1.0'].forEach((lbl, idx) => {
+        const yy = padT + idx * (plotH / 2);
+        ctx.fillText(lbl, padL - 6, yy + 3);
+      });
+
+      ctx.textAlign = 'center';
+      for (let p = 0; p <= 48; p += 8) {
+        const xx = padL + (p / 48) * plotW;
+        ctx.fillText(String(p), xx, padT + plotH + 16);
+      }
+
+      freqs.forEach((f, d) => {
+        ctx.beginPath();
+        ctx.strokeStyle = dimColors[d];
+        ctx.lineWidth = 2;
+        for (let px = 0; px <= plotW; px += 2) {
+          const p = (px / plotW) * 48;
+          const val = d % 2 === 0 ? Math.sin(p * f) : Math.cos(p * f);
+          const yy = midY - val * (plotH * 0.44);
+          if (px === 0) ctx.moveTo(padL + px, yy); else ctx.lineTo(padL + px, yy);
+        }
+        ctx.stroke();
+      });
+
+      const drawMarker = (pos, color, label) => {
+        const xx = padL + (pos / 48) * plotW;
+        ctx.save();
+        ctx.setLineDash([4, 3]);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(xx, padT); ctx.lineTo(xx, padT + plotH); ctx.stroke();
+        ctx.setLineDash([]);
+        const pe = getPE(pos);
+        pe.forEach((v, d) => {
+          const yy = midY - v * (plotH * 0.44);
+          ctx.fillStyle = dimColors[d];
+          ctx.beginPath(); ctx.arc(xx, yy, 4.2, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#090c12'; ctx.lineWidth = 1.2; ctx.stroke();
+        });
+        roundRect(ctx, xx - 22, padT - 2, 44, 18, 5);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.fillStyle = '#090c12';
+        ctx.font = '700 10px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, xx, padT + 10);
+        ctx.restore();
+      };
+      drawMarker(posA, C.cyan, 'A:' + posA);
+      drawMarker(posB, C.gold, 'B:' + posB);
+
+      dimNames.forEach((name, idx) => {
+        const lx = padL + idx * 96;
+        ctx.fillStyle = dimColors[idx];
+        ctx.fillRect(lx, h - 16, 10, 6);
+        ctx.fillStyle = C.dim;
+        ctx.font = '10px ui-monospace, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(name, lx + 14, h - 10);
+      });
+
+      const rx = leftW + 18;
+      const rw = w - rx - 18;
+      ctx.save();
+      roundRect(ctx, rx, 14, rw, h - 28, 10);
+      ctx.fillStyle = '#0e1422';
+      ctx.fill();
+      ctx.strokeStyle = C.border;
+      ctx.stroke();
+
+      ctx.fillStyle = C.text;
+      ctx.font = '700 12px -apple-system, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('Same Word ("bank") + PE' + (useNorm ? ' + LayerNorm' : ' (Raw)'), rx + 14, 36);
+
+      const peA = getPE(posA);
+      const peB = getPE(posB);
+      const rawA = baseWordEmb.map((v, i) => v + peA[i]);
+      const rawB = baseWordEmb.map((v, i) => v + peB[i]);
+      const normAObj = layerNorm(rawA);
+      const normBObj = layerNorm(rawB);
+      const vecA = useNorm ? normAObj.norm : rawA;
+      const vecB = useNorm ? normBObj.norm : rawB;
+
+      const sim = cosineSim(vecA, vecB);
+      const drawVecBars = (vec, label, color, startY) => {
+        ctx.fillStyle = color;
+        ctx.font = '700 11px ui-monospace, monospace';
+        ctx.fillText(label, rx + 14, startY);
+        const barAreaW = rw - 28;
+        const colW = barAreaW / 4;
+        const zeroY = startY + 52;
+        ctx.strokeStyle = '#334155';
+        ctx.beginPath(); ctx.moveTo(rx + 14, zeroY); ctx.lineTo(rx + rw - 14, zeroY); ctx.stroke();
+
+        vec.forEach((v, i) => {
+          const bx = rx + 14 + i * colW + 8;
+          const bw = colW - 16;
+          const bh = Math.max(-36, Math.min(36, v * 17));
+          ctx.fillStyle = dimColors[i];
+          if (bh >= 0) ctx.fillRect(bx, zeroY - bh, bw, bh);
+          else ctx.fillRect(bx, zeroY, bw, -bh);
+          ctx.fillStyle = C.text;
+          ctx.font = '10px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(v.toFixed(2), bx + bw / 2, bh >= 0 ? zeroY - bh - 5 : zeroY - bh + 11);
+        });
+        ctx.textAlign = 'left';
+      };
+
+      drawVecBars(vecA, `Token A (pos ${posA})`, C.cyan, 62);
+      drawVecBars(vecB, `Token B (pos ${posB})`, C.gold, 174);
+
+      const meterY = h - 56;
+      ctx.fillStyle = C.dim;
+      ctx.font = '11px ui-monospace, monospace';
+      ctx.fillText(`Cosine Similarity(A, B): ${sim.toFixed(3)}`, rx + 14, meterY);
+      roundRect(ctx, rx + 14, meterY + 8, rw - 28, 12, 6);
+      ctx.fillStyle = '#182235';
+      ctx.fill();
+      const fillRatio = Math.max(0, Math.min(1, (sim + 1) / 2));
+      roundRect(ctx, rx + 14, meterY + 8, (rw - 28) * fillRatio, 12, 6);
+      ctx.fillStyle = sim > 0.85 ? C.coral : C.green;
+      ctx.fill();
+      ctx.restore();
+
+      document.getElementById('ch1PosAVal').textContent = posA;
+      document.getElementById('ch1PosBVal').textContent = posB;
+      document.getElementById('ch1CosVal').textContent = sim.toFixed(3);
+      document.getElementById('ch1NormVal').textContent = useNorm
+        ? '0.00 / 1.00 (norm)'
+        : `${normAObj.mean.toFixed(2)} / ${normAObj.std.toFixed(2)} (raw)`;
+    }
+
+    sliderA.addEventListener('input', () => { posA = parseInt(sliderA.value, 10); draw(); });
+    sliderB.addEventListener('input', () => { posB = parseInt(sliderB.value, 10); draw(); });
+    normBtn.addEventListener('click', () => {
+      useNorm = !useNorm;
+      normBtn.textContent = useNorm ? 'LayerNorm: ON' : 'LayerNorm: OFF';
+      normBtn.classList.toggle('active-purple', useNorm);
+      draw();
+    });
+    playBtn.addEventListener('click', () => {
+      animating = !animating;
+      playBtn.textContent = animating ? 'Pause Wave' : 'Animate Wave';
+      playBtn.classList.toggle('active', animating);
+    });
+
+    redrawRegistry.push(draw);
+    draw();
+    function loop() {
+      if (animating) {
+        animPhase += 0.04;
+        posB = Math.round((Math.sin(animPhase) + 1) * 24);
+        sliderB.value = posB;
+        draw();
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  /* =========================================================
+     CHAPTER 2: SINGLE- & MULTI-HEADED SELF-ATTENTION
+     ========================================================= */
+  function initCh2() {
+    const canvas = document.getElementById('ch2Canvas');
+    if (!canvas) return;
+    const tempSlider = document.getElementById('ch2Temp');
+
+    const tokens = ['The','alien','landed','on','earth','because','it','needed','to','hide','on','a','planet'];
+    let selectedIdx = 6;
+    let activeHead = 'all';
+    let maskMode = 'none';
+    let temp = parseFloat(tempSlider.value);
+
+    const headBase = [
+      tokens.map((_, i) => tokens.map((__, j) => {
+        if (i === 6 && j === 1) return 3.8;
+        if (i === 12 && j === 1) return 2.9;
+        if (i === 2 && j === 1) return 3.2;
+        if (i === 9 && j === 1) return 2.5;
+        if (i === 1 && j === 1) return 2.2;
+        if (i === j) return 1.1;
+        return 0.25 + ((i * 7 + j * 3) % 5) * 0.08;
+      })),
+      tokens.map((_, i) => tokens.map((__, j) => {
+        if (i === 12 && j === 4) return 3.7;
+        if (i === 2 && j === 4) return 3.1;
+        if (i === 9 && j === 12) return 3.3;
+        if (i === 4 && j === 12) return 2.9;
+        if (i === 6 && j === 4) return 1.8;
+        if (i === j) return 1.0;
+        return 0.2 + ((i * 5 + j * 11) % 5) * 0.08;
+      })),
+      tokens.map((_, i) => tokens.map((__, j) => {
+        if (i === 6 && j === 7) return 3.2;
+        if (i === 7 && j === 9) return 3.5;
+        if (i === 9 && j === 7) return 3.0;
+        if (i === 1 && j === 2) return 3.4;
+        if (i === 12 && j === 9) return 2.8;
+        if (i === j) return 1.1;
+        return 0.22 + ((i * 3 + j * 7) % 5) * 0.07;
+      }))
+    ];
+
+    const headColors = [C.cyan, C.gold, C.green];
+    const headNames = ['Head 1 (Entity)', 'Head 2 (Place)', 'Head 3 (Action)'];
+    let tokenBoxes = [];
+
+    function getWeightsForHead(hIdx, qIdx) {
+      const logits = headBase[hIdx][qIdx].map((v, j) => {
+        if (maskMode === 'hide' && j === 9) return -1e9;
+        if (maskMode === 'causal' && j > qIdx) return -1e9;
+        return v;
+      });
+      return softmax(logits, temp);
+    }
+
+    function draw() {
+      const { ctx, w, h } = setupCanvas(canvas);
+      ctx.fillStyle = C.bg;
+      ctx.fillRect(0, 0, w, h);
+      drawGrid(ctx, w, h, 32);
+
+      const padX = 22;
+      const availW = w - padX * 2;
+      const spacing = availW / tokens.length;
+      const tokenY = 175;
+      tokenBoxes = [];
+
+      const headsToDraw = activeHead === 'all' ? [0, 1, 2] : [parseInt(activeHead, 10)];
+
+      headsToDraw.forEach((hIdx) => {
+        const weights = getWeightsForHead(hIdx, selectedIdx);
+        const col = headColors[hIdx];
+        const x1 = padX + (selectedIdx + 0.5) * spacing;
+
+        weights.forEach((wt, j) => {
+          if (wt < 0.04) return;
+          const x2 = padX + (j + 0.5) * spacing;
+          const dist = Math.abs(j - selectedIdx);
+          const arcH = j === selectedIdx ? 34 : 38 + dist * 13 + hIdx * 10;
+
+          ctx.save();
+          ctx.beginPath();
+          if (j === selectedIdx) {
+            ctx.arc(x1, tokenY - 26, 16 + hIdx * 4, Math.PI * 0.85, Math.PI * 2.15);
+          } else {
+            ctx.moveTo(x1, tokenY - 18);
+            ctx.quadraticCurveTo((x1 + x2) / 2, tokenY - 18 - arcH, x2, tokenY - 18);
+          }
+          ctx.strokeStyle = col;
+          ctx.globalAlpha = Math.min(0.95, 0.12 + wt * 1.15);
+          ctx.lineWidth = 1.2 + wt * 5.2;
+          ctx.stroke();
+          ctx.restore();
+        });
+      });
+
+      tokens.forEach((tok, i) => {
+        const cx = padX + (i + 0.5) * spacing;
+        const bw = Math.min(spacing - 6, Math.max(38, tok.length * 7.8 + 12));
+        const bh = 30;
+        const isSel = i === selectedIdx;
+        const isMasked = (maskMode === 'hide' && i === 9) || (maskMode === 'causal' && i > selectedIdx);
+        tokenBoxes.push({ x: cx - bw / 2, y: tokenY - bh / 2, w: bw, h: bh, i });
+
+        ctx.save();
+        roundRect(ctx, cx - bw / 2, tokenY - bh / 2, bw, bh, 7);
+        ctx.fillStyle = isSel ? 'rgba(56,189,248,0.22)' : isMasked ? 'rgba(251,113,133,0.12)' : '#141c2d';
+        ctx.fill();
+        ctx.strokeStyle = isSel ? C.cyan : isMasked ? C.coral : '#2b3a59';
+        ctx.lineWidth = isSel ? 2 : 1;
+        ctx.stroke();
+
+        ctx.fillStyle = isSel ? C.cyan : isMasked ? C.coral : C.text;
+        ctx.font = (isSel ? '700 ' : '500 ') + '12px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(tok, cx, tokenY);
+        if (isMasked) {
+          ctx.fillStyle = C.coral;
+          ctx.font = '700 9px ui-monospace, monospace';
+          ctx.fillText('MASK', cx, tokenY + 23);
+        }
+        ctx.restore();
+      });
+
+      const botY = 224;
+      const leftPanelW = w * 0.62;
+
+      const avgWeights = tokens.map((_, j) => {
+        let sum = 0;
+        headsToDraw.forEach(hIdx => { sum += getWeightsForHead(hIdx, selectedIdx)[j]; });
+        return sum / headsToDraw.length;
+      });
+
+      ctx.save();
+      roundRect(ctx, 18, botY, leftPanelW - 26, h - botY - 16, 10);
+      ctx.fillStyle = '#0e1422';
+      ctx.fill();
+      ctx.strokeStyle = C.border;
+      ctx.stroke();
+
+      ctx.fillStyle = C.text;
+      ctx.font = '700 11.5px -apple-system, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`Softmax Attention Scores for Query "${tokens[selectedIdx]}"`, 32, botY + 22);
+
+      const barBaseY = h - 42;
+      const barMaxH = h - botY - 82;
+      const barSpan = (leftPanelW - 58) / tokens.length;
+
+      tokens.forEach((tok, j) => {
+        const bx = 34 + j * barSpan;
+        const bw = Math.max(10, barSpan - 8);
+        const wt = avgWeights[j];
+        const bh = wt * barMaxH;
+
+        ctx.fillStyle = '#182235';
+        ctx.fillRect(bx, barBaseY - barMaxH, bw, barMaxH);
+
+        if (activeHead === 'all') {
+          let stackY = barBaseY;
+          [0, 1, 2].forEach(hIdx => {
+            const subW = getWeightsForHead(hIdx, selectedIdx)[j] / 3;
+            const subH = subW * barMaxH;
+            ctx.fillStyle = headColors[hIdx];
+            ctx.fillRect(bx, stackY - subH, bw, subH);
+            stackY -= subH;
+          });
+        } else {
+          ctx.fillStyle = headColors[parseInt(activeHead, 10)];
+          ctx.fillRect(bx, barBaseY - bh, bw, bh);
+        }
+
+        ctx.fillStyle = wt > 0.14 ? C.text : C.muted;
+        ctx.font = '9.5px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(wt.toFixed(2), bx + bw / 2, barBaseY - bh - 5);
+        ctx.fillStyle = C.dim;
+        ctx.fillText(tok.slice(0, 5), bx + bw / 2, barBaseY + 13);
+      });
+      ctx.restore();
+
+      const rx = leftPanelW + 6;
+      const rw = w - rx - 18;
+      ctx.save();
+      roundRect(ctx, rx, botY, rw, h - botY - 16, 10);
+      ctx.fillStyle = '#0e1422';
+      ctx.fill();
+      ctx.strokeStyle = C.border;
+      ctx.stroke();
+
+      ctx.fillStyle = C.text;
+      ctx.font = '700 11.5px -apple-system, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('Output = Residual + Attended Values (V)', rx + 14, botY + 22);
+
+      const ranked = avgWeights.map((wt, idx) => ({ wt, tok: tokens[idx], idx }))
+        .sort((a, b) => b.wt - a.wt).slice(0, 3);
+
+      ctx.fillStyle = C.cyan;
+      ctx.font = '600 10.5px ui-monospace, monospace';
+      ctx.fillText(`Residual("${tokens[selectedIdx]}")`, rx + 14, botY + 48);
+      roundRect(ctx, rx + 14, botY + 54, rw - 28, 12, 4);
+      ctx.fillStyle = 'rgba(56,189,248,0.28)';
+      ctx.fill();
+      ctx.strokeStyle = C.cyan;
+      ctx.stroke();
+
+      ranked.forEach((item, idx) => {
+        const yy = botY + 84 + idx * 26;
+        ctx.fillStyle = C.green;
+        ctx.font = '10.5px ui-monospace, monospace';
+        ctx.fillText(`+ ${(item.wt * 100).toFixed(0)}% · V("${item.tok}")`, rx + 14, yy);
+        const bw = Math.max(8, (rw - 28) * item.wt);
+        roundRect(ctx, rx + 14, yy + 5, bw, 8, 4);
+        ctx.fillStyle = C.green;
+        ctx.fill();
+      });
+      ctx.restore();
+
+      headsToDraw.forEach((hIdx, k) => {
+        const lx = 22 + k * 145;
+        ctx.fillStyle = headColors[hIdx];
+        ctx.fillRect(lx, 16, 12, 6);
+        ctx.fillStyle = C.dim;
+        ctx.font = '10.5px ui-monospace, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(headNames[hIdx], lx + 17, 22);
+      });
+
+      document.getElementById('ch2QName').textContent = `"${tokens[selectedIdx]}"`;
+      document.getElementById('ch2TopKey').textContent = `"${ranked[0].tok}" (${ranked[0].wt.toFixed(2)})`;
+      document.getElementById('ch2HeadInfo').textContent = activeHead === 'all' ? 'Multi-Head (3)' : headNames[parseInt(activeHead, 10)];
+    }
+
+    canvas.addEventListener('click', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      for (const box of tokenBoxes) {
+        if (mx >= box.x - 4 && mx <= box.x + box.w + 4 && my >= box.y - 6 && my <= box.y + box.h + 6) {
+          selectedIdx = box.i;
+          draw();
+          break;
+        }
+      }
+    });
+    canvas.style.cursor = 'pointer';
+
+    document.querySelectorAll('#ch2 [data-head]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#ch2 [data-head]').forEach(b => b.classList.remove('active-purple'));
+        btn.classList.add('active-purple');
+        activeHead = btn.dataset.head;
+        draw();
+      });
+    });
+
+    document.querySelectorAll('#ch2 [data-mask]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#ch2 [data-mask]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        maskMode = btn.dataset.mask;
+        draw();
+      });
+    });
+
+    tempSlider.addEventListener('input', () => {
+      temp = parseFloat(tempSlider.value);
+      draw();
+    });
+
+    redrawRegistry.push(draw);
+    draw();
+  }
+
+  /* =========================================================
+     CHAPTER 3: TRANSFORMER DECODER, GENERATOR & KL LOSS
+     ========================================================= */
+  function initCh3() {
+    const canvas = document.getElementById('ch3Canvas');
+    if (!canvas) return;
+    const probSlider = document.getElementById('ch3PredProb');
+
+    let stage = 0;
+    let predProb = parseFloat(probSlider.value);
+    let tick = 0;
+
+    const stageLabels = [
+      '1. Encoder Hidden State → K, V',
+      '2. Decoder Query Q × Enc K, V',
+      '3. Residual + Expand/Compress FFN',
+      '4. Generator Log-Softmax & KL Loss'
+    ];
+
+    function drawMatrixGrid(ctx, x, y, cols, rows, cell, fillCol, highlightRow = -1) {
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          ctx.fillStyle = (r === highlightRow) ? C.coral : fillCol;
+          ctx.globalAlpha = (r === highlightRow) ? 0.9 : (0.35 + ((r * 3 + c * 5) % 4) * 0.16);
+          ctx.fillRect(x + c * (cell + 2), y + r * (cell + 2), cell, cell);
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function drawArrow(ctx, x1, y1, x2, y2, color, active) {
+      ctx.save();
+      ctx.strokeStyle = active ? color : '#2b3954';
+      ctx.lineWidth = active ? 2.4 : 1.3;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      ctx.fillStyle = active ? color : '#2b3954';
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - 8 * Math.cos(ang - 0.45), y2 - 8 * Math.sin(ang - 0.45));
+      ctx.lineTo(x2 - 8 * Math.cos(ang + 0.45), y2 - 8 * Math.sin(ang + 0.45));
+      ctx.closePath();
+      ctx.fill();
+
+      if (active) {
+        const u = (tick * 0.03) % 1;
+        const px = x1 + (x2 - x1) * u;
+        const py = y1 + (y2 - y1) * u;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function draw() {
+      const { ctx, w, h } = setupCanvas(canvas);
+      ctx.fillStyle = C.bg;
+      ctx.fillRect(0, 0, w, h);
+      drawGrid(ctx, w, h, 32);
+
+      const encX = 28, encY = 175, encW = 155, encH = 110;
+      roundRect(ctx, encX, encY, encW, encH, 10);
+      ctx.fillStyle = stage === 0 ? 'rgba(251,191,36,0.12)' : '#121a2b';
+      ctx.fill();
+      ctx.strokeStyle = stage === 0 ? C.gold : C.border;
+      ctx.lineWidth = stage === 0 ? 2 : 1;
+      ctx.stroke();
+
+      ctx.fillStyle = C.gold;
+      ctx.font = '700 11.5px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('ENCODER HIDDEN (×k)', encX + encW / 2, encY + 20);
+      ctx.fillStyle = C.dim;
+      ctx.font = '10px -apple-system, sans-serif';
+      ctx.fillText('Copied into Hash Table (K, V)', encX + encW / 2, encY + 36);
+      drawMatrixGrid(ctx, encX + 22, encY + 48, 5, 3, 10, C.gold);
+      drawMatrixGrid(ctx, encX + 86, encY + 48, 5, 3, 10, C.green);
+      ctx.fillStyle = C.gold; ctx.fillText('K', encX + 46, encY + 98);
+      ctx.fillStyle = C.green; ctx.fillText('V', encX + 112, encY + 98);
+
+      const decX = 240, decY = 315, decW = 240, decH = 62;
+      roundRect(ctx, decX, decY, decW, decH, 10);
+      ctx.fillStyle = '#121a2b';
+      ctx.fill();
+      ctx.strokeStyle = stage === 1 ? C.cyan : C.border;
+      ctx.lineWidth = stage === 1 ? 2 : 1;
+      ctx.stroke();
+      ctx.fillStyle = C.cyan;
+      ctx.font = '700 11px ui-monospace, monospace';
+      ctx.fillText('DECODER INPUT y (Query Q only)', decX + decW / 2, decY + 18);
+
+      const yToks = ['y₁', '[MASK]', 'y₃', 'y₄'];
+      yToks.forEach((yt, idx) => {
+        const tx = decX + 20 + idx * 54;
+        roundRect(ctx, tx, decY + 28, 46, 22, 5);
+        ctx.fillStyle = idx === 1 ? 'rgba(251,113,133,0.2)' : 'rgba(56,189,248,0.16)';
+        ctx.fill();
+        ctx.strokeStyle = idx === 1 ? C.coral : C.cyan;
+        ctx.stroke();
+        ctx.fillStyle = idx === 1 ? C.coral : C.text;
+        ctx.font = '600 10.5px ui-monospace, monospace';
+        ctx.fillText(yt, tx + 23, decY + 42);
+      });
+
+      const caX = 240, caY = 178, caW = 240, caH = 92;
+      roundRect(ctx, caX, caY, caW, caH, 10);
+      ctx.fillStyle = stage === 1 ? 'rgba(56,189,248,0.12)' : '#121a2b';
+      ctx.fill();
+      ctx.strokeStyle = stage === 1 ? C.cyan : C.border;
+      ctx.lineWidth = stage === 1 ? 2 : 1;
+      ctx.stroke();
+      ctx.fillStyle = C.text;
+      ctx.font = '700 12px -apple-system, sans-serif';
+      ctx.fillText('Cross-Attention + Residual', caX + caW / 2, caY + 22);
+      ctx.fillStyle = C.dim;
+      ctx.font = '10.5px ui-monospace, monospace';
+      ctx.fillText('softmax(Q_dec · K_encᵀ + M) · V_enc', caX + caW / 2, caY + 44);
+      drawMatrixGrid(ctx, caX + 66, caY + 54, 9, 2, 10, C.cyan, 1);
+
+      const ffnX = 240, ffnY = 58, ffnW = 240, ffnH = 82;
+      roundRect(ctx, ffnX, ffnY, ffnW, ffnH, 10);
+      ctx.fillStyle = stage === 2 ? 'rgba(167,139,250,0.14)' : '#121a2b';
+      ctx.fill();
+      ctx.strokeStyle = stage === 2 ? C.purple : C.border;
+      ctx.lineWidth = stage === 2 ? 2 : 1;
+      ctx.stroke();
+      ctx.fillStyle = C.purple;
+      ctx.font = '700 11.5px -apple-system, sans-serif';
+      ctx.fillText('LayerNorm → Expand → Compress', ffnX + ffnW / 2, ffnY + 22);
+      ctx.fillStyle = C.dim;
+      ctx.font = '10px ui-monospace, monospace';
+      ctx.fillText('d_embed → d_ff (2048) → d_embed (×n)', ffnX + ffnW / 2, ffnY + 42);
+      ctx.fillStyle = 'rgba(167,139,250,0.35)';
+      ctx.fillRect(ffnX + 82, ffnY + 52, 76, 8);
+      ctx.fillStyle = 'rgba(167,139,250,0.75)';
+      ctx.fillRect(ffnX + 52, ffnY + 62, 136, 8);
+
+      drawArrow(ctx, encX + encW, encY + 35, caX, caY + 35, C.gold, stage <= 1);
+      drawArrow(ctx, encX + encW, encY + 72, caX, caY + 72, C.green, stage <= 1);
+      drawArrow(ctx, decX + decW / 2, decY, caX + caW / 2, caY + caH, C.cyan, stage === 1);
+      drawArrow(ctx, caX + caW / 2, caY, ffnX + ffnW / 2, ffnY + ffnH, C.purple, stage === 2);
+
+      const gx = 530, gw = Math.max(240, w - gx - 24);
+      drawArrow(ctx, ffnX + ffnW, ffnY + 41, gx, ffnY + 41, C.purple, stage === 3);
+
+      roundRect(ctx, gx, 26, gw, h - 52, 12);
+      ctx.fillStyle = stage === 3 ? 'rgba(167,139,250,0.08)' : '#0e1422';
+      ctx.fill();
+      ctx.strokeStyle = stage === 3 ? C.purple : C.border;
+      ctx.lineWidth = stage === 3 ? 2 : 1;
+      ctx.stroke();
+
+      ctx.fillStyle = C.text;
+      ctx.font = '700 12px -apple-system, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('Generator: Linear(vocab_size) → Log Softmax', gx + 14, 48);
+
+      const rest = (1 - predProb);
+      const vocab = [
+        { word: 'target (y*)', p: predProb, trueTok: true },
+        { word: 'alt_1', p: rest * 0.48, trueTok: false },
+        { word: 'alt_2', p: rest * 0.30, trueTok: false },
+        { word: 'alt_3', p: rest * 0.22, trueTok: false }
+      ];
+
+      vocab.forEach((v, idx) => {
+        const yy = 68 + idx * 28;
+        ctx.fillStyle = v.trueTok ? C.green : C.dim;
+        ctx.font = '600 10.5px ui-monospace, monospace';
+        ctx.fillText(v.word, gx + 14, yy + 12);
+        const barX = gx + 102;
+        const maxBW = gw - 160;
+        roundRect(ctx, barX, yy + 2, maxBW, 14, 4);
+        ctx.fillStyle = '#182235';
+        ctx.fill();
+        roundRect(ctx, barX, yy + 2, Math.max(4, maxBW * v.p), 14, 4);
+        ctx.fillStyle = v.trueTok ? C.green : C.purple;
+        ctx.fill();
+        ctx.fillStyle = C.text;
+        ctx.fillText((v.p * 100).toFixed(0) + '%', barX + maxBW + 8, yy + 12);
+      });
+
+      const klLoss = -Math.log(Math.max(0.001, predProb));
+      const cX = gx + 36, cY = 212, cW = gw - 54, cH = 122;
+
+      ctx.fillStyle = C.coral;
+      ctx.font = '700 11.5px ui-monospace, monospace';
+      ctx.fillText(`KL Loss at [MASK] only: -log(${predProb.toFixed(2)}) = ${klLoss.toFixed(3)}`, gx + 14, 198);
+
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cX, cY); ctx.lineTo(cX, cY + cH); ctx.lineTo(cX + cW, cY + cH);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.strokeStyle = C.coral;
+      ctx.lineWidth = 2.2;
+      for (let i = 0; i <= 60; i++) {
+        const p = 0.05 + (i / 60) * 0.93;
+        const l = -Math.log(p);
+        const px = cX + ((p - 0.05) / 0.93) * cW;
+        const py = cY + cH - Math.min(1, l / 3.1) * (cH - 8);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      const dotX = cX + ((predProb - 0.05) / 0.93) * cW;
+      const dotY = cY + cH - Math.min(1, klLoss / 3.1) * (cH - 8);
+      ctx.fillStyle = C.gold;
+      ctx.beginPath(); ctx.arc(dotX, dotY, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#090c12'; ctx.lineWidth = 1.5; ctx.stroke();
+
+      ctx.fillStyle = C.muted;
+      ctx.font = '10px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('Predicted Probability ŷ_masked (0.05 → 0.98)', cX + cW / 2, cY + cH + 16);
+
+      document.getElementById('ch3StageLabel').textContent = stageLabels[stage];
+      document.getElementById('ch3ProbVal').textContent = predProb.toFixed(2);
+      document.getElementById('ch3LossVal').textContent = klLoss.toFixed(3);
+    }
+
+    document.querySelectorAll('#ch3 [data-dstep]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#ch3 [data-dstep]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        stage = parseInt(btn.dataset.dstep, 10);
+        draw();
+      });
+    });
+
+    probSlider.addEventListener('input', () => {
+      predProb = parseFloat(probSlider.value);
+      draw();
+    });
+
+    redrawRegistry.push(draw);
+    draw();
+    function loop() {
+      tick++;
+      draw();
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  /* =========================================================
+     CHAPTER 4: PYTORCH CODE WALKTHROUGH TABS
+     ========================================================= */
+  function initCh4Tabs() {
+    const tabBtns = document.querySelectorAll('#ch4Tabs [data-ctab]');
+    if (!tabBtns.length) return;
+    const panels = {
+      setup: document.getElementById('ch4PanelSetup'),
+      encoder: document.getElementById('ch4PanelEncoder'),
+      decoder: document.getElementById('ch4PanelDecoder')
+    };
+    const callout = document.getElementById('ch4Callout');
+    const callouts = {
+      setup: 'Notice the critical shape invariant across the entire Transformer: every Encoder sublayer preserves <code>(B, S, d_embed)</code> and every Decoder sublayer preserves <code>(B, T, d_embed)</code>, allowing clean residual additions and arbitrary stacking of <strong><i>k</i> Encoder</strong> and <strong><i>n</i> Decoder</strong> layers.',
+      encoder: '<strong>Section 1.2 &rarr; 1.3 Key Insight:</strong> Reshaping to <code>(B, 8, S, 64)</code> turns 8 separate attention heads into a single batched matrix multiply, and the <strong>Final Encoder Layer Normalization</strong> prepares <code>memory</code> as a clean K/V lookup table for the Decoder.',
+      decoder: '<strong>Section 2 &rarr; 3 Key Insight:</strong> Cross-attention connects two different sequence lengths—producing rectangular <code>(B, 8, T, S)</code> attention scores—before the Generator projects <code>d_embed (512) &rarr; vocab (50,000)</code> for masked KL-divergence loss.'
+    };
+
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.ctab;
+        tabBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        Object.keys(panels).forEach(k => {
+          if (panels[k]) panels[k].classList.toggle('active', k === key);
+        });
+        if (callout && callouts[key]) callout.innerHTML = callouts[key];
+      });
+    });
+  }
+
+  /* =========================================================
+     ISOLATED INITIALIZATION & RESIZE OBSERVER
+     ========================================================= */
+  document.addEventListener('DOMContentLoaded', () => {
+    const initializers = [initHero, initCh1, initCh2, initCh3, initCh4Tabs];
+    initializers.forEach((fn, idx) => {
+      try {
+        fn();
+      } catch (err) {
+        console.error('Module 6A Widget Init Error #' + idx, err);
+      }
+    });
+    updateScrollUI();
+
+    let resizeTimer = null;
+    const triggerRedrawAll = () => {
+      redrawRegistry.forEach(fn => {
+        try { fn(); } catch (e) { console.error(e); }
+      });
+    };
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(() => {
+        if (resizeTimer) cancelAnimationFrame(resizeTimer);
+        resizeTimer = requestAnimationFrame(triggerRedrawAll);
+      });
+      document.querySelectorAll('.canvas-wrap').forEach(el => ro.observe(el));
+    } else {
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(triggerRedrawAll, 100);
+      });
+    }
+  });
+})();
+</script>
+</body>
+</html>

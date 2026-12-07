@@ -1,0 +1,3359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Visual Foundations: Probability to Neural Networks</title>
+<style>
+  /* ==========================================================================
+     DESIGN TOKENS & BASE RESET (Zero External Dependencies)
+     ========================================================================== */
+  :root {
+    --bg: #0b0e14;
+    --bg-card: #131926;
+    --bg-card-alt: #0f1420;
+    --border: #1e293b;
+    --border-bright: #334155;
+    --text: #e2e8f0;
+    --text-muted: #94a3b8;
+    --text-dim: #64748b;
+
+    /* Semantic Color System */
+    --c-input: #38bdf8;   /* Cyan: Random Variables, Evidence, Inputs, Sensors */
+    --c-cause: #facc15;   /* Gold: Unobservable Causes, Queries, Targets, Weights, Biases */
+    --c-act:   #34d399;   /* Emerald: Likelihoods, Activations, Predictions, Optimal Paths */
+    --c-loss:  #fb7185;   /* Coral: Loss/MSE, Errors, Gradients, Backprop */
+    --c-dist:  #c084fc;   /* Purple: Distributions, α, ∏, Modular Layers/Chains */
+
+    --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-serif: "Cambria Math", "STIX Two Math", Georgia, "Times New Roman", serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+  }
+
+  body {
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    overflow-x: hidden;
+  }
+
+  /* Semantic Color Classes */
+  .c-input { color: var(--c-input); }
+  .c-cause { color: var(--c-cause); }
+  .c-act   { color: var(--c-act); }
+  .c-loss  { color: var(--c-loss); }
+  .c-dist  { color: var(--c-dist); }
+
+  /* ==========================================================================
+     STICKY NAVIGATION & SCROLL PROGRESS
+     ========================================================================== */
+  .top-nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(11, 14, 20, 0.88);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-inner {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0.75rem 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    font-weight: 700;
+    font-size: 0.98rem;
+    letter-spacing: 0.02em;
+    color: #f8fafc;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    white-space: nowrap;
+  }
+
+  .brand-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--c-input);
+    box-shadow: 0 0 10px var(--c-input);
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+  }
+
+  .nav-links a {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 0.82rem;
+    font-weight: 500;
+    padding: 0.35rem 0.65rem;
+    border-radius: 6px;
+    transition: color 0.2s, background 0.2s;
+  }
+
+  .nav-links a:hover {
+    color: #f8fafc;
+    background: rgba(56, 189, 248, 0.1);
+  }
+
+  .nav-links a.active {
+    color: var(--c-input);
+    background: rgba(56, 189, 248, 0.14);
+    box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.3);
+  }
+
+  .progress-track {
+    width: 100%;
+    height: 3px;
+    background: rgba(30, 41, 59, 0.8);
+  }
+
+  .progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--c-input), var(--c-dist), var(--c-act), var(--c-cause));
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+    transition: width 0.08s linear;
+  }
+
+  /* ==========================================================================
+     LAYOUT CONTAINERS
+     ========================================================================== */
+  main {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 2rem 1.25rem 5rem;
+  }
+
+  section {
+    scroll-margin-top: 84px;
+    margin-bottom: 4.5rem;
+  }
+
+  /* ==========================================================================
+     HERO SECTION & COLOR LEGEND
+     ========================================================================== */
+  .hero {
+    text-align: center;
+    padding: 1.5rem 0 1rem;
+  }
+
+  .hero-badge {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--c-dist);
+    background: rgba(192, 132, 252, 0.1);
+    border: 1px solid rgba(192, 132, 252, 0.3);
+    padding: 0.3rem 0.8rem;
+    border-radius: 999px;
+    margin-bottom: 1rem;
+  }
+
+  .hero h1 {
+    font-size: clamp(1.85rem, 3.6vw, 2.85rem);
+    font-weight: 800;
+    line-height: 1.18;
+    letter-spacing: -0.02em;
+    margin-bottom: 0.9rem;
+    color: #f8fafc;
+  }
+
+  .hero-question {
+    max-width: 780px;
+    margin: 0 auto 1.75rem;
+    font-size: 1.08rem;
+    color: var(--text-muted);
+  }
+
+  .legend-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem 1.4rem;
+    margin-top: 1.5rem;
+    padding: 0.85rem 1.25rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+
+  .legend-swatch {
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  /* ==========================================================================
+     CHAPTER CARDS & HEADERS
+     ========================================================================== */
+  .chapter-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  }
+
+  .chapter-header {
+    margin-bottom: 1.25rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 1rem;
+  }
+
+  .chapter-num {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--c-input);
+    margin-bottom: 0.3rem;
+  }
+
+  .chapter-header h2 {
+    font-size: clamp(1.4rem, 2.5vw, 1.95rem);
+    font-weight: 700;
+    color: #f8fafc;
+  }
+
+  .intuition-box {
+    background: rgba(15, 20, 32, 0.75);
+    border-left: 3px solid var(--c-input);
+    padding: 1rem 1.25rem;
+    border-radius: 0 10px 10px 0;
+    margin-bottom: 1.35rem;
+    color: #cbd5e1;
+    font-size: 0.96rem;
+  }
+
+  .intuition-box strong {
+    color: #f8fafc;
+  }
+
+  /* ==========================================================================
+     PURE HTML/CSS MATH TYPOGRAPHY (Zero LaTeX)
+     ========================================================================== */
+  .eq-box {
+    background: #0a0e17;
+    border: 1px solid var(--border-bright);
+    border-radius: 12px;
+    padding: 1.15rem 1.4rem;
+    margin-bottom: 1.4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    overflow-x: auto;
+  }
+
+  .eq-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .eq-label {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-dim);
+    min-width: 150px;
+  }
+
+  .math {
+    font-family: var(--font-serif);
+    font-size: 1.18rem;
+    letter-spacing: 0.01em;
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    color: #f1f5f9;
+  }
+
+  .math i {
+    font-style: italic;
+  }
+
+  .math sub, .math sup {
+    font-size: 0.72em;
+    line-height: 0;
+  }
+
+  .frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    margin: 0 0.22rem;
+    font-size: 0.92em;
+  }
+
+  .frac .num {
+    border-bottom: 1.5px solid #94a3b8;
+    padding: 0 0.3rem 0.1rem;
+    text-align: center;
+  }
+
+  .frac .den {
+    padding: 0.12rem 0.3rem 0;
+    text-align: center;
+  }
+
+  .op-stack {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1;
+    margin: 0 0.2rem;
+    vertical-align: middle;
+  }
+
+  .op-stack .op-sym {
+    font-size: 1.45em;
+    line-height: 0.95;
+  }
+
+  .op-stack .op-sub, .op-stack .op-sup {
+    font-size: 0.62em;
+    font-family: var(--font-serif);
+  }
+
+  .live-pill {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    background: rgba(30, 41, 59, 0.75);
+    border: 1px solid var(--border-bright);
+    border-radius: 8px;
+    padding: 0.45rem 0.8rem;
+    color: #e2e8f0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+  }
+
+  /* ==========================================================================
+     CANVAS WRAPPERS & CONTROLS
+     ========================================================================== */
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    height: 410px;
+    background: #0b0e14;
+    border: 1px solid var(--border-bright);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 1.15rem;
+  }
+
+  .canvas-wrap.hero-wrap {
+    height: 320px;
+    margin-bottom: 0;
+  }
+
+  .canvas-wrap.tall-wrap {
+    height: 440px;
+  }
+
+  .canvas-wrap canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    padding: 0.95rem 1.1rem;
+    background: var(--bg-card-alt);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 1rem;
+  }
+
+  .ctrl-group {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+  }
+
+  .ctrl-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .btn {
+    background: #1e293b;
+    color: #e2e8f0;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 0.42rem 0.82rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    font-family: var(--font-sans);
+  }
+
+  .btn:hover {
+    background: #283548;
+    border-color: #475569;
+  }
+
+  .btn.active {
+    background: rgba(56, 189, 248, 0.18);
+    color: var(--c-input);
+    border-color: var(--c-input);
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+  }
+
+  .btn.active-gold {
+    background: rgba(250, 204, 21, 0.16);
+    color: var(--c-cause);
+    border-color: var(--c-cause);
+  }
+
+  .btn.active-green {
+    background: rgba(52, 211, 153, 0.16);
+    color: var(--c-act);
+    border-color: var(--c-act);
+  }
+
+  .btn.active-red {
+    background: rgba(251, 113, 133, 0.16);
+    color: var(--c-loss);
+    border-color: var(--c-loss);
+  }
+
+  .btn.active-purple {
+    background: rgba(192, 132, 252, 0.18);
+    color: var(--c-dist);
+    border-color: var(--c-dist);
+  }
+
+  .slider-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: rgba(15, 23, 42, 0.7);
+    padding: 0.35rem 0.7rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+
+  .slider-wrap input[type="range"] {
+    accent-color: var(--c-input);
+    cursor: pointer;
+    width: 110px;
+  }
+
+  .slider-val {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    min-width: 42px;
+    text-align: right;
+    color: #f8fafc;
+  }
+
+  /* ==========================================================================
+     INTERACTIVE JOINT TABLE (Chapter 1) & SYNTHESIS MATRIX
+     ========================================================================== */
+  .data-table-wrap {
+    overflow-x: auto;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.86rem;
+    background: #0d121d;
+  }
+
+  th, td {
+    padding: 0.65rem 0.85rem;
+    border: 1px solid var(--border);
+    text-align: center;
+  }
+
+  th {
+    background: #131c2e;
+    color: #cbd5e1;
+    font-weight: 600;
+  }
+
+  .joint-cell {
+    font-family: var(--font-mono);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .joint-cell:hover {
+    background: rgba(56, 189, 248, 0.12);
+  }
+
+  .joint-cell.hl-match {
+    background: rgba(52, 211, 153, 0.18);
+    color: var(--c-act);
+    font-weight: 700;
+    box-shadow: inset 0 0 0 1.5px var(--c-act);
+  }
+
+  .joint-cell.hl-ev {
+    background: rgba(56, 189, 248, 0.14);
+    color: var(--c-input);
+    box-shadow: inset 0 0 0 1.5px var(--c-input);
+  }
+
+  .joint-cell.hl-dim {
+    opacity: 0.35;
+  }
+
+  /* Synthesis Matrix specific */
+  .matrix-table th, .matrix-table td {
+    text-align: left;
+    vertical-align: middle;
+    padding: 0.85rem 1rem;
+  }
+
+  .matrix-table tbody tr:hover {
+    background: rgba(30, 41, 59, 0.35);
+  }
+
+  .hint-text {
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    margin-top: 0.4rem;
+  }
+
+  /* Supplementary Reference Grids, Activation Cards & Code Blocks */
+  .info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.8rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .info-card {
+    background: var(--bg-card-alt);
+    border: 1px solid var(--border-bright);
+    border-top: 2px solid var(--c-input);
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    font-size: 0.86rem;
+    color: var(--text-muted);
+  }
+
+  .info-card.cause  { border-top-color: var(--c-cause); }
+  .info-card.act    { border-top-color: var(--c-act); }
+  .info-card.dist   { border-top-color: var(--c-dist); }
+  .info-card.loss   { border-top-color: var(--c-loss); }
+
+  .info-card-title {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 0.35rem;
+    display: block;
+  }
+
+  .info-card strong {
+    color: #f8fafc;
+  }
+
+  .info-card code {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    color: #e2e8f0;
+    background: rgba(30, 41, 59, 0.7);
+    padding: 0.08rem 0.32rem;
+    border-radius: 4px;
+  }
+
+  .notation-banner {
+    background: rgba(192, 132, 252, 0.08);
+    border: 1px solid rgba(192, 132, 252, 0.35);
+    border-radius: 10px;
+    padding: 0.8rem 1.05rem;
+    margin-bottom: 1.25rem;
+    font-size: 0.88rem;
+    color: #cbd5e1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.25rem;
+  }
+
+  .notation-banner strong {
+    color: #f8fafc;
+  }
+
+  .prop-list {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 0.65rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .prop-list li {
+    background: var(--bg-card-alt);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--c-dist);
+    border-radius: 8px;
+    padding: 0.65rem 0.85rem;
+    font-size: 0.86rem;
+    color: #cbd5e1;
+  }
+
+  .prop-list li strong {
+    color: #f8fafc;
+  }
+
+  .code-walkthrough {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 1rem;
+    margin-top: 1.25rem;
+  }
+
+  @media (max-width: 820px) {
+    .code-walkthrough { grid-template-columns: 1fr; }
+  }
+
+  .code-card {
+    background: #080b12;
+    border: 1px solid var(--border-bright);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .code-header {
+    background: #131c2e;
+    border-bottom: 1px solid var(--border);
+    padding: 0.5rem 0.95rem;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--c-dist);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .code-card pre {
+    padding: 0.95rem 1.05rem;
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    line-height: 1.55;
+    color: #e2e8f0;
+    overflow-x: auto;
+  }
+
+  .tok-kw  { color: var(--c-dist); font-weight: 600; }
+  .tok-cls { color: var(--c-cause); font-weight: 600; }
+  .tok-fn  { color: var(--c-input); }
+  .tok-num { color: var(--c-act); }
+  .tok-cmt { color: var(--text-dim); font-style: italic; }
+
+  .eq-note {
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-left: 0.45rem;
+  }
+
+  @media (max-width: 720px) {
+    .chapter-card { padding: 1.2rem; }
+    .canvas-wrap { height: 350px; }
+    .canvas-wrap.tall-wrap { height: 390px; }
+    .eq-label { min-width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ========================================================================
+     STICKY NAVIGATION BAR
+     ======================================================================== -->
+<header class="top-nav">
+  <div class="nav-inner">
+    <a href="index.html" class="brand" title="Back to CS 7650 Course Index">
+      <span class="brand-dot"></span>
+      <span>Visual Foundations: Probability to Neural Networks</span>
+    </a>
+    <nav class="nav-links" id="navLinks">
+      <a href="#overview" class="active">Overview</a>
+      <a href="#ch1">1. Probability</a>
+      <a href="#ch2">2. Bayes Nets</a>
+      <a href="#ch3">3. Neural Circuits</a>
+      <a href="#ch4">4. Gradient Descent</a>
+      <a href="#ch5">5. Modular Auto-Diff</a>
+      <a href="#synthesis">Synthesis</a>
+    </nav>
+  </div>
+  <div class="progress-track">
+    <div class="progress-bar" id="scrollProgress"></div>
+  </div>
+</header>
+
+<main>
+  <!-- ======================================================================
+       HERO SECTION
+       ====================================================================== -->
+  <section id="overview" class="hero">
+    <div class="hero-badge">Module 2 &bull; Interactive Mathematical Explainer</div>
+    <h1>From Uncertainty to Intelligence</h1>
+    <p class="hero-question">
+      How do systems reason over possible worlds—and wire simple mathematical gates into functions that learn?
+    </p>
+
+    <div class="canvas-wrap hero-wrap">
+      <canvas id="heroCanvas" width="960" height="320"></canvas>
+    </div>
+
+    <!-- Semantic Color Grammar Legend -->
+    <div class="legend-bar">
+      <div class="legend-item">
+        <span class="legend-swatch" style="background:#38bdf8; box-shadow:0 0 8px #38bdf8;"></span>
+        <span><strong class="c-input">Cyan:</strong> Variables, Evidence (<i>E</i>), Inputs (<i>x</i>), Sensors</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-swatch" style="background:#facc15; box-shadow:0 0 8px #facc15;"></span>
+        <span><strong class="c-cause">Gold:</strong> Causes, Queries (<i>Y</i>), Targets (<i>y</i>), Weights (<i>w</i>), Biases</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-swatch" style="background:#34d399; box-shadow:0 0 8px #34d399;"></span>
+        <span><strong class="c-act">Emerald:</strong> Likelihoods, Activations &sigma;(<i>z</i>), Predictions <i>&#375;</i></span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-swatch" style="background:#fb7185; box-shadow:0 0 8px #fb7185;"></span>
+        <span><strong class="c-loss">Coral:</strong> Loss / MSE, Errors, Gradients &part;Loss/&part;<i>w</i>, Backprop</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-swatch" style="background:#c084fc; box-shadow:0 0 8px #c084fc;"></span>
+        <span><strong class="c-dist">Purple:</strong> Distributions, &alpha;, &prod;, Modular Layers</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       CHAPTER 1: PROBABILITY, POSSIBLE WORLDS & MARGINALIZATION
+       ====================================================================== -->
+  <section id="ch1">
+    <div class="chapter-card">
+      <div class="chapter-header">
+        <div class="chapter-num">Chapter 01 &bull; Foundations of Uncertainty</div>
+        <h2>Probability, Possible Worlds &amp; Marginalization</h2>
+      </div>
+
+      <div class="intuition-box">
+        <strong>Intuition:</strong> Random variables (like <span class="c-cause">NINJAS</span>, <span class="c-input">SHADOWS</span>, <span class="c-dist">NOISES</span>) are placeholders with probability distributions over <em>all possible worlds</em>&mdash;asking: &ldquo;What is the probability that my AI system is in a world where variable <i>X</i> has a particular value?&rdquo; Conditioning on observed evidence <span class="c-input"><i>E</i> = <i>e</i></span> slices out only the worlds where that evidence is true, then rescales them to sum to 1 using the normalization constant <span class="c-dist">&alpha; = 1 / <i>P</i>(<i>E</i> = <i>e</i>)</span>. Any unmentioned <strong>hidden variables</strong> (<span class="c-dist"><i>H</i></span>) are summed out (marginalized) across the Full Joint Distribution.
+      </div>
+
+      <div class="info-grid" aria-label="Random Variable Domain Types">
+        <div class="info-card">
+          <span class="info-card-title c-input">Binary Variable</span>
+          <strong><code>BEARD &lt;True, False&gt;</code></strong><br>
+          Two discrete states with distribution <code>P(Beard) = &lt;0.6, 0.4&gt;</code>.
+        </div>
+        <div class="info-card cause">
+          <span class="info-card-title c-cause">Categorical (Discrete)</span>
+          <strong><code>Car &lt;Sedan, coupe, suv, pickup, van&gt;</code></strong><br>
+          Finite unordered categories whose probabilities sum to 1.
+        </div>
+        <div class="info-card act">
+          <span class="info-card-title c-act">Continuous Curve</span>
+          <strong><code>Temperature &lt;-100, ..., +100&gt;</code></strong><br>
+          Real-valued range represented by a smooth density curve rather than a discrete table.
+        </div>
+        <div class="info-card dist">
+          <span class="info-card-title c-dist">Sparse Vocabulary (NLP)</span>
+          <strong><code>Word &lt;a, an, ..., zoology&gt;</code></strong><br>
+          Tens of thousands of outcomes where most individual word probabilities are tiny (very sparse).
+        </div>
+      </div>
+
+      <div class="notation-banner">
+        <span><strong class="c-dist">Key Notation Distinction:</strong></span>
+        <span><span class="math" style="font-size:1.02rem;"><i>P</i>(<span class="c-input"><i>X</i> = <i>x</i></span>) = <span class="c-act">0.6</span></span> denotes a single <strong>scalar probability</strong> for one specific value <i>x</i></span>
+        <span style="color:var(--text-dim);">vs.</span>
+        <span><span class="math" style="font-size:1.02rem;"><i>P</i>(<span class="c-input"><i>X</i></span>)</span> denotes the <strong>full probability distribution</strong> over every possible value of <i>X</i> (e.g., <code>&lt;0.6, 0.4&gt;</code>).</span>
+      </div>
+
+      <div class="eq-box">
+        <div class="eq-row">
+          <span class="eq-label">Marginal Probability</span>
+          <span class="math">
+            <i>P</i>(<span class="c-cause"><i>A</i></span>) =
+            <span class="op-stack c-dist"><span class="op-sym">&sum;</span><span class="op-sub"><i>b</i></span></span>
+            <i>P</i>(<span class="c-cause"><i>A</i></span>, <span class="c-input"><i>B</i> = <i>b</i></span>)
+          </span>
+        </div>
+        <div class="eq-row">
+          <span class="eq-label">Inclusion-Exclusion</span>
+          <span class="math">
+            <i>P</i>(<span class="c-cause"><i>A</i></span> OR <span class="c-input"><i>B</i></span>) =
+            <i>P</i>(<span class="c-cause"><i>A</i></span>) + <i>P</i>(<span class="c-input"><i>B</i></span>) &minus;
+            <i>P</i>(<span class="c-cause"><i>A</i></span> AND <span class="c-input"><i>B</i></span>)
+          </span>
+        </div>
+        <div class="eq-row">
+          <span class="eq-label">Conditional + Marginal</span>
+          <span class="math">
+            <i>P</i>(<span class="c-cause"><i>Y</i> = <i>y</i></span> | <span class="c-input"><i>E</i> = <i>e</i></span>) =
+            <span class="frac">
+              <span class="num"><i>P</i>(<span class="c-cause"><i>Y</i> = <i>y</i></span>, <span class="c-input"><i>E</i> = <i>e</i></span>)</span>
+              <span class="den"><i>P</i>(<span class="c-input"><i>E</i> = <i>e</i></span>)</span>
+            </span>
+            = <span class="c-dist">&alpha;</span>
+            <span class="op-stack c-dist"><span class="op-sym">&sum;</span><span class="op-sub"><i>x</i> &isin; <i>H</i></span></span>
+            <i>P</i>(<span class="c-cause"><i>Y</i> = <i>y</i></span>, <span class="c-input"><i>E</i> = <i>e</i></span>, <span class="c-dist"><i>H</i> = <i>x</i></span>)
+          </span>
+        </div>
+        <div class="eq-row">
+          <span class="eq-label">Multiple Hidden Vars</span>
+          <span class="math">
+            <i>P</i>(<span class="c-cause"><i>Y</i> = <i>y</i></span> | <span class="c-input"><i>E</i> = <i>e</i></span>) =
+            <span class="c-dist">&alpha;</span>
+            <span class="op-stack c-dist"><span class="op-sym">&sum;</span><span class="op-sub"><i>x</i><sub>2</sub> &isin; <i>H</i><sub>2</sub></span></span>
+            <span class="op-stack c-dist"><span class="op-sym">&sum;</span><span class="op-sub"><i>x</i><sub>1</sub> &isin; <i>H</i><sub>1</sub></span></span>
+            <i>P</i>(<span class="c-cause"><i>Y</i> = <i>y</i></span>, <span class="c-input"><i>E</i> = <i>e</i></span>, <span class="c-dist"><i>H</i><sub>1</sub> = <i>x</i><sub>1</sub></span>, <span class="c-dist"><i>H</i><sub>2</sub> = <i>x</i><sub>2</sub></span>)
+          </span>
+        </div>
+        <div class="live-pill" id="ch1LiveEq">Loading live computation...</div>
+      </div>
+
+      <div class="controls-bar">
+        <div class="ctrl-group">
+          <span class="ctrl-label">Mode:</span>
+          <button class="btn active" id="ch1ModeCond">Conditional &amp; Hidden Vars</button>
+          <button class="btn" id="ch1ModeUnion">Union / Overlap (OR)</button>
+        </div>
+        <div class="ctrl-group" id="ch1EvControls">
+          <span class="ctrl-label c-input">SHADOWS:</span>
+          <button class="btn active" data-var="shadows" data-val="T">TRUE</button>
+          <button class="btn" data-var="shadows" data-val="F">FALSE</button>
+          <button class="btn" data-var="shadows" data-val="H">Hidden</button>
+
+          <span class="ctrl-label c-dist" style="margin-left:0.5rem;">NOISES:</span>
+          <button class="btn" data-var="noises" data-val="T">TRUE</button>
+          <button class="btn" data-var="noises" data-val="F">FALSE</button>
+          <button class="btn active-purple" data-var="noises" data-val="H">Hidden</button>
+        </div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="ch1Canvas" width="880" height="410"></canvas>
+      </div>
+
+      <div class="data-table-wrap">
+        <table id="ch1JointTable">
+          <thead>
+            <tr>
+              <th rowspan="2">Full Joint Distribution</th>
+              <th colspan="2" class="c-input">SHADOWS = TRUE</th>
+              <th colspan="2" style="color:#94a3b8;">SHADOWS = FALSE</th>
+            </tr>
+            <tr>
+              <th class="c-dist">NOISES = T</th>
+              <th style="color:#94a3b8;">NOISES = F</th>
+              <th class="c-dist">NOISES = T</th>
+              <th style="color:#94a3b8;">NOISES = F</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th class="c-cause">NINJAS = TRUE</th>
+              <td class="joint-cell" data-n="T" data-s="T" data-no="T">0.108</td>
+              <td class="joint-cell" data-n="T" data-s="T" data-no="F">0.012</td>
+              <td class="joint-cell" data-n="T" data-s="F" data-no="T">0.072</td>
+              <td class="joint-cell" data-n="T" data-s="F" data-no="F">0.008</td>
+            </tr>
+            <tr>
+              <th style="color:#94a3b8;">NINJAS = FALSE</th>
+              <td class="joint-cell" data-n="F" data-s="T" data-no="T">0.016</td>
+              <td class="joint-cell" data-n="F" data-s="T" data-no="F">0.064</td>
+              <td class="joint-cell" data-n="F" data-s="F" data-no="T">0.144</td>
+              <td class="joint-cell" data-n="F" data-s="F" data-no="F">0.576</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="hint-text">Tip: Click any cell in the Full Joint Distribution table to set exact evidence, or toggle Hidden to see marginalization &sum;<sub><i>x</i>&isin;<i>H</i></sub> in action.</p>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       CHAPTER 2: BAYES' RULE, CAUSAL BAYESIAN NETWORKS & WORD EMISSIONS
+       ====================================================================== -->
+  <section id="ch2">
+    <div class="chapter-card">
+      <div class="chapter-header">
+        <div class="chapter-num">Chapter 02 &bull; Causal Reasoning</div>
+        <h2>Bayes' Rule, Causal Bayesian Networks &amp; Probabilistic Emissions</h2>
+      </div>
+
+      <div class="intuition-box">
+        <strong>Intuition:</strong> Diagnosis and text classification ask <i>P</i>(<span class="c-cause">CAUSE</span> | <span class="c-input">EFFECT</span>), where the cause (e.g., <span class="c-cause">COVID</span> or <span class="c-cause">SENTIMENT</span>) is unobservable and effects (symptoms or words) are observable. <strong>Bayes' Rule</strong> flips this into tractable likelihoods <span class="c-act"><i>P</i>(EFFECT | CAUSE)</span> &times; <span class="c-cause"><i>P</i>(CAUSE)</span>. A <strong>Bayesian Network</strong> encodes causal arcs with Conditional Probability Tables (CPTs); under the <strong>Na&iuml;ve Bayes assumption</strong>, effects are conditionally independent given the cause.
+      </div>
+
+      <div class="eq-box">
+        <div class="eq-row">
+          <span class="eq-label">Variable Independence</span>
+          <span class="math" style="font-size:1.05rem;">
+            <span class="c-cause"><i>A</i></span> &perp; <span class="c-input"><i>B</i></span> &nbsp;iff&nbsp;
+            <i>P</i>(<span class="c-cause"><i>A</i></span> | <span class="c-input"><i>B</i></span>) = <i>P</i>(<span class="c-cause"><i>A</i></span>)
+            &nbsp;&or;&nbsp;
+            <i>P</i>(<span class="c-input"><i>B</i></span> | <span class="c-cause"><i>A</i></span>) = <i>P</i>(<span class="c-input"><i>B</i></span>)
+            &nbsp;&or;&nbsp;
+            <i>P</i>(<span class="c-cause"><i>A</i></span>, <span class="c-input"><i>B</i></span>) = <i>P</i>(<span class="c-cause"><i>A</i></span>)<i>P</i>(<span class="c-input"><i>B</i></span>)
+          </span>
+        </div>
+        <div class="eq-row">
+          <span class="eq-label">Product Rule</span>
+          <span class="math" style="font-size:1.05rem;">
+            <i>P</i>(<span class="c-cause"><i>A</i> = <i>a</i></span>, <span class="c-input"><i>B</i> = <i>b</i></span>)
+            = <i>P</i>(<span class="c-cause"><i>A</i> = <i>a</i></span> | <span class="c-input"><i>B</i> = <i>b</i></span>) <span class="c-input"><i>P</i>(<i>B</i> = <i>b</i>)</span>
+            = <span class="c-act"><i>P</i>(<i>B</i> = <i>b</i> | <i>A</i> = <i>a</i>)</span> <span class="c-cause"><i>P</i>(<i>A</i> = <i>a</i>)</span>
+            <span class="eq-note">(equating both forms &amp; dividing by <i>P</i>(<i>B</i>=<i>b</i>) derives Bayes&rsquo; Rule)</span>
+          </span>
+        </div>
+        <div class="eq-row">
+          <span class="eq-label">Bayes' Rule</span>
+          <span class="math">
+            <i>P</i>(<span class="c-cause"><i>A</i> = <i>a</i></span> | <span class="c-input"><i>B</i> = <i>b</i></span>) =
+            <span class="frac">
+              <span class="num"><span class="c-act"><i>P</i>(<i>B</i> = <i>b</i> | <i>A</i> = <i>a</i>)</span> <span class="c-cause"><i>P</i>(<i>A</i> = <i>a</i>)</span></span>
+              <span class="den"><span class="c-input"><i>P</i>(<i>B</i> = <i>b</i>)</span></span>
+            </span>
+            = <span class="c-dist">&alpha;</span> <span class="c-act"><i>P</i>(<i>B</i> = <i>b</i> | <i>A</i> = <i>a</i>)</span> <span class="c-cause"><i>P</i>(<i>A</i> = <i>a</i>)</span>
+          </span>
+        </div>
+        <div class="eq-row">
+          <span class="eq-label">Multi-Evidence (General)</span>
+          <span class="math" style="font-size:1.02rem;">
+            <i>P</i>(<span class="c-cause"><i>Y</i> = <i>y</i></span> | <span class="c-input"><i>E</i><sub>1</sub> = <i>e</i><sub>1</sub>, <i>E</i><sub>2</sub> = <i>e</i><sub>2</sub></span>)
+            = <span class="c-dist">&alpha;</span> <span class="c-act"><i>P</i>(<i>E</i><sub>2</sub> = <i>e</i><sub>2</sub> | <i>Y</i> = <i>y</i>, <i>E</i><sub>1</sub> = <i>e</i><sub>1</sub>)</span> <i>P</i>(<span class="c-cause"><i>Y</i> = <i>y</i></span>, <span class="c-input"><i>E</i><sub>1</sub> = <i>e</i><sub>1</sub></span>)
+            = <span class="c-dist">&alpha;</span> <span class="c-act"><i>P</i>(<i>E</i><sub>2</sub> = <i>e</i><sub>2</sub> | <i>Y</i> = <i>y</i>, <i>E</i><sub>1</sub> = <i>e</i><sub>1</sub>)</span> <span class="c-act"><i>P</i>(<i>E</i><sub>1</sub> = <i>e</i><sub>1</sub> | <i>Y</i> = <i>y</i>)</span> <span class="c-cause"><i>P</i>(<i>Y</i> = <i>y</i>)</span>
+            <span class="eq-note">(Bayes&rsquo; Rule &rarr; Product Rule, <em>before</em> assuming independence)</span>
+          </span>
+        </div>
+        <div class="eq-row">
+          <span class="eq-label">Na&iuml;ve Bayes Posterior</span>
+          <span class="math">
+            <i>P</i>(<span class="c-cause">CAUSE</span> | <span class="c-input"><i>E</i><sub>1</sub>, ..., <i>E</i><sub><i>N</i></sub></span>) =
+            <span class="c-dist">&alpha;</span> <span class="c-cause"><i>P</i>(CAUSE)</span>
+            <span class="op-stack c-dist"><span class="op-sup"><i>N</i></span><span class="op-sym">&prod;</span><span class="op-sub"><i>i</i>=1</span></span>
+            <span class="c-act"><i>P</i>(<i>E</i><sub><i>i</i></sub> | CAUSE)</span>
+          </span>
+        </div>
+        <div class="eq-row">
+          <span class="eq-label">Language Target Word</span>
+          <span class="math" style="font-size:1.04rem;">
+            <i>P</i>(<span class="c-cause"><i>W</i><sub><i>T</i></sub> = 1</span> | <span class="c-input"><i>w</i><sub>1</sub>, ..., <i>w</i><sub><i>n</i></sub></span>) =
+            <span class="c-dist">&alpha;</span> <span class="c-cause"><i>P</i>(<i>W</i><sub><i>T</i></sub> = 1)</span>
+            <span class="op-stack c-dist"><span class="op-sup"><i>n</i></span><span class="op-sym">&prod;</span><span class="op-sub"><i>i</i>=1</span></span>
+            <span class="c-act"><i>P</i>(<i>w</i><sub><i>i</i></sub> | <i>W</i><sub><i>T</i></sub> = 1)</span>
+            <span class="eq-note">(predicting whether target word <i>W</i><sub><i>T</i></sub> occurs given sentence context)</span>
+          </span>
+        </div>
+        <div class="eq-row">
+          <span class="eq-label">Bayes Net Joint</span>
+          <span class="math">
+            <i>P</i>(<span class="c-input"><i>X</i><sub>1</sub>, ..., <i>X</i><sub><i>N</i></sub></span>) =
+            <span class="op-stack c-dist"><span class="op-sup"><i>N</i></span><span class="op-sym">&prod;</span><span class="op-sub"><i>i</i>=1</span></span>
+            <span class="c-act"><i>P</i>(<i>X</i><sub><i>i</i></sub> | Parents(<i>X</i><sub><i>i</i></sub>))</span>
+          </span>
+        </div>
+        <div class="live-pill" id="ch2LiveEq">Loading live Bayes Net posterior...</div>
+      </div>
+
+      <div class="controls-bar">
+        <div class="ctrl-group">
+          <span class="ctrl-label">Scenario:</span>
+          <button class="btn active" id="ch2ScenCovid">Medical Diagnosis (COVID Net)</button>
+          <button class="btn" id="ch2ScenSent">Document Sentiment (Word Emissions)</button>
+        </div>
+        <div class="ctrl-group">
+          <div class="slider-wrap">
+            <span class="ctrl-label c-cause" id="ch2PriorLabel">Prior P(COVID):</span>
+            <input type="range" id="ch2PriorSlider" min="0.02" max="0.90" step="0.02" value="0.10">
+            <span class="slider-val" id="ch2PriorVal">0.10</span>
+          </div>
+          <div class="slider-wrap" id="ch2O2Wrap">
+            <span class="ctrl-label c-act">P(O2=low|COVID):</span>
+            <input type="range" id="ch2O2Slider" min="0.10" max="0.95" step="0.05" value="0.70">
+            <span class="slider-val" id="ch2O2Val">0.70</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls-bar" id="ch2NodePills" style="padding:0.65rem 1rem;"></div>
+
+      <div class="canvas-wrap">
+        <canvas id="ch2Canvas" width="880" height="410"></canvas>
+      </div>
+      <p class="hint-text">Interactive Canvas: Click any observable leaf node directly on the graph (or use the pill buttons above) to cycle between <strong>Observed TRUE/Low</strong>, <strong>Observed FALSE/High</strong>, and <strong>Hidden (Marginalized &sum;<sub><i>x</i></sub>)</strong>.</p>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       CHAPTER 3: SUPERVISED LEARNING, NEURAL CIRCUITS & SIGMOID GATES
+       ====================================================================== -->
+  <section id="ch3">
+    <div class="chapter-card">
+      <div class="chapter-header">
+        <div class="chapter-num">Chapter 03 &bull; Function Approximation</div>
+        <h2>Supervised Learning, Neural Circuits &amp; Sigmoid Gates</h2>
+      </div>
+
+      <div class="intuition-box">
+        <strong>Intuition:</strong> Supervised learning approximates an unknown function <i>y</i> = <i>f</i>(<i>x</i>) from labeled examples (<span class="c-input">input<sub><i>i</i></sub></span>, <span class="c-cause">expected_output<sub><i>i</i></sub></span>). <strong>Neural Networks</strong> scale this into a connectionist circuit of weighted, directed bi-graphs: edge <span class="c-cause">weights <i>w</i></span> dictate how easily energy flows from <span class="c-input">sensors</span> to <span class="c-act">actuators</span>, while each neuron acts as a smooth <strong>Sigmoid gate</strong> shifted by a <span class="c-cause">bias <i>b</i></span> that stays off until enough incoming energy accumulates to flip it on.
+      </div>
+
+      <div class="eq-box">
+        <div class="eq-row">
+          <span class="eq-label">Neuron Gate &amp; Sigmoid</span>
+          <span class="math">
+            <i>z</i> = <span class="c-cause"><i>b</i></span> +
+            <span class="op-stack"><span class="op-sym">&sum;</span><span class="op-sub"><i>j</i></span></span>
+            <span class="c-cause"><i>w</i><sub><i>j</i></sub></span> <span class="c-input"><i>x</i><sub><i>j</i></sub></span>
+            &nbsp;&nbsp;,&nbsp;&nbsp;
+            <span class="c-act">&sigma;(<i>z</i>)</span> =
+            <span class="frac">
+              <span class="num">1</span>
+              <span class="den">1 + <i>e</i><sup>&minus;<i>z</i></sup></span>
+            </span>
+          </span>
+        </div>
+        <div class="live-pill" id="ch3LiveEq">Loading live neuron activation...</div>
+      </div>
+
+      <div class="controls-bar">
+        <div class="ctrl-group">
+          <span class="ctrl-label">Mode:</span>
+          <button class="btn active" id="ch3ModeCircuit">Sigmoid Gate &amp; Car Circuit</button>
+          <button class="btn" id="ch3ModeSup">Supervised Function Approx.</button>
+        </div>
+
+        <!-- Circuit Controls -->
+        <div class="ctrl-group" id="ch3CircuitCtrls">
+          <div class="slider-wrap">
+            <span class="ctrl-label c-input">Front Prox:</span>
+            <input type="range" id="ch3FrontSlider" min="0" max="1" step="0.05" value="0.85">
+            <span class="slider-val" id="ch3FrontVal">0.85</span>
+          </div>
+          <div class="slider-wrap">
+            <span class="ctrl-label c-input">Speed:</span>
+            <input type="range" id="ch3SpeedSlider" min="0" max="1" step="0.05" value="0.70">
+            <span class="slider-val" id="ch3SpeedVal">0.70</span>
+          </div>
+          <div class="slider-wrap">
+            <span class="ctrl-label c-cause">Weight w:</span>
+            <input type="range" id="ch3WeightSlider" min="-8" max="8" step="0.5" value="6.0">
+            <span class="slider-val" id="ch3WeightVal">6.0</span>
+          </div>
+          <div class="slider-wrap">
+            <span class="ctrl-label c-cause">Bias b:</span>
+            <input type="range" id="ch3BiasSlider" min="-8" max="8" step="0.5" value="-6.5">
+            <span class="slider-val" id="ch3BiasVal">-6.5</span>
+          </div>
+          <button class="btn active-green" id="ch3PresetBrake">Preset: Brake on Obstacle</button>
+        </div>
+
+        <!-- Supervised Controls -->
+        <div class="ctrl-group" id="ch3SupCtrls" style="display:none;">
+          <button class="btn active" id="ch3AddPt2">Reveal (2, 5)</button>
+          <button class="btn" id="ch3AddPt3">Reveal (3, 7)</button>
+          <div class="slider-wrap">
+            <span class="ctrl-label c-cause">Slope m:</span>
+            <input type="range" id="ch3SlopeSlider" min="-1" max="4" step="0.1" value="1.0">
+            <span class="slider-val" id="ch3SlopeVal">1.0</span>
+          </div>
+          <div class="slider-wrap">
+            <span class="ctrl-label c-cause">Intercept b:</span>
+            <input type="range" id="ch3IntSlider" min="-2" max="5" step="0.1" value="2.0">
+            <span class="slider-val" id="ch3IntVal">2.0</span>
+          </div>
+          <button class="btn active-green" id="ch3AutoRefine">Auto-Refine f(x)</button>
+        </div>
+      </div>
+
+      <div class="canvas-wrap tall-wrap">
+        <canvas id="ch3Canvas" width="880" height="440"></canvas>
+      </div>
+
+      <!-- Activation Functions Comparison Card -->
+      <div class="info-grid" style="margin-top:1.1rem; margin-bottom:0;" aria-label="Activation Functions Comparison">
+        <div class="info-card act">
+          <span class="info-card-title c-act">Sigmoid &mdash; &sigma;(z)</span>
+          <div class="math" style="font-size:0.98rem; margin-bottom:0.35rem;">
+            &sigma;(<i>z</i>) = <span class="frac"><span class="num">1</span><span class="den">1 + <i>e</i><sup>&minus;<i>z</i></sup></span></span>
+          </div>
+          <strong>Range:</strong> <code>(0, 1)</code><br>
+          <strong>When used:</strong> Binary probability output heads &amp; smooth on/off gating switches (e.g., logistic classifiers, LSTM gates). Saturates at large |<i>z</i>|.
+        </div>
+        <div class="info-card dist">
+          <span class="info-card-title c-dist">Hyperbolic Tangent &mdash; tanh(z)</span>
+          <div class="math" style="font-size:0.98rem; margin-bottom:0.35rem;">
+            tanh(<i>z</i>) = <span class="frac"><span class="num"><i>e</i><sup><i>z</i></sup> &minus; <i>e</i><sup>&minus;<i>z</i></sup></span><span class="den"><i>e</i><sup><i>z</i></sup> + <i>e</i><sup>&minus;<i>z</i></sup></span></span>
+          </div>
+          <strong>Range:</strong> <code>(&minus;1, 1)</code><br>
+          <strong>When used:</strong> Zero-centered hidden layers and recurrent cells (RNNs/LSTMs) where both positive and negative polarity activations aid optimization.
+        </div>
+        <div class="info-card cause">
+          <span class="info-card-title c-cause">Rectified Linear Unit &mdash; ReLU(z)</span>
+          <div class="math" style="font-size:0.98rem; margin-bottom:0.35rem;">
+            ReLU(<i>z</i>) = max(0, <i>z</i>)
+          </div>
+          <strong>Range:</strong> <code>[0, &infin;)</code><br>
+          <strong>When used:</strong> Default hidden-layer activation in modern deep networks&mdash;fast to compute, produces sparse activations, and avoids vanishing gradients for <i>z</i> &gt; 0.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       CHAPTER 4: LOSS LANDSCAPES & GRADIENT DESCENT
+       ====================================================================== -->
+  <section id="ch4">
+    <div class="chapter-card">
+      <div class="chapter-header">
+        <div class="chapter-num">Chapter 04 &bull; Optimization</div>
+        <h2>Loss Landscapes &amp; Gradient Descent</h2>
+      </div>
+
+      <div class="intuition-box">
+        <strong>Intuition:</strong> When guessed output <span class="c-act"><i>&#375;</i></span> &ne; <span class="c-cause"><i>y</i></span>, all weights need to change—some more than others—depending on the <strong>Loss</strong>. Mean Squared Error <span class="c-loss">Loss(<i>&#375;</i>, <i>y</i>) = &frac12;(<i>y</i> &minus; <i>&#375;</i>)<sup>2</sup></span> forms a smooth landscape over weight space. <strong>Gradient Descent</strong> computes the local slope (derivative) and steps downhill. In multi-layer networks, the chain rule computes each weight's gradient recursively from incoming activations and weights.
+      </div>
+
+      <div class="eq-box">
+        <div class="eq-row">
+          <span class="eq-label">MSE Loss &amp; Update</span>
+          <span class="math">
+            <span class="c-loss">Loss(<span class="c-act"><i>&#375;</i></span>, <span class="c-cause"><i>y</i></span>)</span> =
+            <span class="frac"><span class="num">1</span><span class="den">2</span></span>
+            (<span class="c-cause"><i>y</i></span> &minus; <span class="c-act"><i>&#375;</i></span>)<sup>2</sup>
+            &nbsp;&nbsp;&rArr;&nbsp;&nbsp;
+            <span class="c-cause"><i>w</i><sub>new</sub></span> = <span class="c-cause"><i>w</i></span> &minus;
+            <span class="c-dist">&eta;</span> &middot;
+            <span class="frac c-loss"><span class="num">&part;Loss</span><span class="den">&part;<i>w</i></span></span>
+          </span>
+        </div>
+        <div class="eq-row">
+          <span class="eq-label">Recursive Chain Rule</span>
+          <span class="math">
+            <span class="frac c-loss"><span class="num">&part;Loss</span><span class="den">&part;<i>w</i><sub><i>jk</i></sub></span></span>
+            =
+            <span class="frac"><span class="num">&part;</span><span class="den">&part;<i>w</i><sub><i>jk</i></sub></span></span>
+            <span style="margin-left:0.2rem;">[ &frac12; ( <span class="c-cause">target<sub><i>k</i></sub></span> &minus;
+            <span class="c-act">&sigma;</span>( <span class="op-stack"><span class="op-sym">&sum;</span><span class="op-sub"><i>i</i></span></span>
+            <span class="c-cause"><i>w</i><sub><i>ik</i></sub></span> <span class="c-input">out<sub><i>i</i></sub></span> ) )<sup>2</sup> ]</span>
+          </span>
+        </div>
+        <div class="live-pill" id="ch4LiveEq">Loading live gradient descent state...</div>
+      </div>
+
+      <div class="controls-bar">
+        <div class="ctrl-group">
+          <span class="ctrl-label">View:</span>
+          <button class="btn active" id="ch4Mode1D">1D MSE Parabola &amp; Tangent</button>
+          <button class="btn" id="ch4Mode3D">2-Weight 3D Surface (w₁, w₂)</button>
+        </div>
+        <div class="ctrl-group">
+          <div class="slider-wrap">
+            <span class="ctrl-label c-dist">Learning Rate &eta;:</span>
+            <input type="range" id="ch4LrSlider" min="0.04" max="1.12" step="0.04" value="0.20">
+            <span class="slider-val" id="ch4LrVal">0.20</span>
+          </div>
+          <button class="btn active-gold" id="ch4StepBtn">Take 1 Step</button>
+          <button class="btn active-green" id="ch4PlayBtn">Auto-Descend</button>
+          <button class="btn" id="ch4ResetBtn">Reset</button>
+        </div>
+      </div>
+
+      <div class="canvas-wrap tall-wrap">
+        <canvas id="ch4Canvas" width="880" height="440"></canvas>
+      </div>
+      <p class="hint-text" id="ch4Hint">Interactive Canvas: Click anywhere on the 1D parabola to reposition weight <i>w</i>. Increase &eta; &gt; 1.0 to observe overshooting!</p>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       CHAPTER 5: MODULAR DEEP LEARNING, FORWARD CHAINS & AUTO-DIFF (PYTORCH)
+       ====================================================================== -->
+  <section id="ch5">
+    <div class="chapter-card">
+      <div class="chapter-header">
+        <div class="chapter-num">Chapter 05 &bull; Modern Deep Learning APIs</div>
+        <h2>Modular Deep Learning, Forward Chains &amp; Auto-Diff (PyTorch)</h2>
+      </div>
+
+      <div class="intuition-box">
+        <strong>Intuition:</strong> Modern deep learning libraries&mdash;such as <strong>Keras</strong>, <strong>TensorFlow</strong>, and <strong>PyTorch</strong> (the focus of this course)&mdash;structure networks as stacks of composable <span class="c-dist">modules</span>. Linear modules apply affine transformations (<span class="c-cause"><i>W</i></span><span class="c-input"><i>x</i></span> + <span class="c-cause"><i>b</i></span>) and Sigmoid modules apply gating. Calling <code>.forward()</code> dynamically records a <strong>computational chain</strong> so <span class="c-act"><i>&#375;</i></span> remembers every layer it traversed, enabling reverse-mode <strong>auto-differentiation</strong> to distribute <span class="c-loss">loss</span> backwards. Because each weight update is independent, <strong>GPUs</strong> massively parallelize training&mdash;making neural networks favored function approximators (even though getting good data is often the true bottleneck, and choosing exact architectures can be a black art).
+      </div>
+
+      <ul class="prop-list" aria-label="Five modular properties of PyTorch layers">
+        <li><strong class="c-dist">1. Stateful Layer Storage:</strong> Each module is a layer that stores its own trainable weights and activations (if any).</li>
+        <li><strong class="c-cause">2. Self-Contained Weight Updates:</strong> Each module knows how to update its own weights (if any) from gradients.</li>
+        <li><strong class="c-input">3. Dynamic Chain Tracking:</strong> Modules keep track of who passes them information, forming an ordered computational <strong>chain</strong>.</li>
+        <li><strong class="c-loss">4. Backward Loss Distribution:</strong> Each module knows how to compute and distribute loss gradients backward to its child modules.</li>
+        <li><strong class="c-act">5. GPU Parallelization:</strong> PyTorch pushes data and module computations to GPUs for massively parallel execution.</li>
+      </ul>
+
+      <div class="eq-box">
+        <div class="eq-row">
+          <span class="eq-label">Affine Module</span>
+          <span class="math">
+            <i>h</i> = <span class="c-cause"><i>W</i></span> <span class="c-input"><i>x</i></span> + <span class="c-cause"><i>b</i></span>
+          </span>
+        </div>
+        <div class="eq-row">
+          <span class="eq-label">Modular Chain</span>
+          <span class="math" style="font-size:1.02rem;">
+            <span class="c-input"><i>x</i> &isin; &Ropf;<sup>5</sup></span> &rarr;
+            <span class="c-cause">Linear(5,3)</span> &rarr;
+            <span class="c-dist">Sigmoid</span> &rarr;
+            <span class="c-cause">Linear(3,5)</span> &rarr;
+            <span class="c-dist">Sigmoid</span> &rarr;
+            <span class="c-cause">Linear(5,1)</span> &rarr;
+            <span class="c-dist">Sigmoid</span> &rarr;
+            <span class="c-act"><i>&#375;</i> &isin; [0,1]</span>
+          </span>
+        </div>
+        <div class="live-pill" id="ch5LiveEq">Loading live 5-3-5-1 PyTorch-style network...</div>
+      </div>
+
+      <div class="controls-bar">
+        <div class="ctrl-group">
+          <span class="ctrl-label">Training Data:</span>
+          <button class="btn active" id="ch5Data1">x₁ = (0.9, 0.8, 0.9, 0.1, 0.7) &rarr; y₁ = 1.0</button>
+          <button class="btn" id="ch5Data2">x₂ = (0.9, 0.1, 0.05, 0.8, 0.9) &rarr; y₂ = 0.0</button>
+        </div>
+      </div>
+
+      <div class="controls-bar" style="padding:0.75rem 1rem;">
+        <div class="ctrl-group">
+          <button class="btn active-green" id="ch5FwdBtn">1. Run .forward() (Build Chain)</button>
+          <button class="btn active-red" id="ch5BwdBtn">2. Run .backward() (Auto-Diff)</button>
+          <button class="btn active-gold" id="ch5TrainBtn">Train 15 Steps</button>
+          <button class="btn" id="ch5ResetBtn">Reset Random Weights</button>
+        </div>
+        <div class="ctrl-group">
+          <span class="ctrl-label">Compute:</span>
+          <button class="btn active-purple" id="ch5ModeGPU">Parallel GPU</button>
+          <button class="btn" id="ch5ModeCPU">Sequential CPU</button>
+        </div>
+      </div>
+
+      <div class="canvas-wrap tall-wrap">
+        <canvas id="ch5Canvas" width="880" height="440"></canvas>
+      </div>
+      <p class="hint-text" id="ch5ModuleInfo">Interactive Canvas: Click any PyTorch Module block on the right to inspect its exact tensor shape and trainable parameter count.</p>
+
+      <!-- PyTorch BatClassifier & Training Loop Code Walkthrough -->
+      <div class="code-walkthrough" aria-label="PyTorch BatClassifier and training loop walkthrough">
+        <div class="code-card">
+          <div class="code-header">
+            <span>PyTorch Model Definition &bull; 5 &rarr; 3 &rarr; 5 &rarr; 1</span>
+            <span>nn.Module</span>
+          </div>
+          <pre><span class="tok-kw">class</span> <span class="tok-cls">BatClassifier</span>(nn.Module):
+    <span class="tok-kw">def</span> <span class="tok-fn">__init__</span>(self):
+        <span class="tok-fn">super</span>().__init__()
+        self.linear1 = nn.<span class="tok-cls">Linear</span>(<span class="tok-num">5</span>, <span class="tok-num">3</span>)
+        self.sig2    = nn.<span class="tok-cls">Sigmoid</span>()
+        self.linear3 = nn.<span class="tok-cls">Linear</span>(<span class="tok-num">3</span>, <span class="tok-num">5</span>)
+        self.sig4    = nn.<span class="tok-cls">Sigmoid</span>()
+        self.linear5 = nn.<span class="tok-cls">Linear</span>(<span class="tok-num">5</span>, <span class="tok-num">1</span>)
+        self.sig6    = nn.<span class="tok-cls">Sigmoid</span>()
+
+    <span class="tok-kw">def</span> <span class="tok-fn">forward</span>(self, x):
+        inter1 = self.linear1(x)
+        inter2 = self.sig2(inter1)
+        inter3 = self.linear3(inter2)
+        inter4 = self.sig4(inter3)
+        inter5 = self.linear5(inter4)
+        y_hat  = self.sig6(inter5)
+        <span class="tok-kw">return</span> y_hat</pre>
+        </div>
+
+        <div class="code-card">
+          <div class="code-header">
+            <span>Inference &amp; Training Loop</span>
+            <span>Auto-Diff</span>
+          </div>
+          <pre><span class="tok-cmt"># 1. Instantiate &amp; predict (runs forward)</span>
+model = <span class="tok-cls">BatClassifier</span>()
+y_hat = <span class="tok-fn">model</span>(x)
+
+<span class="tok-cmt"># 2. Training loop pseudocode</span>
+model = <span class="tok-cls">BatClassifier</span>()
+<span class="tok-kw">for</span> x, y <span class="tok-kw">in</span> data:
+    y_hat = <span class="tok-fn">model</span>(x)          <span class="tok-cmt"># builds chain</span>
+    loss  = <span class="tok-fn">LossFn</span>(y_hat, y)  <span class="tok-cmt"># measures error</span>
+    loss.<span class="tok-fn">backward</span>()           <span class="tok-cmt"># backprop grads</span>
+    <span class="tok-cmt"># optimizer.step() updates layer weights</span></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       CLOSING SYNTHESIS MATRIX
+       ====================================================================== -->
+  <section id="synthesis">
+    <div class="chapter-card">
+      <div class="chapter-header">
+        <div class="chapter-num">Module 2 &bull; Unified Reference</div>
+        <h2>Synthesis Matrix: Probability to Deep Learning</h2>
+      </div>
+
+      <div class="data-table-wrap">
+        <table class="matrix-table">
+          <thead>
+            <tr>
+              <th>Concept</th>
+              <th>Color-Coded Equation</th>
+              <th>Core Mental Model</th>
+              <th>Key Assumption / Bottleneck</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. Random Variables &amp; Full Joint</strong></td>
+              <td><span class="math" style="font-size:0.95rem;"><i>P</i>(<span class="c-cause"><i>X</i><sub>1</sub></span>, <span class="c-input"><i>X</i><sub>2</sub></span>, ..., <span class="c-dist"><i>X</i><sub><i>n</i></sub></span>)</span></td>
+              <td>Probability mass distributed across all possible worlds; queries intersect world sets.</td>
+              <td>Exponentially large table (2<sup><i>n</i></sup>) as variables grow.</td>
+            </tr>
+            <tr>
+              <td><strong>2. Conditional &amp; Marginalization</strong></td>
+              <td><span class="math" style="font-size:0.95rem;"><i>P</i>(<span class="c-cause"><i>Y</i></span>|<span class="c-input"><i>E</i></span>) = <span class="c-dist">&alpha;&sum;<sub><i>h</i></sub></span> <i>P</i>(<span class="c-cause"><i>Y</i></span>,<span class="c-input"><i>E</i></span>,<span class="c-dist"><i>h</i></span>)</span></td>
+              <td>Slice worlds matching evidence <i>E</i>, sum out hidden variables <i>H</i>, rescale by &alpha;.</td>
+              <td>Requires summing over every combination of hidden variables.</td>
+            </tr>
+            <tr>
+              <td><strong>3. Bayes' Rule &amp; Na&iuml;ve Bayes</strong></td>
+              <td><span class="math" style="font-size:0.95rem;"><i>P</i>(<span class="c-cause"><i>C</i></span>|<span class="c-input"><i>E</i></span>) = <span class="c-dist">&alpha;</span><span class="c-cause"><i>P</i>(<i>C</i>)</span><span class="c-dist">&prod;</span><span class="c-act"><i>P</i>(<i>E</i><sub><i>i</i></sub>|<i>C</i>)</span></span></td>
+              <td>Invert unobservable cause &rarr; observable effect using tractable likelihoods.</td>
+              <td>Assumes effects are conditionally independent given the cause.</td>
+            </tr>
+            <tr>
+              <td><strong>4. Bayesian Networks</strong></td>
+              <td><span class="math" style="font-size:0.95rem;"><i>P</i>(<span class="c-input"><i>X</i></span>) = <span class="c-dist">&prod;<sub><i>i</i></sub></span> <span class="c-act"><i>P</i>(<i>X</i><sub><i>i</i></sub>|Parents(<i>X</i><sub><i>i</i></sub>))</span></span></td>
+              <td>Causal DAG where each arc carries a Conditional Probability Table (CPT).</td>
+              <td>Must know causal graph structure &amp; CPTs for every arc.</td>
+            </tr>
+            <tr>
+              <td><strong>5. Supervised Learning</strong></td>
+              <td><span class="math" style="font-size:0.95rem;"><span class="c-act"><i>&#375;</i></span> = <i>f</i>(<span class="c-input"><i>x</i></span>) &approx; <span class="c-cause"><i>y</i></span></span></td>
+              <td>Function approximation from labeled (input, expected_output) pairs.</td>
+              <td>Requires sufficient labeled training data to refine hypotheses.</td>
+            </tr>
+            <tr>
+              <td><strong>6. Neural Circuit &amp; Sigmoid Gate</strong></td>
+              <td><span class="math" style="font-size:0.95rem;"><span class="c-act">&sigma;</span>(<span class="c-cause"><i>b</i></span> + &sum;<span class="c-cause"><i>w</i><sub><i>j</i></sub></span><span class="c-input"><i>x</i><sub><i>j</i></sub></span>)</span></td>
+              <td>Weighted bi-graph circuit where neurons act as smooth energy-gating switches.</td>
+              <td>Architecture design (layers/widths) is often a black art.</td>
+            </tr>
+            <tr>
+              <td><strong>7. Loss &amp; Gradient Descent</strong></td>
+              <td><span class="math" style="font-size:0.95rem;"><span class="c-cause"><i>w</i></span> &larr; <span class="c-cause"><i>w</i></span> &minus; <span class="c-dist">&eta;</span><span class="c-loss">&part;Loss/&part;<i>w</i></span></span></td>
+              <td>Roll downhill on the MSE error surface using recursive chain-rule slopes.</td>
+              <td>Sensitive to learning rate &eta; and local minima/saddles.</td>
+            </tr>
+            <tr>
+              <td><strong>8. Modular Auto-Diff (PyTorch)</strong></td>
+              <td><span class="math" style="font-size:0.95rem;"><span class="c-input"><i>x</i></span> &rarr; <span class="c-cause">Linear</span> &rarr; <span class="c-dist">Sigmoid</span> &rarr; <span class="c-act"><i>&#375;</i></span></span></td>
+              <td><code>.forward()</code> records module chain; <code>.backward()</code> auto-diffs in parallel on GPUs.</td>
+              <td>Acquiring high-quality data is usually the primary bottleneck.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+/* ============================================================================
+   CORE CANVAS & NAVIGATION UTILITIES (Zero External Dependencies)
+   ============================================================================ */
+const COLORS = {
+  bg: '#0b0e14',
+  grid: 'rgba(148, 163, 184, 0.08)',
+  input: '#38bdf8',
+  cause: '#facc15',
+  act: '#34d399',
+  loss: '#fb7185',
+  dist: '#c084fc',
+  text: '#e2e8f0',
+  muted: '#94a3b8',
+  dim: '#475569'
+};
+
+/**
+ * Reusable high-DPI canvas setup with guaranteed non-zero Frame-0 fallback.
+ */
+function setupCanvas(canvas) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const rect = canvas.getBoundingClientRect();
+  const attrW = parseInt(canvas.getAttribute('width'), 10) || 860;
+  const attrH = parseInt(canvas.getAttribute('height'), 10) || 410;
+  const w = rect.width > 10 ? rect.width : attrW;
+  const h = rect.height > 10 ? rect.height : attrH;
+
+  const targetW = Math.round(w * dpr);
+  const targetH = Math.round(h * dpr);
+  if (canvas.width !== targetW || canvas.height !== targetH) {
+    canvas.width = targetW;
+    canvas.height = targetH;
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+
+function drawGrid(ctx, w, h, step = 40) {
+  ctx.save();
+  ctx.strokeStyle = COLORS.grid;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = step; x < w; x += step) {
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, h);
+  }
+  for (let y = step; y < h; y += step) {
+    ctx.moveTo(0, y);
+    ctx.lineTo(w, y);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+function sigmoid(z) {
+  return 1 / (1 + Math.exp(-z));
+}
+
+function drawArrow(ctx, x1, y1, x2, y2, color, width = 2, headLen = 9) {
+  const angle = Math.atan2(y2 - y1, x2 - x1);
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+  ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+// Registry for resize redraws
+const canvasRedrawers = [];
+function registerResize(canvas, drawFn) {
+  canvasRedrawers.push({ canvas, drawFn });
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(() => drawFn());
+    ro.observe(canvas.parentElement || canvas);
+  }
+}
+
+let resizeTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    canvasRedrawers.forEach(item => {
+      try { item.drawFn(); } catch (e) {}
+    });
+  }, 80);
+});
+
+// Sticky Nav Scroll Progress & Active Section Highlight
+function initNavigation() {
+  const bar = document.getElementById('scrollProgress');
+  const links = Array.from(document.querySelectorAll('#navLinks a'));
+  const sections = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+
+  function onScroll() {
+    const scrollTop = window.scrollY || document.documentElement.scrollTop;
+    const docH = document.documentElement.scrollHeight - window.innerHeight;
+    const pct = docH > 0 ? Math.min(100, Math.max(0, (scrollTop / docH) * 100)) : 0;
+    if (bar) bar.style.width = pct.toFixed(1) + '%';
+
+    let currentId = sections[0]?.id || 'overview';
+    for (const sec of sections) {
+      const top = sec.getBoundingClientRect().top;
+      if (top <= 140) currentId = sec.id;
+    }
+    links.forEach(a => {
+      a.classList.toggle('active', a.getAttribute('href') === '#' + currentId);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+}
+
+/* ============================================================================
+   HERO CANVAS: BAYESIAN CAUSAL GRAPH -> NEURAL CIRCUIT BRIDGE
+   ============================================================================ */
+function initHero() {
+  const canvas = document.getElementById('heroCanvas');
+  let t = 0;
+
+  function draw() {
+    const { ctx, w, h } = setupCanvas(canvas);
+    ctx.fillStyle = COLORS.bg;
+    ctx.fillRect(0, 0, w, h);
+    drawGrid(ctx, w, h, 36);
+
+    // Left: Bayesian Causal Graph
+    const rootX = w * 0.20, rootY = h * 0.25;
+    const leaves = [
+      { x: w * 0.08, y: h * 0.72, lbl: 'E₁' },
+      { x: w * 0.20, y: h * 0.72, lbl: 'E₂' },
+      { x: w * 0.32, y: h * 0.72, lbl: 'E₃' }
+    ];
+
+    ctx.save();
+    ctx.font = '600 11px ui-monospace, monospace';
+    ctx.fillStyle = COLORS.muted;
+    ctx.textAlign = 'center';
+    ctx.fillText('PROBABILISTIC INFERENCE', w * 0.20, 26);
+    ctx.fillText('NEURAL FUNCTION APPROXIMATION', w * 0.78, 26);
+    ctx.restore();
+
+    // Arcs & pulsing causal particles
+    leaves.forEach((lf, i) => {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(rootX, rootY + 20);
+      ctx.lineTo(lf.x, lf.y - 18);
+      ctx.stroke();
+
+      const p = (t * 0.55 + i * 0.33) % 1;
+      const px = rootX + (lf.x - rootX) * p;
+      const py = (rootY + 20) + ((lf.y - 18) - (rootY + 20)) * p;
+      ctx.shadowBlur = 12;
+      ctx.shadowColor = COLORS.cause;
+      ctx.fillStyle = COLORS.cause;
+      ctx.beginPath();
+      ctx.arc(px, py, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Leaf node
+      ctx.save();
+      ctx.shadowBlur = 12;
+      ctx.shadowColor = COLORS.input;
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = COLORS.input;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(lf.x, lf.y, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = COLORS.input;
+      ctx.font = '700 12px system-ui';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(lf.lbl, lf.x, lf.y);
+      ctx.restore();
+    });
+
+    // Root Cause Node
+    ctx.save();
+    ctx.shadowBlur = 18;
+    ctx.shadowColor = COLORS.cause;
+    ctx.fillStyle = '#1e1b08';
+    ctx.strokeStyle = COLORS.cause;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(rootX, rootY, 22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = COLORS.cause;
+    ctx.font = '700 12px system-ui';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('CAUSE', rootX, rootY);
+    ctx.restore();
+
+    // Center Bridge Flow
+    const bx1 = w * 0.39, bx2 = w * 0.58, by = h * 0.50;
+    ctx.save();
+    const grad = ctx.createLinearGradient(bx1, by, bx2, by);
+    grad.addColorStop(0, COLORS.input);
+    grad.addColorStop(0.5, COLORS.dist);
+    grad.addColorStop(1, COLORS.act);
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 6]);
+    ctx.lineDashOffset = -t * 30;
+    ctx.beginPath();
+    ctx.moveTo(bx1, by);
+    ctx.lineTo(bx2, by);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = COLORS.dist;
+    ctx.font = '600 11px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('P(Y|E)  →  ŷ = f(x)', (bx1 + bx2) / 2, by - 14);
+    ctx.restore();
+
+    // Right: Neural Circuit (3 -> 4 -> 2)
+    const layers = [
+      { x: w * 0.64, count: 3, color: COLORS.input },
+      { x: w * 0.78, count: 4, color: COLORS.dist },
+      { x: w * 0.91, count: 2, color: COLORS.act }
+    ];
+    const pts = layers.map(L => {
+      const arr = [];
+      const span = h * 0.62;
+      const startY = h * 0.52 - span / 2;
+      for (let i = 0; i < L.count; i++) {
+        const y = L.count === 1 ? h * 0.52 : startY + (span * i) / (L.count - 1);
+        arr.push({ x: L.x, y, color: L.color });
+      }
+      return arr;
+    });
+
+    // Forward wave (emerald) & Backward ripple (coral)
+    const cycle = t % 2.4;
+    const isForward = cycle < 1.2;
+    const prog = (cycle % 1.2) / 1.2;
+
+    for (let l = 0; l < pts.length - 1; l++) {
+      for (const a of pts[l]) {
+        for (const b of pts[l + 1]) {
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+
+          // Signal dot
+          const segStart = isForward ? l * 0.5 : (1 - l) * 0.5;
+          const localP = (prog - segStart) * 2;
+          if (localP >= 0 && localP <= 1) {
+            const p = isForward ? localP : 1 - localP;
+            const px = a.x + (b.x - a.x) * p;
+            const py = a.y + (b.y - a.y) * p;
+            ctx.save();
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = isForward ? COLORS.act : COLORS.loss;
+            ctx.fillStyle = isForward ? COLORS.act : COLORS.loss;
+            ctx.beginPath();
+            ctx.arc(px, py, 3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+      }
+    }
+
+    pts.forEach(layer => {
+      layer.forEach(n => {
+        ctx.save();
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = n.color;
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = n.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      });
+    });
+
+    ctx.save();
+    ctx.font = '600 11px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = isForward ? COLORS.act : COLORS.loss;
+    ctx.fillText(isForward ? 'Forward Pass (.forward)' : 'Backprop Gradient (.backward)', w * 0.78, h - 16);
+    ctx.restore();
+  }
+
+  registerResize(canvas, draw);
+  draw(); // Synchronous Frame 0
+
+  function loop() {
+    t += 0.016;
+    draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+}
+
+/* ============================================================================
+   CHAPTER 1: PROBABILITY, POSSIBLE WORLDS & MARGINALIZATION
+   ============================================================================ */
+function initChapter1() {
+  const canvas = document.getElementById('ch1Canvas');
+  const liveEq = document.getElementById('ch1LiveEq');
+  const modeCondBtn = document.getElementById('ch1ModeCond');
+  const modeUnionBtn = document.getElementById('ch1ModeUnion');
+  const evControls = document.getElementById('ch1EvControls');
+  const cells = Array.from(document.querySelectorAll('#ch1JointTable .joint-cell'));
+
+  // Exact Full Joint Distribution from Lecture Notes
+  const JOINT = [
+    { n: 'T', s: 'T', no: 'T', p: 0.108 },
+    { n: 'T', s: 'T', no: 'F', p: 0.012 },
+    { n: 'T', s: 'F', no: 'T', p: 0.072 },
+    { n: 'T', s: 'F', no: 'F', p: 0.008 },
+    { n: 'F', s: 'T', no: 'T', p: 0.016 },
+    { n: 'F', s: 'T', no: 'F', p: 0.064 },
+    { n: 'F', s: 'F', no: 'T', p: 0.144 },
+    { n: 'F', s: 'F', no: 'F', p: 0.576 }
+  ];
+
+  const state = {
+    mode: 'cond', // 'cond' or 'union'
+    shadows: 'T', // 'T', 'F', 'H'
+    noises: 'H',  // 'T', 'F', 'H'
+    t: 0
+  };
+
+  // Generate 250 deterministic possible-world particles grouped by the 8 cells
+  const particles = [];
+  let seed = 42;
+  function rand() {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  }
+
+  JOINT.forEach((cell, idx) => {
+    const count = Math.max(2, Math.round(cell.p * 250));
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        cellIdx: idx,
+        n: cell.n,
+        s: cell.s,
+        no: cell.no,
+        rx: rand(),
+        ry: rand(),
+        phase: rand() * Math.PI * 2
+      });
+    }
+  });
+
+  function updateUI() {
+    modeCondBtn.classList.toggle('active', state.mode === 'cond');
+    modeUnionBtn.classList.toggle('active', state.mode === 'union');
+    evControls.style.display = state.mode === 'cond' ? 'flex' : 'none';
+
+    evControls.querySelectorAll('button').forEach(btn => {
+      const v = btn.dataset.var;
+      const val = btn.dataset.val;
+      const isAct = state[v] === val;
+      btn.classList.remove('active', 'active-purple');
+      if (isAct) btn.classList.add(val === 'H' ? 'active-purple' : 'active');
+    });
+
+    // Update table highlights & live equation
+    if (state.mode === 'cond') {
+      let pEv = 0, pNT = 0, pNF = 0;
+      const termsT = [];
+      JOINT.forEach(c => {
+        const matchS = state.shadows === 'H' || c.s === state.shadows;
+        const matchNo = state.noises === 'H' || c.no === state.noises;
+        if (matchS && matchNo) {
+          pEv += c.p;
+          if (c.n === 'T') { pNT += c.p; termsT.push(c.p.toFixed(3)); }
+          else pNF += c.p;
+        }
+      });
+      const alpha = pEv > 0 ? 1 / pEv : 0;
+      const postT = pEv > 0 ? pNT / pEv : 0;
+      const postF = pEv > 0 ? pNF / pEv : 0;
+
+      cells.forEach(td => {
+        const matchS = state.shadows === 'H' || td.dataset.s === state.shadows;
+        const matchNo = state.noises === 'H' || td.dataset.no === state.noises;
+        td.classList.remove('hl-match', 'hl-ev', 'hl-dim');
+        if (matchS && matchNo) {
+          td.classList.add(td.dataset.n === 'T' ? 'hl-match' : 'hl-ev');
+        } else {
+          td.classList.add('hl-dim');
+        }
+      });
+
+      const evStr = [
+        state.shadows !== 'H' ? `SHADOWS=${state.shadows}` : null,
+        state.noises !== 'H' ? `NOISES=${state.noises}` : null
+      ].filter(Boolean).join(', ') || '∅ (Prior)';
+
+      liveEq.innerHTML =
+        `<span><strong class="c-dist">&alpha; = ${alpha.toFixed(2)}</strong> (1 / ${pEv.toFixed(3)})</span>` +
+        `<span><strong class="c-act">P(NINJAS=T | ${evStr})</strong> = ${alpha.toFixed(2)} &times; (${termsT.join(' + ')}) = <strong class="c-act">${postT.toFixed(3)}</strong></span>` +
+        `<span><strong class="c-input">P(NINJAS=F | ${evStr})</strong> = <strong>${postF.toFixed(3)}</strong></span>`;
+    } else {
+      // Union: P(NINJAS=T OR SHADOWS=T)
+      const pN = 0.200, pS = 0.200, pBoth = 0.120, pUnion = 0.280;
+      cells.forEach(td => {
+        td.classList.remove('hl-match', 'hl-ev', 'hl-dim');
+        const inN = td.dataset.n === 'T';
+        const inS = td.dataset.s === 'T';
+        if (inN && inS) td.classList.add('hl-match');
+        else if (inN || inS) td.classList.add('hl-ev');
+        else td.classList.add('hl-dim');
+      });
+      liveEq.innerHTML =
+        `<span><strong class="c-cause">P(NINJAS=T) = ${pN.toFixed(3)}</strong></span>` +
+        `<span><strong class="c-input">P(SHADOWS=T) = ${pS.toFixed(3)}</strong></span>` +
+        `<span><strong class="c-loss">&minus; Overlap = ${pBoth.toFixed(3)}</strong></span>` +
+        `<span><strong class="c-act">= P(NINJAS=T OR SHADOWS=T) = ${pUnion.toFixed(3)}</strong></span>`;
+    }
+  }
+
+  function draw() {
+    const { ctx, w, h } = setupCanvas(canvas);
+    ctx.fillStyle = COLORS.bg;
+    ctx.fillRect(0, 0, w, h);
+    drawGrid(ctx, w, h, 40);
+
+    // Venn diagram coordinates on left 65%
+    const vCx = w * 0.34, vCy = h * 0.52;
+    const r = Math.min(w * 0.16, h * 0.34);
+    const nCx = vCx - r * 0.52, sCx = vCx + r * 0.52;
+
+    // Bounding box: All Possible Worlds
+    ctx.save();
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(20, 20, w * 0.63, h - 40);
+    ctx.fillStyle = COLORS.muted;
+    ctx.font = '600 11px ui-monospace, monospace';
+    ctx.fillText('ALL POSSIBLE WORLDS (Total Probability = 1.000)', 32, 38);
+    ctx.restore();
+
+    // Draw Venn Circles
+    ctx.save();
+    ctx.fillStyle = 'rgba(250, 204, 21, 0.08)';
+    ctx.strokeStyle = COLORS.cause;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(nCx, vCy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
+    ctx.strokeStyle = COLORS.input;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(sCx, vCy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.font = '700 12px system-ui';
+    ctx.fillStyle = COLORS.cause;
+    ctx.textAlign = 'center';
+    ctx.fillText('NINJAS = TRUE', nCx - r * 0.25, vCy - r - 10);
+    ctx.fillStyle = COLORS.input;
+    ctx.fillText('SHADOWS = TRUE', sCx + r * 0.25, vCy - r - 10);
+    ctx.restore();
+
+    // Position & draw 250 particles
+    particles.forEach(pt => {
+      let px, py;
+      const angle = pt.rx * Math.PI * 2;
+      const rad = Math.sqrt(pt.ry);
+      if (pt.n === 'T' && pt.s === 'T') {
+        // Intersection
+        px = vCx + (pt.rx - 0.5) * r * 0.75;
+        py = vCy + (pt.ry - 0.5) * r * 1.15;
+      } else if (pt.n === 'T' && pt.s === 'F') {
+        px = nCx - r * 0.35 + Math.cos(angle) * rad * r * 0.52;
+        py = vCy + Math.sin(angle) * rad * r * 0.72;
+      } else if (pt.n === 'F' && pt.s === 'T') {
+        px = sCx + r * 0.35 + Math.cos(angle) * rad * r * 0.52;
+        py = vCy + Math.sin(angle) * rad * r * 0.72;
+      } else {
+        // Outside both
+        px = 34 + pt.rx * (w * 0.63 - 28);
+        py = 52 + pt.ry * (h - 86);
+        // Push away from circles lightly
+        const dN = Math.hypot(px - nCx, py - vCy);
+        const dS = Math.hypot(px - sCx, py - vCy);
+        if (dN < r + 8 || dS < r + 8) {
+          py = py < vCy ? 46 + pt.ry * 22 : h - 32 - pt.ry * 22;
+        }
+      }
+
+      const wobble = Math.sin(state.t * 2 + pt.phase) * 1.5;
+      let active = false, color = '#475569', alpha = 0.22;
+
+      if (state.mode === 'cond') {
+        const matchS = state.shadows === 'H' || pt.s === state.shadows;
+        const matchNo = state.noises === 'H' || pt.no === state.noises;
+        if (matchS && matchNo) {
+          active = true;
+          alpha = 0.95;
+          color = pt.n === 'T' ? COLORS.act : COLORS.input;
+        }
+      } else {
+        if (pt.n === 'T' && pt.s === 'T') {
+          active = true; alpha = 1; color = COLORS.act;
+        } else if (pt.n === 'T') {
+          active = true; alpha = 0.9; color = COLORS.cause;
+        } else if (pt.s === 'T') {
+          active = true; alpha = 0.9; color = COLORS.input;
+        }
+      }
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      if (active) {
+        ctx.shadowBlur = 8;
+        ctx.shadowColor = color;
+      }
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(px, py + wobble, active ? 3.4 : 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      if (pt.no === 'T' && active) {
+        ctx.strokeStyle = COLORS.dist;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+      ctx.restore();
+    });
+
+    // Right Panel: Live Rescaling / Probability Bars
+    const rx = w * 0.68, rw = w * 0.29;
+    ctx.save();
+    ctx.fillStyle = '#131926';
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(rx, 20, rw, h - 40, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = COLORS.text;
+    ctx.font = '700 13px system-ui';
+    ctx.fillText(state.mode === 'cond' ? 'Posterior Rescaling (α)' : 'Inclusion-Exclusion', rx + 16, 48);
+
+    if (state.mode === 'cond') {
+      let pEv = 0, pNT = 0, pNF = 0;
+      JOINT.forEach(c => {
+        if ((state.shadows === 'H' || c.s === state.shadows) && (state.noises === 'H' || c.no === state.noises)) {
+          pEv += c.p;
+          if (c.n === 'T') pNT += c.p; else pNF += c.p;
+        }
+      });
+      const postT = pEv > 0 ? pNT / pEv : 0;
+      const postF = pEv > 0 ? pNF / pEv : 0;
+      const barW = rw - 32;
+
+      // Raw Joint bar
+      ctx.fillStyle = COLORS.muted;
+      ctx.font = '600 11px ui-monospace, monospace';
+      ctx.fillText(`Raw Evidence Mass P(E) = ${pEv.toFixed(3)}`, rx + 16, 84);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(rx + 16, 94, barW, 20);
+      ctx.fillStyle = COLORS.act;
+      ctx.fillRect(rx + 16, 94, barW * pNT, 20);
+      ctx.fillStyle = COLORS.input;
+      ctx.fillRect(rx + 16 + barW * pNT, 94, barW * pNF, 20);
+
+      // Arrow with alpha
+      ctx.fillStyle = COLORS.dist;
+      ctx.font = '700 12px ui-monospace, monospace';
+      ctx.fillText(`↓ Multiply by α = ${(pEv > 0 ? 1 / pEv : 0).toFixed(2)}`, rx + 16, 140);
+
+      // Normalized Posterior bars
+      ctx.fillStyle = COLORS.act;
+      ctx.font = '600 12px system-ui';
+      ctx.fillText(`P(NINJAS = TRUE | E) = ${(postT * 100).toFixed(1)}%`, rx + 16, 178);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(rx + 16, 188, barW, 24);
+      ctx.fillStyle = COLORS.act;
+      ctx.fillRect(rx + 16, 188, barW * postT, 24);
+
+      ctx.fillStyle = COLORS.input;
+      ctx.fillText(`P(NINJAS = FALSE | E) = ${(postF * 100).toFixed(1)}%`, rx + 16, 244);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(rx + 16, 254, barW, 24);
+      ctx.fillStyle = COLORS.input;
+      ctx.fillRect(rx + 16, 254, barW * postF, 24);
+
+      ctx.fillStyle = COLORS.muted;
+      ctx.font = '11px system-ui';
+      ctx.fillText('Purple ring = NOISES = TRUE', rx + 16, h - 42);
+    } else {
+      const barW = rw - 32;
+      const items = [
+        { lbl: 'P(NINJAS = T)', val: 0.20, col: COLORS.cause, y: 85 },
+        { lbl: '+ P(SHADOWS = T)', val: 0.20, col: COLORS.input, y: 145 },
+        { lbl: '− Overlap (Both)', val: 0.12, col: COLORS.loss, y: 205 },
+        { lbl: '= Union (OR)', val: 0.28, col: COLORS.act, y: 270 }
+      ];
+      items.forEach(it => {
+        ctx.fillStyle = it.col;
+        ctx.font = '600 12px ui-monospace, monospace';
+        ctx.fillText(`${it.lbl}: ${it.val.toFixed(3)}`, rx + 16, it.y);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(rx + 16, it.y + 8, barW, 18);
+        ctx.fillStyle = it.col;
+        ctx.fillRect(rx + 16, it.y + 8, barW * (it.val / 0.35), 18);
+      });
+    }
+    ctx.restore();
+  }
+
+  // Event Listeners
+  modeCondBtn.addEventListener('click', () => { state.mode = 'cond'; updateUI(); draw(); });
+  modeUnionBtn.addEventListener('click', () => { state.mode = 'union'; updateUI(); draw(); });
+
+  evControls.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state[btn.dataset.var] = btn.dataset.val;
+      updateUI();
+      draw();
+    });
+  });
+
+  cells.forEach(td => {
+    td.addEventListener('click', () => {
+      state.mode = 'cond';
+      state.shadows = td.dataset.s;
+      state.noises = td.dataset.no;
+      updateUI();
+      draw();
+    });
+  });
+
+  registerResize(canvas, draw);
+  updateUI();
+  draw(); // Synchronous Frame 0
+
+  function loop() {
+    state.t += 0.02;
+    draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+}
+
+/* ============================================================================
+   CHAPTER 2: BAYES' RULE, CAUSAL BAYESIAN NETWORKS & WORD EMISSIONS
+   ============================================================================ */
+function initChapter2() {
+  const canvas = document.getElementById('ch2Canvas');
+  const liveEq = document.getElementById('ch2LiveEq');
+  const scenCovidBtn = document.getElementById('ch2ScenCovid');
+  const scenSentBtn = document.getElementById('ch2ScenSent');
+  const priorSlider = document.getElementById('ch2PriorSlider');
+  const priorVal = document.getElementById('ch2PriorVal');
+  const priorLabel = document.getElementById('ch2PriorLabel');
+  const o2Wrap = document.getElementById('ch2O2Wrap');
+  const o2Slider = document.getElementById('ch2O2Slider');
+  const o2Val = document.getElementById('ch2O2Val');
+  const nodePills = document.getElementById('ch2NodePills');
+
+  const SCENARIOS = {
+    covid: {
+      causeName: 'COVID',
+      causePos: 'COVID = TRUE',
+      prior: 0.10,
+      leaves: [
+        { id: 'anosmia', name: 'ANOSMIA', tLbl: 'TRUE', fLbl: 'FALSE', pT: 0.65, pF: 0.05, obs: 'T' },
+        { id: 'o2',      name: 'O2 LEVEL', tLbl: 'LOW',  fLbl: 'HIGH',  pT: 0.70, pF: 0.20, obs: 'T' },
+        { id: 'imp',     name: 'IMPOTENCE', tLbl: 'TRUE', fLbl: 'FALSE', pT: 0.25, pF: 0.08, obs: 'H' }
+      ]
+    },
+    sentiment: {
+      causeName: 'SENTIMENT',
+      causePos: 'SENTIMENT = +',
+      prior: 0.50,
+      leaves: [
+        { id: 'good',  name: 'WORD_good',  tLbl: 'PRESENT', fLbl: 'ABSENT', pT: 0.20, pF: 0.05, obs: 'T' },
+        { id: 'great', name: 'WORD_great', tLbl: 'PRESENT', fLbl: 'ABSENT', pT: 0.25, pF: 0.04, obs: 'T' },
+        { id: 'bad',   name: 'WORD_bad',   tLbl: 'PRESENT', fLbl: 'ABSENT', pT: 0.04, pF: 0.28, obs: 'F' },
+        { id: 'fun',   name: 'WORD_fun',   tLbl: 'PRESENT', fLbl: 'ABSENT', pT: 0.18, pF: 0.05, obs: 'H' }
+      ]
+    }
+  };
+
+  let curKey = 'covid';
+  let t = 0;
+  let leafRects = [];
+
+  function computePosterior() {
+    const sc = SCENARIOS[curKey];
+    let numT = sc.prior;
+    let numF = 1 - sc.prior;
+    const factors = [];
+
+    sc.leaves.forEach(lf => {
+      if (lf.obs === 'T') {
+        numT *= lf.pT;
+        numF *= lf.pF;
+        factors.push(`${lf.pT.toFixed(2)}`);
+      } else if (lf.obs === 'F') {
+        numT *= (1 - lf.pT);
+        numF *= (1 - lf.pF);
+        factors.push(`${(1 - lf.pT).toFixed(2)}`);
+      }
+    });
+    const norm = numT + numF;
+    const post = norm > 0 ? numT / norm : 0.5;
+    const alpha = norm > 0 ? 1 / norm : 1;
+    return { post, alpha, numT, numF, factors };
+  }
+
+  function renderPills() {
+    const sc = SCENARIOS[curKey];
+    nodePills.innerHTML = '<span class="ctrl-label">Click to Cycle Evidence:</span>';
+    sc.leaves.forEach(lf => {
+      const btn = document.createElement('button');
+      btn.className = 'btn ' + (lf.obs === 'T' ? 'active-green' : lf.obs === 'F' ? 'active-red' : 'active-purple');
+      const status = lf.obs === 'T' ? lf.tLbl : lf.obs === 'F' ? lf.fLbl : 'Hidden (∑)';
+      btn.textContent = `${lf.name}: ${status}`;
+      btn.addEventListener('click', () => {
+        lf.obs = lf.obs === 'T' ? 'F' : lf.obs === 'F' ? 'H' : 'T';
+        updateUI();
+        draw();
+      });
+      nodePills.appendChild(btn);
+    });
+  }
+
+  function updateUI() {
+    const sc = SCENARIOS[curKey];
+    scenCovidBtn.classList.toggle('active', curKey === 'covid');
+    scenSentBtn.classList.toggle('active', curKey === 'sentiment');
+    priorLabel.textContent = curKey === 'covid' ? 'Prior P(COVID):' : 'Prior P(SENT=+):';
+    priorSlider.value = sc.prior;
+    priorVal.textContent = sc.prior.toFixed(2);
+    o2Wrap.style.display = curKey === 'covid' ? 'flex' : 'none';
+    if (curKey === 'covid') {
+      o2Slider.value = sc.leaves[1].pT;
+      o2Val.textContent = sc.leaves[1].pT.toFixed(2);
+    }
+    renderPills();
+
+    const { post, alpha, factors } = computePosterior();
+    const fStr = factors.length ? ' &times; ' + factors.join(' &times; ') : ' (No evidence observed)';
+    liveEq.innerHTML =
+      `<span><strong class="c-cause">P(${sc.causePos} | Evidence)</strong> = ` +
+      `<span class="c-dist">${alpha.toFixed(2)}</span> &times; <span class="c-cause">${sc.prior.toFixed(2)}</span>` +
+      `<span class="c-act">${fStr}</span> = <strong class="c-act">${(post * 100).toFixed(1)}%</strong></span>`;
+  }
+
+  function draw() {
+    const { ctx, w, h } = setupCanvas(canvas);
+    ctx.fillStyle = COLORS.bg;
+    ctx.fillRect(0, 0, w, h);
+    drawGrid(ctx, w, h, 40);
+
+    const sc = SCENARIOS[curKey];
+    const { post } = computePosterior();
+
+    const graphW = w * 0.72;
+    const rootX = graphW * 0.5, rootY = 82;
+    leafRects = [];
+
+    // Draw causal arcs & leaves
+    const n = sc.leaves.length;
+    sc.leaves.forEach((lf, i) => {
+      const lx = (graphW / (n + 1)) * (i + 1);
+      const ly = h * 0.64;
+      leafRects.push({ x: lx, y: ly, r: 44, lf });
+
+      // Arc thickness based on likelihood ratio
+      const lr = lf.pT / Math.max(0.01, lf.pF);
+      const arcW = Math.min(4.5, Math.max(1.5, Math.log2(lr + 1) * 1.4));
+
+      ctx.save();
+      ctx.strokeStyle = lf.obs === 'H' ? 'rgba(192, 132, 252, 0.35)' : 'rgba(250, 204, 21, 0.55)';
+      ctx.lineWidth = arcW;
+      if (lf.obs === 'H') ctx.setLineDash([5, 5]);
+      drawArrow(ctx, rootX, rootY + 28, lx, ly - 38, ctx.strokeStyle, arcW, 9);
+      ctx.setLineDash([]);
+
+      // Animated causal probability packet
+      const p = (t * 0.5 + i * 0.25) % 1;
+      const px = rootX + (lx - rootX) * p;
+      const py = (rootY + 28) + ((ly - 38) - (rootY + 28)) * p;
+      ctx.shadowBlur = 10;
+      ctx.shadowColor = COLORS.cause;
+      ctx.fillStyle = COLORS.cause;
+      ctx.beginPath();
+      ctx.arc(px, py, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Leaf Node
+      const borderCol = lf.obs === 'T' ? COLORS.act : lf.obs === 'F' ? COLORS.loss : COLORS.dist;
+      ctx.save();
+      ctx.shadowBlur = lf.obs === 'H' ? 4 : 14;
+      ctx.shadowColor = borderCol;
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = borderCol;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.roundRect(lx - 58, ly - 32, 116, 64, 12);
+      ctx.fill();
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      ctx.fillStyle = COLORS.text;
+      ctx.font = '700 11.5px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText(lf.name, lx, ly - 8);
+
+      ctx.fillStyle = borderCol;
+      ctx.font = '600 10.5px ui-monospace, monospace';
+      const stTxt = lf.obs === 'T' ? lf.tLbl : lf.obs === 'F' ? lf.fLbl : 'HIDDEN (∑)';
+      ctx.fillText(stTxt, lx, ly + 12);
+
+      // Mini CPT readout below leaf
+      ctx.fillStyle = COLORS.muted;
+      ctx.font = '10px ui-monospace, monospace';
+      ctx.fillText(`P(T|C=T)=${lf.pT.toFixed(2)}`, lx, ly + 48);
+      ctx.fillText(`P(T|C=F)=${lf.pF.toFixed(2)}`, lx, ly + 62);
+      ctx.restore();
+    });
+
+    // Unobservable Root Cause Node
+    ctx.save();
+    ctx.shadowBlur = 20;
+    ctx.shadowColor = COLORS.cause;
+    ctx.fillStyle = '#1f1a07';
+    ctx.strokeStyle = COLORS.cause;
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.roundRect(rootX - 76, rootY - 28, 152, 56, 28);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = COLORS.cause;
+    ctx.font = '800 13px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText(sc.causeName, rootX, rootY - 2);
+    ctx.fillStyle = COLORS.muted;
+    ctx.font = '600 10px ui-monospace, monospace';
+    ctx.fillText('UNOBSERVABLE', rootX, rootY + 14);
+    ctx.restore();
+
+    // Right Panel: Posterior Gauge
+    const gx = w * 0.74, gw = w * 0.23;
+    ctx.save();
+    ctx.fillStyle = '#131926';
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(gx, 24, gw, h - 48, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = COLORS.text;
+    ctx.font = '700 12.5px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText('Posterior Belief', gx + gw / 2, 52);
+
+    // Vertical glowing gauge
+    const barH = h - 165;
+    const barX = gx + gw / 2 - 24;
+    const barY = 74;
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.roundRect(barX, barY, 48, barH, 8);
+    ctx.fill();
+
+    const fillH = barH * post;
+    ctx.shadowBlur = 16;
+    ctx.shadowColor = post >= 0.5 ? COLORS.act : COLORS.input;
+    ctx.fillStyle = post >= 0.5 ? COLORS.act : COLORS.input;
+    ctx.beginPath();
+    ctx.roundRect(barX, barY + (barH - fillH), 48, fillH, 8);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '800 20px ui-monospace, monospace';
+    ctx.fillText((post * 100).toFixed(1) + '%', gx + gw / 2, h - 56);
+    ctx.fillStyle = COLORS.cause;
+    ctx.font = '600 11px system-ui';
+    ctx.fillText(sc.causePos, gx + gw / 2, h - 36);
+    ctx.restore();
+  }
+
+  // Clickable nodes on canvas
+  canvas.addEventListener('click', e => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    for (const item of leafRects) {
+      if (Math.abs(mx - item.x) <= 58 && Math.abs(my - item.y) <= 32) {
+        item.lf.obs = item.lf.obs === 'T' ? 'F' : item.lf.obs === 'F' ? 'H' : 'T';
+        updateUI();
+        draw();
+        break;
+      }
+    }
+  });
+
+  scenCovidBtn.addEventListener('click', () => { curKey = 'covid'; updateUI(); draw(); });
+  scenSentBtn.addEventListener('click', () => { curKey = 'sentiment'; updateUI(); draw(); });
+  priorSlider.addEventListener('input', () => {
+    SCENARIOS[curKey].prior = parseFloat(priorSlider.value);
+    updateUI();
+    draw();
+  });
+  o2Slider.addEventListener('input', () => {
+    SCENARIOS.covid.leaves[1].pT = parseFloat(o2Slider.value);
+    updateUI();
+    draw();
+  });
+
+  registerResize(canvas, draw);
+  updateUI();
+  draw();
+
+  function loop() {
+    t += 0.018;
+    draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+}
+
+/* ============================================================================
+   CHAPTER 3: SUPERVISED LEARNING, NEURAL CIRCUITS & SIGMOID GATES
+   ============================================================================ */
+function initChapter3() {
+  const canvas = document.getElementById('ch3Canvas');
+  const liveEq = document.getElementById('ch3LiveEq');
+  const modeCircuitBtn = document.getElementById('ch3ModeCircuit');
+  const modeSupBtn = document.getElementById('ch3ModeSup');
+  const circuitCtrls = document.getElementById('ch3CircuitCtrls');
+  const supCtrls = document.getElementById('ch3SupCtrls');
+
+  const frontSlider = document.getElementById('ch3FrontSlider');
+  const speedSlider = document.getElementById('ch3SpeedSlider');
+  const weightSlider = document.getElementById('ch3WeightSlider');
+  const biasSlider = document.getElementById('ch3BiasSlider');
+  const presetBrakeBtn = document.getElementById('ch3PresetBrake');
+
+  const addPt2Btn = document.getElementById('ch3AddPt2');
+  const addPt3Btn = document.getElementById('ch3AddPt3');
+  const slopeSlider = document.getElementById('ch3SlopeSlider');
+  const intSlider = document.getElementById('ch3IntSlider');
+  const autoRefineBtn = document.getElementById('ch3AutoRefine');
+
+  const state = {
+    mode: 'circuit', // 'circuit' or 'sup'
+    front: 0.85,
+    speed: 0.70,
+    w: 6.0,
+    b: -6.5,
+    // Supervised mode
+    ptsShown: 2, // 1, 2, or 3
+    m: 1.0,
+    c: 2.0,
+    refining: false,
+    t: 0
+  };
+
+  const SUP_DATA = [
+    { x: 1, y: 3 },
+    { x: 2, y: 5 },
+    { x: 3, y: 7 }
+  ];
+
+  function updateUI() {
+    modeCircuitBtn.classList.toggle('active', state.mode === 'circuit');
+    modeSupBtn.classList.toggle('active', state.mode === 'sup');
+    circuitCtrls.style.display = state.mode === 'circuit' ? 'flex' : 'none';
+    supCtrls.style.display = state.mode === 'sup' ? 'flex' : 'none';
+
+    document.getElementById('ch3FrontVal').textContent = state.front.toFixed(2);
+    document.getElementById('ch3SpeedVal').textContent = state.speed.toFixed(2);
+    document.getElementById('ch3WeightVal').textContent = state.w.toFixed(1);
+    document.getElementById('ch3BiasVal').textContent = state.b.toFixed(1);
+
+    document.getElementById('ch3SlopeVal').textContent = state.m.toFixed(1);
+    document.getElementById('ch3IntVal').textContent = state.c.toFixed(1);
+    addPt2Btn.classList.toggle('active', state.ptsShown >= 2);
+    addPt3Btn.classList.toggle('active', state.ptsShown >= 3);
+
+    if (state.mode === 'circuit') {
+      const z = state.b + state.w * state.front + (state.w * 0.6) * state.speed;
+      const act = sigmoid(z);
+      liveEq.innerHTML =
+        `<span><i>z</i> = <span class="c-cause">${state.b.toFixed(1)}</span> + <span class="c-cause">${state.w.toFixed(1)}</span>(<span class="c-input">${state.front.toFixed(2)}</span>) + <span class="c-cause">${(state.w * 0.6).toFixed(1)}</span>(<span class="c-input">${state.speed.toFixed(2)}</span>) = <strong>${z.toFixed(2)}</strong></span>` +
+        `<span><strong class="c-act">&sigma;(<i>z</i>) = ${act.toFixed(3)}</strong> (Brake Gate ${act > 0.5 ? 'OPEN' : 'CLOSED'})</span>`;
+    } else {
+      let mse = 0;
+      for (let i = 0; i < state.ptsShown; i++) {
+        const pred = state.m * SUP_DATA[i].x + state.c;
+        mse += 0.5 * Math.pow(SUP_DATA[i].y - pred, 2);
+      }
+      liveEq.innerHTML =
+        `<span>Hypothesis: <strong class="c-act"><i>f</i>(<i>x</i>) = ${state.m.toFixed(2)}<i>x</i> + ${state.c.toFixed(2)}</strong></span>` +
+        `<span>Active Points: <strong>${state.ptsShown}</strong></span>` +
+        `<span><strong class="c-loss">Total MSE = ${mse.toFixed(3)}</strong></span>`;
+    }
+  }
+
+  function drawCircuitMode(ctx, w, h) {
+    const splitX = w * 0.48;
+    const z = state.b + state.w * state.front + (state.w * 0.6) * state.speed;
+    const act = sigmoid(z);
+
+    // LEFT: Sigmoid Curve [-10, 10]
+    const padL = 46, padR = 20, padT = 40, padB = 56;
+    const plotW = splitX - padL - padR;
+    const plotH = h - padT - padB;
+    const xToPx = x => padL + ((x + 10) / 20) * plotW;
+    const yToPx = y => padT + (1 - y) * plotH;
+
+    // Axes
+    ctx.save();
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(padL, yToPx(0)); ctx.lineTo(padL + plotW, yToPx(0));
+    ctx.moveTo(xToPx(0), padT); ctx.lineTo(xToPx(0), yToPx(0));
+    ctx.stroke();
+
+    ctx.fillStyle = COLORS.muted;
+    ctx.font = '600 11px ui-monospace, monospace';
+    ctx.fillText('SIGMOID GATE σ(z)', padL, 24);
+    ctx.fillText('1.0', padL - 28, yToPx(1) + 4);
+    ctx.fillText('0.5', padL - 28, yToPx(0.5) + 4);
+    ctx.fillText('0.0', padL - 28, yToPx(0) + 4);
+    ctx.fillText('-10', xToPx(-10) - 8, yToPx(0) + 16);
+    ctx.fillText('0', xToPx(0) - 3, yToPx(0) + 16);
+    ctx.fillText('+10', xToPx(10) - 14, yToPx(0) + 16);
+
+    // Sigmoid curve
+    ctx.strokeStyle = COLORS.input;
+    ctx.lineWidth = 2.8;
+    ctx.shadowBlur = 10;
+    ctx.shadowColor = COLORS.input;
+    ctx.beginPath();
+    for (let x = -10; x <= 10; x += 0.25) {
+      const px = xToPx(x), py = yToPx(sigmoid(x));
+      if (x === -10) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Bias anchor & energy-accumulation hops along x-axis
+    const bClamped = Math.max(-9.8, Math.min(9.8, state.b));
+    const zClamped = Math.max(-9.8, Math.min(9.8, z));
+    const bx = xToPx(bClamped), zx = xToPx(zClamped), baseY = yToPx(0);
+
+    ctx.fillStyle = COLORS.cause;
+    ctx.beginPath();
+    ctx.arc(bx, baseY, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.font = '600 11px system-ui';
+    ctx.fillText(`bias (${state.b.toFixed(1)})`, bx - 22, baseY + 32);
+
+    // Animated hops from bias to z
+    const hops = 5;
+    const dx = (zx - bx) / hops;
+    if (Math.abs(zx - bx) > 8) {
+      ctx.strokeStyle = COLORS.loss;
+      ctx.lineWidth = 1.8;
+      for (let i = 0; i < hops; i++) {
+        const hx1 = bx + dx * i;
+        const hx2 = bx + dx * (i + 1);
+        ctx.beginPath();
+        ctx.moveTo(hx1, baseY + 2);
+        ctx.quadraticCurveTo((hx1 + hx2) / 2, baseY + 18, hx2, baseY + 2);
+        ctx.stroke();
+      }
+    }
+
+    // Vertical dashed output activation line
+    ctx.strokeStyle = COLORS.act;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath();
+    ctx.moveTo(zx, baseY);
+    ctx.lineTo(zx, yToPx(act));
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.shadowBlur = 14;
+    ctx.shadowColor = COLORS.act;
+    ctx.fillStyle = COLORS.act;
+    ctx.beginPath();
+    ctx.arc(zx, yToPx(act), 6.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = COLORS.act;
+    ctx.font = '700 12px ui-monospace, monospace';
+    ctx.fillText(`σ = ${act.toFixed(2)}`, Math.min(zx + 8, splitX - 65), yToPx(act) - 8);
+    ctx.restore();
+
+    // RIGHT: 5-Sensor -> Hidden -> 5-Actuator Autonomous Car Circuit
+    const sensors = ['Front Prox', 'Rear Prox', 'Speed', 'Left Prox', 'Right Prox'];
+    const sVals = [state.front, 0.15, state.speed, 0.20, 0.10];
+    const actuators = ['Steer', 'Accel', 'BRAKE', 'Signal', 'Wipers'];
+    const aVals = [0.22, Math.max(0.05, 1 - act), act, 0.15, 0.08];
+
+    const rx = splitX + 20, rw = w - splitX - 36;
+    const yBot = h - 54, yMid = h * 0.50, yTop = 58;
+    const colX = i => rx + 34 + (i * (rw - 68)) / 4;
+
+    ctx.save();
+    ctx.fillStyle = COLORS.muted;
+    ctx.font = '600 11px ui-monospace, monospace';
+    ctx.fillText('AUTONOMOUS CAR NEURAL CIRCUIT', rx, 24);
+
+    // Draw edges bottom -> mid -> top
+    for (let i = 0; i < 5; i++) {
+      for (let j = 0; j < 5; j++) {
+        const isBrakePath = (i === 0 || i === 2) && j === 2;
+        ctx.strokeStyle = isBrakePath ? 'rgba(250, 204, 21, 0.55)' : 'rgba(148, 163, 184, 0.15)';
+        ctx.lineWidth = isBrakePath ? Math.max(1.5, Math.abs(state.w) * 0.45) : 1;
+        ctx.beginPath();
+        ctx.moveTo(colX(i), yBot - 15);
+        ctx.lineTo(colX(j), yMid + 15);
+        ctx.stroke();
+
+        const isTopBrake = i === 2 && j === 2;
+        ctx.strokeStyle = isTopBrake ? 'rgba(52, 211, 153, 0.7)' : 'rgba(148, 163, 184, 0.15)';
+        ctx.lineWidth = isTopBrake ? 3 : 1;
+        ctx.beginPath();
+        ctx.moveTo(colX(i), yMid - 15);
+        ctx.lineTo(colX(j), yTop + 15);
+        ctx.stroke();
+      }
+    }
+
+    // Energy pulses along key Brake path
+    const p = (state.t * 0.7) % 1;
+    [0, 2].forEach(i => {
+      const px = colX(i) + (colX(2) - colX(i)) * p;
+      const py = (yBot - 15) + ((yMid + 15) - (yBot - 15)) * p;
+      ctx.fillStyle = COLORS.cause;
+      ctx.beginPath();
+      ctx.arc(px, py, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Nodes
+    for (let i = 0; i < 5; i++) {
+      const cx = colX(i);
+      // Sensor
+      ctx.fillStyle = `rgba(56, 189, 248, ${0.15 + sVals[i] * 0.75})`;
+      ctx.strokeStyle = COLORS.input;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, yBot, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = COLORS.input;
+      ctx.font = '600 10px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText(sensors[i], cx, yBot + 28);
+
+      // Hidden
+      const hAct = i === 2 ? act : 0.25;
+      ctx.fillStyle = `rgba(192, 132, 252, ${0.15 + hAct * 0.75})`;
+      ctx.strokeStyle = COLORS.dist;
+      ctx.beginPath(); ctx.arc(cx, yMid, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      // Actuator
+      const isBrake = i === 2;
+      ctx.fillStyle = isBrake ? `rgba(52, 211, 153, ${0.15 + aVals[i] * 0.85})` : `rgba(148, 163, 184, ${0.1 + aVals[i] * 0.4})`;
+      ctx.strokeStyle = isBrake ? COLORS.act : '#64748b';
+      ctx.lineWidth = isBrake ? 2.5 : 1.5;
+      ctx.beginPath(); ctx.arc(cx, yTop, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = isBrake ? COLORS.act : COLORS.muted;
+      ctx.font = isBrake ? '800 11px system-ui' : '600 10px system-ui';
+      ctx.fillText(actuators[i], cx, yTop - 22);
+    }
+    ctx.restore();
+  }
+
+  function drawSupMode(ctx, w, h) {
+    const padL = 70, padR = 50, padT = 40, padB = 55;
+    const pw = w - padL - padR, ph = h - padT - padB;
+    const xToPx = x => padL + (x / 4) * pw;
+    const yToPx = y => padT + (1 - y / 9) * ph;
+
+    ctx.save();
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(padL, yToPx(0)); ctx.lineTo(w - padR, yToPx(0));
+    ctx.moveTo(padL, padT); ctx.lineTo(padL, yToPx(0));
+    ctx.stroke();
+
+    ctx.fillStyle = COLORS.muted;
+    ctx.font = '600 11px ui-monospace, monospace';
+    for (let x = 0; x <= 4; x++) ctx.fillText(x, xToPx(x) - 3, yToPx(0) + 18);
+    for (let y = 0; y <= 8; y += 2) ctx.fillText(y, padL - 22, yToPx(y) + 4);
+
+    // Hypothesis line f(x) = mx + c
+    ctx.strokeStyle = COLORS.act;
+    ctx.lineWidth = 3;
+    ctx.shadowBlur = 12;
+    ctx.shadowColor = COLORS.act;
+    ctx.beginPath();
+    ctx.moveTo(xToPx(0), yToPx(state.c));
+    ctx.lineTo(xToPx(4), yToPx(state.m * 4 + state.c));
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Data points & error bars
+    for (let i = 0; i < state.ptsShown; i++) {
+      const pt = SUP_DATA[i];
+      const px = xToPx(pt.x), py = yToPx(pt.y);
+      const predY = yToPx(state.m * pt.x + state.c);
+
+      // Error bar
+      if (Math.abs(py - predY) > 2) {
+        ctx.strokeStyle = COLORS.loss;
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(px, predY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      ctx.shadowBlur = 12;
+      ctx.shadowColor = COLORS.cause;
+      ctx.fillStyle = COLORS.cause;
+      ctx.beginPath();
+      ctx.arc(px, py, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '700 12px ui-monospace, monospace';
+      ctx.fillText(`(${pt.x}, ${pt.y})`, px + 12, py - 8);
+    }
+    ctx.restore();
+  }
+
+  function draw() {
+    const { ctx, w, h } = setupCanvas(canvas);
+    ctx.fillStyle = COLORS.bg;
+    ctx.fillRect(0, 0, w, h);
+    drawGrid(ctx, w, h, 40);
+    if (state.mode === 'circuit') drawCircuitMode(ctx, w, h);
+    else drawSupMode(ctx, w, h);
+  }
+
+  modeCircuitBtn.addEventListener('click', () => { state.mode = 'circuit'; updateUI(); draw(); });
+  modeSupBtn.addEventListener('click', () => { state.mode = 'sup'; updateUI(); draw(); });
+  frontSlider.addEventListener('input', () => { state.front = parseFloat(frontSlider.value); updateUI(); draw(); });
+  speedSlider.addEventListener('input', () => { state.speed = parseFloat(speedSlider.value); updateUI(); draw(); });
+  weightSlider.addEventListener('input', () => { state.w = parseFloat(weightSlider.value); updateUI(); draw(); });
+  biasSlider.addEventListener('input', () => { state.b = parseFloat(biasSlider.value); updateUI(); draw(); });
+  presetBrakeBtn.addEventListener('click', () => {
+    state.front = 0.95; state.speed = 0.85; state.w = 7.0; state.b = -6.0;
+    frontSlider.value = state.front; speedSlider.value = state.speed;
+    weightSlider.value = state.w; biasSlider.value = state.b;
+    updateUI(); draw();
+  });
+
+  addPt2Btn.addEventListener('click', () => { state.ptsShown = state.ptsShown >= 2 ? 1 : 2; updateUI(); draw(); });
+  addPt3Btn.addEventListener('click', () => { state.ptsShown = 3; updateUI(); draw(); });
+  slopeSlider.addEventListener('input', () => { state.m = parseFloat(slopeSlider.value); state.refining = false; updateUI(); draw(); });
+  intSlider.addEventListener('input', () => { state.c = parseFloat(intSlider.value); state.refining = false; updateUI(); draw(); });
+  autoRefineBtn.addEventListener('click', () => { state.ptsShown = 3; state.refining = true; });
+
+  registerResize(canvas, draw);
+  updateUI();
+  draw();
+
+  function loop() {
+    state.t += 0.02;
+    if (state.refining) {
+      state.m += (2.0 - state.m) * 0.08;
+      state.c += (1.0 - state.c) * 0.08;
+      slopeSlider.value = state.m.toFixed(2);
+      intSlider.value = state.c.toFixed(2);
+      if (Math.abs(state.m - 2.0) < 0.01 && Math.abs(state.c - 1.0) < 0.01) {
+        state.m = 2.0; state.c = 1.0; state.refining = false;
+      }
+      updateUI();
+    }
+    draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+}
+
+/* ============================================================================
+   CHAPTER 4: LOSS LANDSCAPES & GRADIENT DESCENT (1D & 3D)
+   ============================================================================ */
+function initChapter4() {
+  const canvas = document.getElementById('ch4Canvas');
+  const liveEq = document.getElementById('ch4LiveEq');
+  const hint = document.getElementById('ch4Hint');
+  const mode1DBtn = document.getElementById('ch4Mode1D');
+  const mode3DBtn = document.getElementById('ch4Mode3D');
+  const lrSlider = document.getElementById('ch4LrSlider');
+  const lrVal = document.getElementById('ch4LrVal');
+  const stepBtn = document.getElementById('ch4StepBtn');
+  const playBtn = document.getElementById('ch4PlayBtn');
+  const resetBtn = document.getElementById('ch4ResetBtn');
+
+  // 1D Loss: L(w) = 0.5 * (w - (-6))^2  (minimum at w = -6 like lecture slide)
+  const W_OPT = -6.0;
+  const loss1D = w => 0.5 * Math.pow(w - W_OPT, 2);
+  const grad1D = w => (w - W_OPT);
+
+  // 3D Loss: smooth bowl + gentle wave
+  const loss3D = (w1, w2) => 0.25 * (w1 * w1 + w2 * w2) + 0.35 * Math.sin(w1 * 1.1) * Math.cos(w2 * 1.1) + 0.5;
+  const grad3D = (w1, w2) => [
+    0.5 * w1 + 0.385 * Math.cos(w1 * 1.1) * Math.cos(w2 * 1.1),
+    0.5 * w2 - 0.385 * Math.sin(w1 * 1.1) * Math.sin(w2 * 1.1)
+  ];
+
+  const state = {
+    mode: '1d',
+    lr: 0.20,
+    w: 11.0,
+    trail1D: [11.0],
+    w1: 2.4,
+    w2: 2.1,
+    trail3D: [[2.4, 2.1]],
+    yaw: 0.65,
+    dragging: false,
+    lastX: 0,
+    playing: false,
+    tick: 0
+  };
+
+  function stepGD() {
+    if (state.mode === '1d') {
+      const g = grad1D(state.w);
+      state.w = Math.max(-19, Math.min(19, state.w - state.lr * g));
+      state.trail1D.push(state.w);
+      if (state.trail1D.length > 30) state.trail1D.shift();
+    } else {
+      const [g1, g2] = grad3D(state.w1, state.w2);
+      state.w1 = Math.max(-3.2, Math.min(3.2, state.w1 - state.lr * g1));
+      state.w2 = Math.max(-3.2, Math.min(3.2, state.w2 - state.lr * g2));
+      state.trail3D.push([state.w1, state.w2]);
+      if (state.trail3D.length > 40) state.trail3D.shift();
+    }
+    updateUI();
+  }
+
+  function updateUI() {
+    mode1DBtn.classList.toggle('active', state.mode === '1d');
+    mode3DBtn.classList.toggle('active', state.mode === '3d');
+    lrVal.textContent = state.lr.toFixed(2);
+    playBtn.textContent = state.playing ? 'Pause' : 'Auto-Descend';
+    hint.textContent = state.mode === '1d'
+      ? 'Interactive Canvas: Click anywhere on the 1D parabola to reposition weight w. Try η > 1.0 to see overshooting!'
+      : 'Interactive Canvas: Drag horizontally to rotate the 3D Loss Surface (w₁, w₂).';
+
+    if (state.mode === '1d') {
+      const L = loss1D(state.w), g = grad1D(state.w), dw = -state.lr * g;
+      liveEq.innerHTML =
+        `<span><strong class="c-cause">w = ${state.w.toFixed(2)}</strong></span>` +
+        `<span><strong class="c-loss">Loss(w) = ${L.toFixed(2)}</strong></span>` +
+        `<span><strong class="c-loss">&part;Loss/&part;w = ${g.toFixed(2)}</strong></span>` +
+        `<span><strong class="c-dist">&Delta;w = &minus;&eta;&middot;grad = ${dw.toFixed(2)}</strong></span>`;
+    } else {
+      const L = loss3D(state.w1, state.w2);
+      const [g1, g2] = grad3D(state.w1, state.w2);
+      liveEq.innerHTML =
+        `<span><strong class="c-cause">(w₁, w₂) = (${state.w1.toFixed(2)}, ${state.w2.toFixed(2)})</strong></span>` +
+        `<span><strong class="c-loss">Loss = ${L.toFixed(3)}</strong></span>` +
+        `<span><strong class="c-loss">&nabla;Loss = (${g1.toFixed(2)}, ${g2.toFixed(2)})</strong></span>`;
+    }
+  }
+
+  function draw1D(ctx, w, h) {
+    const padL = 62, padR = 36, padT = 36, padB = 50;
+    const pw = w - padL - padR, ph = h - padT - padB;
+    const xToPx = x => padL + ((x + 20) / 40) * pw;
+    const yToPx = y => padT + (1 - y / 340) * ph;
+
+    // Axes
+    ctx.save();
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(padL, yToPx(0)); ctx.lineTo(w - padR, yToPx(0));
+    ctx.moveTo(xToPx(0), padT); ctx.lineTo(xToPx(0), yToPx(0));
+    ctx.stroke();
+
+    ctx.fillStyle = COLORS.muted;
+    ctx.font = '600 11px ui-monospace, monospace';
+    for (let x = -20; x <= 20; x += 5) ctx.fillText(x, xToPx(x) - 8, yToPx(0) + 18);
+    for (let y = 0; y <= 300; y += 100) ctx.fillText(y, padL - 32, yToPx(y) + 4);
+    ctx.fillText('Weight w (minimum at w = -6)', w / 2 - 80, h - 12);
+
+    // Parabola
+    ctx.strokeStyle = COLORS.input;
+    ctx.lineWidth = 3;
+    ctx.shadowBlur = 10;
+    ctx.shadowColor = COLORS.input;
+    ctx.beginPath();
+    for (let x = -20; x <= 20; x += 0.4) {
+      const px = xToPx(x), py = yToPx(loss1D(x));
+      if (x === -20) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Minimum marker
+    ctx.fillStyle = COLORS.act;
+    ctx.beginPath();
+    ctx.arc(xToPx(W_OPT), yToPx(0), 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Trail
+    state.trail1D.forEach((tw, i) => {
+      ctx.fillStyle = `rgba(251, 113, 133, ${0.15 + (i / state.trail1D.length) * 0.5})`;
+      ctx.beginPath();
+      ctx.arc(xToPx(tw), yToPx(loss1D(tw)), 4, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Current point & tangent line
+    const cx = xToPx(state.w), cy = yToPx(loss1D(state.w));
+    const g = grad1D(state.w);
+    const x1 = state.w - 4.5, x2 = state.w + 4.5;
+    const y1 = loss1D(state.w) + g * (x1 - state.w);
+    const y2 = loss1D(state.w) + g * (x2 - state.w);
+
+    ctx.strokeStyle = COLORS.loss;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(xToPx(x1), yToPx(y1));
+    ctx.lineTo(xToPx(x2), yToPx(y2));
+    ctx.stroke();
+
+    // Downhill arrow
+    const nextW = state.w - state.lr * g;
+    drawArrow(ctx, cx, cy, xToPx(nextW), yToPx(loss1D(state.w)), COLORS.cause, 2.5, 9);
+
+    ctx.shadowBlur = 16;
+    ctx.shadowColor = COLORS.loss;
+    ctx.fillStyle = COLORS.loss;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 7.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function draw3D(ctx, w, h) {
+    const cx = w * 0.5, cy = h * 0.62;
+    const scale = Math.min(w, h) * 0.115;
+    const cosY = Math.cos(state.yaw), sinY = Math.sin(state.yaw);
+    const tilt = 0.55;
+
+    function proj(x, y, z) {
+      const rx = x * cosY - y * sinY;
+      const ry = x * sinY + y * cosY;
+      return [cx + rx * scale, cy + ry * scale * tilt - z * scale * 0.65];
+    }
+
+    // Draw wireframe grid
+    const N = 16, minV = -3.2, maxV = 3.2;
+    const step = (maxV - minV) / N;
+
+    ctx.save();
+    for (let i = 0; i < N; i++) {
+      for (let j = 0; j < N; j++) {
+        const x0 = minV + i * step, y0 = minV + j * step;
+        const x1 = x0 + step, y1 = y0 + step;
+        const z00 = loss3D(x0, y0), z10 = loss3D(x1, y0), z11 = loss3D(x1, y1), z01 = loss3D(x0, y1);
+        const avgZ = (z00 + z10 + z11 + z01) / 4;
+
+        const p00 = proj(x0, y0, z00);
+        const p10 = proj(x1, y0, z10);
+        const p11 = proj(x1, y1, z11);
+        const p01 = proj(x0, y1, z01);
+
+        const hue = Math.max(190, 260 - avgZ * 22);
+        ctx.fillStyle = `hsla(${hue}, 70%, 45%, 0.16)`;
+        ctx.strokeStyle = `hsla(${hue}, 80%, 65%, 0.32)`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(p00[0], p00[1]);
+        ctx.lineTo(p10[0], p10[1]);
+        ctx.lineTo(p11[0], p11[1]);
+        ctx.lineTo(p01[0], p01[1]);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    // Trail
+    ctx.strokeStyle = COLORS.cause;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    state.trail3D.forEach((pt, idx) => {
+      const p = proj(pt[0], pt[1], loss3D(pt[0], pt[1]) + 0.05);
+      if (idx === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
+    });
+    ctx.stroke();
+
+    // Current ball & gradient vector
+    const curZ = loss3D(state.w1, state.w2);
+    const curP = proj(state.w1, state.w2, curZ + 0.08);
+    const [g1, g2] = grad3D(state.w1, state.w2);
+    const nxtP = proj(state.w1 - g1 * 0.45, state.w2 - g2 * 0.45, curZ + 0.08);
+    drawArrow(ctx, curP[0], curP[1], nxtP[0], nxtP[1], COLORS.loss, 2.5, 9);
+
+    ctx.shadowBlur = 16;
+    ctx.shadowColor = COLORS.loss;
+    ctx.fillStyle = COLORS.loss;
+    ctx.beginPath();
+    ctx.arc(curP[0], curP[1], 7.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function draw() {
+    const { ctx, w, h } = setupCanvas(canvas);
+    ctx.fillStyle = COLORS.bg;
+    ctx.fillRect(0, 0, w, h);
+    drawGrid(ctx, w, h, 40);
+    if (state.mode === '1d') draw1D(ctx, w, h);
+    else draw3D(ctx, w, h);
+  }
+
+  // Canvas Click (1D) & Drag (3D)
+  canvas.addEventListener('mousedown', e => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    if (state.mode === '1d') {
+      const padL = 62, padR = 36, pw = rect.width - padL - padR;
+      const newW = ((mx - padL) / pw) * 40 - 20;
+      state.w = Math.max(-19, Math.min(19, newW));
+      state.trail1D = [state.w];
+      updateUI();
+      draw();
+    } else {
+      state.dragging = true;
+      state.lastX = e.clientX;
+    }
+  });
+  window.addEventListener('mousemove', e => {
+    if (state.dragging && state.mode === '3d') {
+      state.yaw += (e.clientX - state.lastX) * 0.008;
+      state.lastX = e.clientX;
+      draw();
+    }
+  });
+  window.addEventListener('mouseup', () => { state.dragging = false; });
+
+  mode1DBtn.addEventListener('click', () => { state.mode = '1d'; state.playing = false; updateUI(); draw(); });
+  mode3DBtn.addEventListener('click', () => { state.mode = '3d'; state.playing = false; updateUI(); draw(); });
+  lrSlider.addEventListener('input', () => { state.lr = parseFloat(lrSlider.value); updateUI(); draw(); });
+  stepBtn.addEventListener('click', () => { stepGD(); draw(); });
+  playBtn.addEventListener('click', () => { state.playing = !state.playing; updateUI(); });
+  resetBtn.addEventListener('click', () => {
+    state.playing = false;
+    state.w = 11.0; state.trail1D = [11.0];
+    state.w1 = 2.4; state.w2 = 2.1; state.trail3D = [[2.4, 2.1]];
+    updateUI(); draw();
+  });
+
+  registerResize(canvas, draw);
+  updateUI();
+  draw();
+
+  function loop() {
+    if (state.playing) {
+      state.tick++;
+      if (state.tick % 12 === 0) stepGD();
+    }
+    draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+}
+
+/* ============================================================================
+   CHAPTER 5: REAL 5-3-5-1 NEURAL NETWORK, FORWARD CHAINS & AUTO-DIFF
+   ============================================================================ */
+function initChapter5() {
+  const canvas = document.getElementById('ch5Canvas');
+  const liveEq = document.getElementById('ch5LiveEq');
+  const modInfo = document.getElementById('ch5ModuleInfo');
+  const data1Btn = document.getElementById('ch5Data1');
+  const data2Btn = document.getElementById('ch5Data2');
+  const fwdBtn = document.getElementById('ch5FwdBtn');
+  const bwdBtn = document.getElementById('ch5BwdBtn');
+  const trainBtn = document.getElementById('ch5TrainBtn');
+  const resetBtn = document.getElementById('ch5ResetBtn');
+  const gpuBtn = document.getElementById('ch5ModeGPU');
+  const cpuBtn = document.getElementById('ch5ModeCPU');
+
+  const SAMPLES = [
+    { x: [0.9, 0.8, 0.9, 0.1, 0.7], y: 1.0, label: 'x₁' },
+    { x: [0.9, 0.1, 0.05, 0.8, 0.9], y: 0.0, label: 'x₂' }
+  ];
+
+  // Real 5 -> 3 -> 5 -> 1 MLP
+  const SIZES = [5, 3, 5, 1];
+  let W = [], B = [], A = [], Z = [];
+  let sampleIdx = 0;
+  let animMode = 'idle'; // 'idle', 'fwd', 'bwd'
+  let animProg = 0;
+  let computeMode = 'gpu'; // 'gpu' or 'cpu'
+  let trainStepsLeft = 0;
+  let moduleRects = [];
+
+  function initWeights() {
+    W = []; B = [];
+    for (let l = 0; l < SIZES.length - 1; l++) {
+      const rows = SIZES[l + 1], cols = SIZES[l];
+      const wMat = [], bVec = [];
+      for (let r = 0; r < rows; r++) {
+        const row = [];
+        for (let c = 0; c < cols; c++) row.push((Math.random() - 0.5) * 1.6);
+        wMat.push(row);
+        bVec.push((Math.random() - 0.5) * 0.5);
+      }
+      W.push(wMat);
+      B.push(bVec);
+    }
+    forwardPass();
+  }
+
+  function forwardPass() {
+    const smp = SAMPLES[sampleIdx];
+    A = [smp.x.slice()];
+    Z = [];
+    for (let l = 0; l < W.length; l++) {
+      const prev = A[l];
+      const zLayer = [], aLayer = [];
+      for (let r = 0; r < W[l].length; r++) {
+        let sum = B[l][r];
+        for (let c = 0; c < prev.length; c++) sum += W[l][r][c] * prev[c];
+        zLayer.push(sum);
+        aLayer.push(sigmoid(sum));
+      }
+      Z.push(zLayer);
+      A.push(aLayer);
+    }
+    updateUI();
+  }
+
+  function backwardPass(lr = 0.65) {
+    forwardPass();
+    const target = SAMPLES[sampleIdx].y;
+    const L = W.length;
+    const deltas = new Array(L);
+
+    // Output layer delta: (y_hat - y) * sigma'(z)
+    const yHat = A[L][0];
+    deltas[L - 1] = [(yHat - target) * yHat * (1 - yHat)];
+
+    // Hidden layers
+    for (let l = L - 2; l >= 0; l--) {
+      const dLayer = [];
+      for (let j = 0; j < SIZES[l + 1]; j++) {
+        let err = 0;
+        for (let k = 0; k < SIZES[l + 2]; k++) err += deltas[l + 1][k] * W[l + 1][k][j];
+        const act = A[l + 1][j];
+        dLayer.push(err * act * (1 - act));
+      }
+      deltas[l] = dLayer;
+    }
+
+    // Update weights & biases
+    for (let l = 0; l < L; l++) {
+      for (let r = 0; r < W[l].length; r++) {
+        B[l][r] -= lr * deltas[l][r];
+        for (let c = 0; c < W[l][r].length; c++) {
+          W[l][r][c] -= lr * deltas[l][r] * A[l][c];
+        }
+      }
+    }
+    forwardPass();
+  }
+
+  function updateUI() {
+    data1Btn.classList.toggle('active', sampleIdx === 0);
+    data2Btn.classList.toggle('active', sampleIdx === 1);
+    gpuBtn.classList.toggle('active-purple', computeMode === 'gpu');
+    cpuBtn.classList.toggle('active-purple', computeMode === 'cpu');
+
+    const smp = SAMPLES[sampleIdx];
+    const yHat = A[3][0];
+    const mse = 0.5 * Math.pow(smp.y - yHat, 2);
+    liveEq.innerHTML =
+      `<span>Sample: <strong class="c-input">${smp.label}</strong></span>` +
+      `<span>Target: <strong class="c-cause">y = ${smp.y.toFixed(1)}</strong></span>` +
+      `<span>Prediction: <strong class="c-act">ŷ = ${yHat.toFixed(4)}</strong></span>` +
+      `<span><strong class="c-loss">MSE Loss = ${mse.toFixed(4)}</strong></span>`;
+  }
+
+  const MODULES = [
+    { name: 'Input Layer (x ∈ ℝ⁵)', color: COLORS.input, info: 'Input Tensor: shape (5,) — 0 trainable parameters.' },
+    { name: 'Linear(5, 3)  [Wx + b]', color: COLORS.cause, info: 'Linear(5, 3): 5×3 weights + 3 biases = 18 trainable parameters.' },
+    { name: 'Sigmoid Layer (3)', color: COLORS.dist, info: 'Sigmoid Activation: element-wise σ(z) on 3 inputs — 0 parameters.' },
+    { name: 'Linear(3, 5)  [Wx + b]', color: COLORS.cause, info: 'Linear(3, 5): 3×5 weights + 5 biases = 20 trainable parameters.' },
+    { name: 'Sigmoid Layer (5)', color: COLORS.dist, info: 'Sigmoid Activation: element-wise σ(z) on 5 inputs — 0 parameters.' },
+    { name: 'Linear(5, 1)  [Wx + b]', color: COLORS.cause, info: 'Linear(5, 1): 5×1 weights + 1 bias = 6 trainable parameters.' },
+    { name: 'Sigmoid Layer (1) → ŷ', color: COLORS.act, info: 'Output Sigmoid: maps scalar z to prediction ŷ ∈ [0, 1].' }
+  ];
+
+  function draw() {
+    const { ctx, w, h } = setupCanvas(canvas);
+    ctx.fillStyle = COLORS.bg;
+    ctx.fillRect(0, 0, w, h);
+    drawGrid(ctx, w, h, 40);
+
+    // Left 56%: 5-3-5-1 Network (bottom-to-top like lecture diagram)
+    const netW = w * 0.54;
+    const layerY = [h - 56, h * 0.64, h * 0.36, 56];
+    const nodePos = SIZES.map((cnt, l) => {
+      const arr = [];
+      const span = Math.min(netW - 80, cnt * 74);
+      const startX = netW / 2 - span / 2;
+      for (let i = 0; i < cnt; i++) {
+        const x = cnt === 1 ? netW / 2 : startX + (span * i) / (cnt - 1);
+        arr.push({ x, y: layerY[l] });
+      }
+      return arr;
+    });
+
+    // Draw edges
+    let edgeCounter = 0;
+    for (let l = 0; l < W.length; l++) {
+      for (let r = 0; r < W[l].length; r++) {
+        for (let c = 0; c < W[l][r].length; c++) {
+          const a = nodePos[l][c], b = nodePos[l + 1][r];
+          const wVal = W[l][r][c];
+          const isPos = wVal >= 0;
+          ctx.strokeStyle = isPos ? `rgba(52, 211, 153, ${Math.min(0.85, 0.15 + Math.abs(wVal) * 0.35)})`
+                                  : `rgba(251, 113, 133, ${Math.min(0.85, 0.15 + Math.abs(wVal) * 0.35)})`;
+          ctx.lineWidth = Math.min(3.2, 0.8 + Math.abs(wVal) * 1.2);
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y - 16);
+          ctx.lineTo(b.x, b.y + 16);
+          ctx.stroke();
+
+          // Signal animation
+          if (animMode === 'fwd') {
+            const seg = (animProg * 3) - l;
+            if (seg >= 0 && seg <= 1) {
+              const px = a.x + (b.x - a.x) * seg;
+              const py = (a.y - 16) + ((b.y + 16) - (a.y - 16)) * seg;
+              ctx.fillStyle = COLORS.act;
+              ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI * 2); ctx.fill();
+            }
+          } else if (animMode === 'bwd') {
+            const revL = (W.length - 1) - l;
+            const seg = (animProg * 3) - revL;
+            const showEdge = computeMode === 'gpu' || (edgeCounter % 5 === Math.floor(animProg * 15) % 5);
+            if (seg >= 0 && seg <= 1 && showEdge) {
+              const px = b.x + (a.x - b.x) * seg;
+              const py = (b.y + 16) + ((a.y - 16) - (b.y + 16)) * seg;
+              ctx.fillStyle = COLORS.loss;
+              ctx.beginPath(); ctx.arc(px, py, 3.2, 0, Math.PI * 2); ctx.fill();
+            }
+          }
+          edgeCounter++;
+        }
+      }
+    }
+
+    // Draw nodes with live activation fills
+    nodePos.forEach((layer, l) => {
+      layer.forEach((pt, i) => {
+        const val = A[l][i];
+        const col = l === 0 ? COLORS.input : l === 3 ? COLORS.act : COLORS.dist;
+        ctx.save();
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 17, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = col;
+        ctx.globalAlpha = 0.15 + val * 0.7;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.stroke();
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '700 10px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(val.toFixed(2), pt.x, pt.y);
+        ctx.restore();
+      });
+    });
+
+    // Right 44%: PyTorch Module Stack (bottom-to-top)
+    const mx = w * 0.58, mw = w * 0.39;
+    const boxH = 38, gap = 14;
+    const startY = h - 62;
+    moduleRects = [];
+
+    MODULES.forEach((m, idx) => {
+      const y = startY - idx * (boxH + gap);
+      moduleRects.push({ x: mx, y, w: mw, h: boxH, m });
+
+      ctx.save();
+      ctx.fillStyle = '#131926';
+      ctx.strokeStyle = m.color;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(mx, y, mw, boxH, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = m.color;
+      ctx.font = '700 11.5px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(m.name, mx + mw / 2, y + boxH / 2);
+
+      // Chain arrow to next module
+      if (idx < MODULES.length - 1) {
+        const arrowCol = animMode === 'bwd' ? COLORS.loss : COLORS.muted;
+        if (animMode === 'bwd') {
+          drawArrow(ctx, mx + mw / 2, y - gap, mx + mw / 2, y, arrowCol, 1.8, 6);
+        } else {
+          drawArrow(ctx, mx + mw / 2, y, mx + mw / 2, y - gap, arrowCol, 1.8, 6);
+        }
+      }
+      ctx.restore();
+    });
+  }
+
+  canvas.addEventListener('click', e => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    for (const r of moduleRects) {
+      if (mx >= r.x && mx <= r.x + r.w && my >= r.y && my <= r.y + r.h) {
+        modInfo.innerHTML = `<strong style="color:${r.m.color}">${r.m.name}:</strong> ${r.m.info}`;
+        break;
+      }
+    }
+  });
+
+  data1Btn.addEventListener('click', () => { sampleIdx = 0; forwardPass(); draw(); });
+  data2Btn.addEventListener('click', () => { sampleIdx = 1; forwardPass(); draw(); });
+  fwdBtn.addEventListener('click', () => { forwardPass(); animMode = 'fwd'; animProg = 0; });
+  bwdBtn.addEventListener('click', () => { backwardPass(); animMode = 'bwd'; animProg = 0; });
+  trainBtn.addEventListener('click', () => { trainStepsLeft = 15; animMode = 'bwd'; animProg = 0; });
+  resetBtn.addEventListener('click', () => { initWeights(); animMode = 'idle'; draw(); });
+  gpuBtn.addEventListener('click', () => { computeMode = 'gpu'; updateUI(); });
+  cpuBtn.addEventListener('click', () => { computeMode = 'cpu'; updateUI(); });
+
+  registerResize(canvas, draw);
+  initWeights();
+  draw();
+
+  function loop() {
+    if (animMode !== 'idle') {
+      const speed = computeMode === 'gpu' ? 0.032 : 0.012;
+      animProg += speed;
+      if (animProg >= 1) {
+        animProg = 0;
+        if (trainStepsLeft > 0) {
+          backwardPass(0.75);
+          trainStepsLeft--;
+        } else {
+          animMode = 'idle';
+        }
+      }
+    }
+    draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+}
+
+/* ============================================================================
+   BOOTSTRAP ALL CHAPTERS SYNCHRONOUSLY ON DOMContentLoaded WITH ERROR ISOLATION
+   ============================================================================ */
+document.addEventListener('DOMContentLoaded', () => {
+  try { initNavigation(); } catch (e) { console.error('Nav error:', e); }
+  try { initHero(); }       catch (e) { console.error('Hero error:', e); }
+  try { initChapter1(); }   catch (e) { console.error('Chapter 1 error:', e); }
+  try { initChapter2(); }   catch (e) { console.error('Chapter 2 error:', e); }
+  try { initChapter3(); }   catch (e) { console.error('Chapter 3 error:', e); }
+  try { initChapter4(); }   catch (e) { console.error('Chapter 4 error:', e); }
+  try { initChapter5(); }   catch (e) { console.error('Chapter 5 error:', e); }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,2937 @@
+Here is your single-file, self-contained interactive visual explainer covering
+Private AI, Differential Privacy, DP-SGD, Privacy Accounting, BatchNorm
+Entanglement, and Open Frontiers.
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Private AI &amp; Differential Privacy — Interactive Visual Explainer</title>
+  <style>
+    :root {
+      --bg-base: #0b0e14;
+      --bg-card: #131926;
+      --bg-card-alt: #182032;
+      --bg-control: #0f1420;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.30);
+      --text-main: #e6edf7;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+
+      /* Semantic Math Colors (Shared across Equations & Canvases) */
+      --c-data: #38bdf8;   /* Cyan/Blue: Dataset D1, Samples x_i, Gradients */
+      --c-adj: #fb923c;    /* Orange: Adjacent D2, Sensitive x*, Clipping C */
+      --c-priv: #a78bfa;   /* Purple: Privacy Budget epsilon, Mechanism M, Noise z */
+      --c-safe: #34d399;   /* Green: Clipped safe path, LayerNorm, RDP bound */
+      --c-warn: #f43f5e;   /* Coral/Red: Privacy leak, Outliers, Memorization, Entanglement */
+      --c-gold: #fbbf24;   /* Gold: Model Weights theta, Batch Average, Utility */
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-serif: "Georgia", "Cambria", "Times New Roman", Times, serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg-base);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.65;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.06), transparent 36%),
+        radial-gradient(circle at 85% 25%, rgba(167, 139, 250, 0.07), transparent 40%),
+        var(--bg-base);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Sticky Navigation */
+    .top-nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(11, 14, 20, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0.72rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-weight: 700;
+      font-size: 0.96rem;
+      letter-spacing: 0.02em;
+      color: var(--text-main);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--c-priv);
+      box-shadow: 0 0 12px var(--c-priv);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.8rem;
+      padding: 0.32rem 0.62rem;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      transition: all 0.2s ease;
+    }
+
+    .nav-links a:hover,
+    .nav-links a.active {
+      color: var(--text-main);
+      background: rgba(56, 189, 248, 0.10);
+      border-color: rgba(56, 189, 248, 0.30);
+    }
+
+    .progress-track {
+      height: 2px;
+      width: 100%;
+      background: rgba(148, 163, 184, 0.12);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--c-data), var(--c-priv), var(--c-safe));
+      box-shadow: 0 0 10px rgba(167, 139, 250, 0.65);
+      transition: width 0.08s linear;
+    }
+
+    /* Layout */
+    main {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 5rem;
+    }
+
+    /* Hero */
+    .hero {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 2rem;
+      align-items: center;
+      padding: 2.2rem 0 3rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 3rem;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.11em;
+      color: var(--c-data);
+      background: rgba(56, 189, 248, 0.10);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      padding: 0.28rem 0.7rem;
+      border-radius: 999px;
+      margin-bottom: 1rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(2rem, 4vw, 3.05rem);
+      line-height: 1.15;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 1rem;
+    }
+
+    .hero-question {
+      font-size: 1.08rem;
+      color: #cbd5e1;
+      border-left: 3px solid var(--c-priv);
+      padding-left: 1rem;
+      margin-bottom: 1.4rem;
+      font-style: italic;
+    }
+
+    .legend-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 1.2rem;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.78rem;
+      padding: 0.28rem 0.65rem;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .pill-swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+
+    /* Chapters */
+    section.chapter {
+      margin-bottom: 4rem;
+      scroll-margin-top: 76px;
+    }
+
+    .chapter-head {
+      display: flex;
+      align-items: baseline;
+      gap: 0.9rem;
+      margin-bottom: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .chapter-num {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--c-priv);
+      background: rgba(167, 139, 250, 0.12);
+      border: 1px solid rgba(167, 139, 250, 0.30);
+      padding: 0.2rem 0.58rem;
+      border-radius: 6px;
+    }
+
+    h2 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.45rem, 2.6vw, 2.05rem);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 0.45rem;
+    }
+
+    .lead {
+      color: #cbd5e1;
+      max-width: 80ch;
+      margin-bottom: 1.35rem;
+      font-size: 0.99rem;
+    }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.35rem;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+    }
+
+    .intuition-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .mini-card {
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.1rem;
+    }
+
+    .mini-card p {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    /* Pure HTML/CSS Math Typography */
+    .eq-box {
+      background: linear-gradient(135deg, rgba(19, 25, 38, 0.96), rgba(15, 20, 32, 0.98));
+      border: 1px solid var(--border-strong);
+      border-left: 3px solid var(--c-priv);
+      border-radius: 12px;
+      padding: 1.15rem 1.35rem;
+      margin: 1.15rem 0 1.35rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .eq {
+      font-family: var(--font-serif);
+      font-size: 1.18rem;
+      line-height: 1.8;
+      letter-spacing: 0.01em;
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.32rem;
+    }
+
+    .eq i { font-style: italic; }
+    .eq sub, .eq sup { font-size: 0.72em; line-height: 0; }
+
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 0.22rem;
+      font-size: 0.92em;
+      line-height: 1.15;
+    }
+
+    .frac .num {
+      border-bottom: 1.5px solid rgba(226, 232, 240, 0.75);
+      padding: 0 0.3rem 0.14rem;
+      text-align: center;
+    }
+
+    .frac .den {
+      padding: 0.14rem 0.3rem 0;
+      text-align: center;
+    }
+
+    .eq-live {
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      padding: 0.45rem 0.78rem;
+      border-radius: 8px;
+      background: rgba(11, 14, 20, 0.75);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+
+    /* Semantic Color Classes */
+    .c-data { color: var(--c-data); }
+    .c-adj  { color: var(--c-adj); }
+    .c-priv { color: var(--c-priv); }
+    .c-safe { color: var(--c-safe); }
+    .c-warn { color: var(--c-warn); }
+    .c-gold { color: var(--c-gold); }
+
+    /* Interactive Canvas Containers (Guaranteed Frame-0 Heights) */
+    .sim-shell {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.42);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 360px;
+      background: #0b0e14;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .canvas-wrap.hero-wrap {
+      height: 350px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border-strong);
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    .canvas-wrap.tall { height: 400px; }
+    .canvas-wrap.med  { height: 340px; }
+
+    .canvas-wrap canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .canvas-badge {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      padding: 0.28rem 0.65rem;
+      border-radius: 999px;
+      background: rgba(11, 14, 20, 0.85);
+      border: 1px solid var(--border-strong);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    /* Controls Bar */
+    .controls {
+      padding: 1.1rem 1.3rem;
+      background: var(--bg-control);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1rem 1.4rem;
+    }
+
+    .ctrl-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      min-width: 165px;
+      flex: 1 1 180px;
+    }
+
+    .ctrl-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .ctrl-val {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.22);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--c-data);
+      border: 2px solid #0b0e14;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+      cursor: pointer;
+    }
+
+    input[type="range"].accent-priv::-webkit-slider-thumb { background: var(--c-priv); box-shadow: 0 0 10px rgba(167, 139, 250, 0.7); }
+    input[type="range"].accent-adj::-webkit-slider-thumb  { background: var(--c-adj);  box-shadow: 0 0 10px rgba(251, 146, 60, 0.7); }
+    input[type="range"].accent-warn::-webkit-slider-thumb { background: var(--c-warn); box-shadow: 0 0 10px rgba(244, 63, 94, 0.7); }
+    input[type="range"].accent-safe::-webkit-slider-thumb { background: var(--c-safe); box-shadow: 0 0 10px rgba(52, 211, 153, 0.7); }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    button.btn {
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 0.48rem 0.9rem;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card-alt);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    button.btn:hover {
+      border-color: var(--c-data);
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    button.btn.active {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--c-data);
+      color: #fff;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.24);
+    }
+
+    button.btn.btn-warn.active,
+    button.btn.btn-warn:hover {
+      background: rgba(244, 63, 94, 0.20);
+      border-color: var(--c-warn);
+      color: #ffe4e6;
+    }
+
+    button.btn.btn-safe.active,
+    button.btn.btn-safe:hover {
+      background: rgba(52, 211, 153, 0.20);
+      border-color: var(--c-safe);
+      color: #d1fae5;
+    }
+
+    button.btn.btn-priv.active,
+    button.btn.btn-priv:hover {
+      background: rgba(167, 139, 250, 0.22);
+      border-color: var(--c-priv);
+      color: #ede9fe;
+    }
+
+    /* Interactive k-Anonymity Table inside Ch. 1 */
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 1.15rem;
+      align-items: stretch;
+    }
+
+    .anon-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      font-family: var(--font-mono);
+    }
+
+    .anon-table th,
+    .anon-table td {
+      padding: 0.55rem 0.65rem;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    .anon-table th {
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      background: rgba(11, 14, 20, 0.55);
+    }
+
+    .anon-table tr.struck td {
+      text-decoration: line-through;
+      color: var(--text-dim);
+      background: rgba(244, 63, 94, 0.06);
+    }
+
+    .anon-table tr.compromised td {
+      background: rgba(244, 63, 94, 0.16);
+      color: #fecdd3;
+    }
+
+    .redacted {
+      display: inline-block;
+      background: #05070b;
+      color: #05070b;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 4px;
+      padding: 0.05rem 0.55rem;
+      user-select: none;
+    }
+
+    .bucket-age {
+      background: rgba(56, 189, 248, 0.18);
+      color: var(--c-data);
+      padding: 0.1rem 0.45rem;
+      border-radius: 4px;
+    }
+
+    .bucket-west {
+      background: rgba(52, 211, 153, 0.18);
+      color: var(--c-safe);
+      padding: 0.1rem 0.45rem;
+      border-radius: 4px;
+    }
+
+    .bucket-east {
+      background: rgba(251, 191, 36, 0.18);
+      color: var(--c-gold);
+      padding: 0.1rem 0.45rem;
+      border-radius: 4px;
+    }
+
+    .status-banner {
+      margin-top: 0.85rem;
+      padding: 0.75rem 0.95rem;
+      border-radius: 9px;
+      font-size: 0.86rem;
+      border: 1px solid var(--border);
+      background: rgba(11, 14, 20, 0.65);
+      color: #cbd5e1;
+    }
+
+    .status-banner.warn {
+      border-color: rgba(244, 63, 94, 0.45);
+      background: rgba(244, 63, 94, 0.10);
+      color: #fecdd3;
+    }
+
+    .status-banner.safe {
+      border-color: rgba(52, 211, 153, 0.45);
+      background: rgba(52, 211, 153, 0.10);
+      color: #d1fae5;
+    }
+
+    /* Stats Strip */
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.75rem;
+      padding: 0.9rem 1.3rem;
+      background: rgba(11, 14, 20, 0.55);
+      border-top: 1px solid var(--border);
+    }
+
+    .metric-box {
+      padding: 0.55rem 0.75rem;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+    }
+
+    .metric-k {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .metric-v {
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-top: 0.15rem;
+    }
+
+    /* Open Questions Cards */
+    .frontier-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 1rem;
+      margin-top: 1.4rem;
+    }
+
+    .frontier-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--c-priv);
+      border-radius: 10px;
+      padding: 1.05rem;
+    }
+
+    .frontier-card.f-data { border-top-color: var(--c-data); }
+    .frontier-card.f-gold { border-top-color: var(--c-gold); }
+    .frontier-card.f-warn { border-top-color: var(--c-warn); }
+    .frontier-card.f-safe { border-top-color: var(--c-safe); }
+
+    .frontier-card p {
+      font-size: 0.87rem;
+      color: var(--text-muted);
+      margin-top: 0.35rem;
+    }
+
+    /* Synthesis Matrix Table */
+    .matrix-wrap {
+      overflow-x: auto;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+    }
+
+    table.matrix {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 780px;
+      font-size: 0.88rem;
+    }
+
+    table.matrix th {
+      text-align: left;
+      padding: 0.85rem 1rem;
+      background: #0f1522;
+      color: var(--text-main);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      border-bottom: 1px solid var(--border-strong);
+    }
+
+    table.matrix td {
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid var(--border);
+      color: #cbd5e1;
+      vertical-align: top;
+    }
+
+    table.matrix tr:last-child td { border-bottom: none; }
+    table.matrix tr:hover td { background: rgba(56, 189, 248, 0.04); }
+
+    .tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 0.14rem 0.46rem;
+      border-radius: 5px;
+      border: 1px solid var(--border-strong);
+      background: rgba(11, 14, 20, 0.65);
+    }
+
+    footer {
+      text-align: center;
+      color: var(--text-dim);
+      font-size: 0.82rem;
+      padding-top: 2rem;
+      border-top: 1px solid var(--border);
+      margin-top: 3rem;
+    }
+
+    @media (max-width: 860px) {
+      .hero, .split-grid { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Sticky Navigation -->
+  <nav class="top-nav">
+    <div class="nav-inner">
+      <a class="brand" href="index.html" title="Back to CS 7650 Course Index">
+        <span class="brand-dot"></span>
+        <span>Private AI &amp; DP-SGD</span>
+      </a>
+      <div class="nav-links" id="navLinks">
+        <a href="#ch1">1. Memorization Myth</a>
+        <a href="#ch2">2. Differential Privacy</a>
+        <a href="#ch3">3. DP-SGD Geometry</a>
+        <a href="#ch4">4. Accounting &amp; RDP</a>
+        <a href="#ch5">5. BatchNorm Trap</a>
+        <a href="#ch6">6. LLMs &amp; Frontiers</a>
+        <a href="#ch7">7. Synthesis</a>
+      </div>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+  </nav>
+
+  <main id="top">
+
+    <!-- HERO SECTION -->
+    <header class="hero">
+      <div>
+        <div class="eyebrow">Interactive Mathematical Visual Explainer</div>
+        <h1>Learning Without Memorizing: Differential Privacy in Deep Learning</h1>
+        <p class="hero-question">
+          “How can a neural network extract the general statistical laws of a dataset while mathematically guaranteeing that no single individual’s secret can be extracted from its weights?”
+        </p>
+        <p style="color: var(--text-muted); font-size: 0.94rem;">
+          Explore the complete pipeline from why generalization and naive anonymization fail, through the formal geometry of
+          <span class="c-priv">ε-Differential Privacy</span> and <span class="c-data">DP-SGD gradient clipping</span>,
+          to the hidden architecture traps of <span class="c-warn">BatchNorm entanglement</span> and modern <span class="c-safe">Rényi DP accounting</span>.
+        </p>
+        <div class="legend-pills">
+          <span class="pill"><span class="pill-swatch" style="background:var(--c-data)"></span>Data D₁ &amp; Gradients</span>
+          <span class="pill"><span class="pill-swatch" style="background:var(--c-adj)"></span>Adjacent D₂ &amp; Clip C</span>
+          <span class="pill"><span class="pill-swatch" style="background:var(--c-priv)"></span>Privacy ε &amp; Noise z</span>
+          <span class="pill"><span class="pill-swatch" style="background:var(--c-safe)"></span>DP-Safe / Isolated</span>
+          <span class="pill"><span class="pill-swatch" style="background:var(--c-warn)"></span>Leak / Outlier</span>
+          <span class="pill"><span class="pill-swatch" style="background:var(--c-gold)"></span>Weights θ &amp; Avg</span>
+        </div>
+      </div>
+
+      <div class="canvas-wrap hero-wrap">
+        <canvas id="heroCanvas" width="520" height="350" data-w="520" data-h="350"></canvas>
+        <div class="canvas-badge">Live Geometry: Clip(∇ℓ) + Noise z</div>
+      </div>
+    </header>
+
+    <!-- CHAPTER 1 -->
+    <section class="chapter" id="ch1">
+      <div class="chapter-head">
+        <span class="chapter-num">CHAPTER 01</span>
+        <h2>The Generalization Myth &amp; Why Anonymization Fails</h2>
+      </div>
+      <p class="lead">
+        Privacy-preserving ML focuses on <strong>training data</strong> (which is encoded into the learned weights), rather than <strong>inference data</strong> (inputs passed at test time are presumably not stored in the parameters).
+        A tempting fallacy claims: <em>“Our model doesn’t overfit, so it cannot violate privacy.”</em>
+        In reality, <strong>Carlini et al.</strong> demonstrated that 1.5B-parameter GPT-2—even while <strong>underfitting</strong> web text—still emitted verbatim secrets such as digits of π and private contact info that appeared <strong>only once</strong> in the entire training corpus.
+      </p>
+
+      <div class="intuition-grid">
+        <div class="mini-card">
+          <h3 class="c-gold">Generalization = Average Case</h3>
+          <p>Overfitting measures the gap between average training loss and average test loss. A model can achieve stellar average accuracy while silently memorizing rare, unique records in the long tail.</p>
+        </div>
+        <div class="mini-card">
+          <h3 class="c-warn">Privacy = Worst Case</h3>
+          <p>Privacy protects the single most vulnerable outlier in the database. Even if 99.99% of examples are safely generalized, memorizing <em>one</em> sensitive patient record that appeared only once is a catastrophic privacy breach.</p>
+        </div>
+        <div class="mini-card">
+          <h3 class="c-adj">Limits of k-Anonymity</h3>
+          <p>Scrubbing names, bucketing ages, and handling remaining unique rows via <strong>outlier deletion or record duplication</strong> (“k-anonymity”) is overly subjective—which columns are sensitive, and how large a <em>k</em> suffices? It assumes no auxiliary linkage data and provides <strong>zero mathematical guarantees</strong>.</p>
+        </div>
+      </div>
+
+      <div class="eq-box">
+        <div class="eq">
+          <span class="c-gold">Generalization</span>:
+          <span class="frac"><span class="num">1</span><span class="den"><i>N</i></span></span>
+          ∑<sub><i>i</i>=1</sub><sup><i>N</i></sup> ℓ(<i>θ</i>, <span class="c-data"><i>x<sub>i</sub></i></span>)
+          &nbsp;&nbsp;<span style="color:var(--text-dim)">vs.</span>&nbsp;&nbsp;
+          <span class="c-warn">Privacy Risk</span>:
+          max<sub><i>i</i> ∈ <i>D</i></sub> Exposure(<i>θ</i>, <span class="c-warn"><i>x<sub>i</sub></i></span>)
+        </div>
+        <div class="eq-live" id="ch1LiveStat">Avg Loss: Low · Worst-Case Leak: HIGH</div>
+      </div>
+
+      <div class="split-grid">
+        <!-- Left: Interactive k-Anonymity Table & Linkage Attack -->
+        <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <h3 style="margin-bottom:0.65rem;">Interactive Lab: Scrubbing a Medical Table (k-Anonymity)</h3>
+            <table class="anon-table" id="anonTable">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Age</th>
+                  <th>Location</th>
+                  <th>Symptom</th>
+                  <th>Test</th>
+                </tr>
+              </thead>
+              <tbody id="anonTbody"></tbody>
+            </table>
+            <div class="status-banner" id="anonStatus">
+              Step 0 (Raw Data): Direct identifiers (names, exact ages, cities) immediately expose every individual’s diagnosis.
+            </div>
+          </div>
+
+          <div class="btn-row" style="margin-top:1rem;">
+            <button class="btn active" data-anon="0">0. Raw Table</button>
+            <button class="btn" data-anon="1">1. Drop Names</button>
+            <button class="btn" data-anon="2">2. Bucket &amp; Coarsen</button>
+            <button class="btn" data-anon="3">3. Drop Unique Outliers</button>
+            <button class="btn btn-warn" data-anon="4">4. Linkage Attack!</button>
+          </div>
+        </div>
+
+        <!-- Right: Average Loss vs Worst-Case Long-Tail Canvas -->
+        <div class="sim-shell">
+          <div class="canvas-wrap med">
+            <canvas id="ch1Canvas" width="480" height="340" data-w="480" data-h="340"></canvas>
+            <div class="canvas-badge">Average Loss vs. Worst-Case Outlier</div>
+          </div>
+          <div class="controls">
+            <div class="ctrl-group">
+              <div class="ctrl-label">
+                <span>Model Capacity (Parameters)</span>
+                <span class="ctrl-val" id="ch1CapVal">1.5B (LLM)</span>
+              </div>
+              <input type="range" id="ch1CapSlider" min="1" max="100" value="72" class="accent-warn" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 2 -->
+    <section class="chapter" id="ch2">
+      <div class="chapter-head">
+        <span class="chapter-num">CHAPTER 02</span>
+        <h2>Differential Privacy &amp; “How Loud Should I Shout?”</h2>
+      </div>
+      <p class="lead">
+        Instead of trying to sanitize the dataset, <strong>Differential Privacy puts privacy inside the algorithm (mechanism) <span class="c-priv"><i>M</i></span></strong>.
+        Consider a thought experiment: copy dataset <span class="c-data"><i>D</i><sub>1</sub></span> and remove one sensitive person <span class="c-adj"><i>x</i>*</span> to form an adjacent dataset <span class="c-adj"><i>D</i><sub>2</sub></span>.
+        If the output probability distributions <span class="c-priv"><i>M</i></span>(<span class="c-data"><i>D</i><sub>1</sub></span>) and <span class="c-priv"><i>M</i></span>(<span class="c-adj"><i>D</i><sub>2</sub></span>) are nearly indistinguishable, an attacker observing the output cannot meaningfully tell whether <span class="c-adj"><i>x</i>*</span> was ever in the data.
+      </p>
+
+      <div class="intuition-grid">
+        <div class="mini-card">
+          <h3 class="c-adj">Record-Level vs. User-Level Sensitivity (Δf)</h3>
+          <p>Noise is never an arbitrary magic constant—it scales with how much one unit changes the query. If each person took <strong>1 COVID test</strong>, removing one record shifts the count by at most <span class="c-adj">Δ<i>f</i> = 1</span>. If one patient took <strong>10 COVID tests</strong>, hiding their presence requires <span class="c-warn">Δ<i>f</i> = 10</span>—forcing <strong>10× more noise globally for everyone</strong>, severely hurting utility.</p>
+        </div>
+        <div class="mini-card" style="border-left: 3px solid var(--c-safe);">
+          <h3 class="c-safe">Post-Processing Immunity Theorem</h3>
+          <p>Once calibrated DP noise has been injected into query outputs or model weights, <strong>any data-independent post-processing</strong> (quantization, pruning, fine-tuning on public data, or downstream inference) preserves the <em>exact same</em> <span class="c-priv">(ε, δ)</span> guarantee at <strong>zero additional privacy cost</strong>.</p>
+        </div>
+      </div>
+
+      <div class="eq-box">
+        <div class="eq">
+          ∀ adjacent (<span class="c-data"><i>D</i><sub>1</sub></span>, <span class="c-adj"><i>D</i><sub>2</sub></span>), ∀ <i>y</i>, &nbsp;
+          Pr[<span class="c-priv"><i>M</i></span>(<span class="c-data"><i>D</i><sub>1</sub></span>) = <i>y</i>]
+          &nbsp;≤&nbsp;
+          <i>e</i><sup><span class="c-priv"><i>ε</i></span></sup>
+          · Pr[<span class="c-priv"><i>M</i></span>(<span class="c-adj"><i>D</i><sub>2</sub></span>) = <i>y</i>]
+          &nbsp;&nbsp;<span style="color:var(--text-dim)">with Laplace scale</span>&nbsp;
+          <i>b</i> = <span class="frac"><span class="num c-adj">Δ<i>f</i></span><span class="den c-priv"><i>ε</i></span></span>
+        </div>
+        <div class="eq-live" id="ch2EqLive">e^ε = 2.72 · Noise Scale b = 1.00</div>
+      </div>
+
+      <div class="sim-shell">
+        <div class="canvas-wrap tall">
+          <canvas id="ch2Canvas" width="960" height="400" data-w="960" data-h="400"></canvas>
+          <div class="canvas-badge" id="ch2Badge">Laplace Mechanism: True Count = 100</div>
+        </div>
+        <div class="controls">
+          <div class="ctrl-group">
+            <div class="ctrl-label">
+              <span>Privacy Budget <span class="c-priv">ε</span> (Smaller = More Private)</span>
+              <span class="ctrl-val c-priv" id="ch2EpsVal">1.00</span>
+            </div>
+            <input type="range" id="ch2Eps" min="0.15" max="3.0" step="0.05" value="1.0" class="accent-priv" />
+          </div>
+          <div class="ctrl-group">
+            <div class="ctrl-label">
+              <span>Query Sensitivity <span class="c-adj">Δf</span> (Impact of 1 Record)</span>
+              <span class="ctrl-val c-adj" id="ch2SensVal">1.0</span>
+            </div>
+            <input type="range" id="ch2Sens" min="0.5" max="4.0" step="0.5" value="1.0" class="accent-adj" />
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-priv" id="ch2Query1">+1 Noisy Query</button>
+            <button class="btn btn-warn" id="ch2Query25">Attack: +25 Queries</button>
+            <button class="btn" id="ch2Reset">Reset Queries</button>
+          </div>
+        </div>
+        <div class="metrics-strip">
+          <div class="metric-box">
+            <div class="metric-k">Max Prob Ratio (e^ε)</div>
+            <div class="metric-v c-priv" id="ch2Ratio">2.72×</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-k">Distributions Overlap</div>
+            <div class="metric-v c-safe" id="ch2Overlap">60.7%</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-k">Attacker Queries Sent</div>
+            <div class="metric-v c-adj" id="ch2Count">0</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-k">Attacker Avg Estimate (True: 100)</div>
+            <div class="metric-v c-warn" id="ch2Estimate">—</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 3 -->
+    <section class="chapter" id="ch3">
+      <div class="chapter-head">
+        <span class="chapter-num">CHAPTER 03</span>
+        <h2>DP-SGD: Per-Sample Gradient Clipping &amp; Noise Injection</h2>
+      </div>
+      <p class="lead">
+        To train a differentially private neural network, we inject privacy directly where the mechanism learns: <strong>backpropagation in SGD</strong>.
+        However, raw gradients in a mini-batch are <em>unbounded</em>—a single unusual record can produce a massive gradient vector that dominates the update.
+        If we added noise proportional to the largest possible raw gradient, accuracy would collapse. DP-SGD solves this by strictly <strong>clipping every per-sample gradient</strong> to radius <span class="c-adj"><i>C</i></span> before averaging and adding Gaussian noise <span class="c-priv"><i>z⃗</i></span>.
+      </p>
+
+      <div class="eq-box">
+        <div class="eq">
+          <span class="c-gold"><i>g̃</i></span> =
+          <span class="frac"><span class="num">1</span><span class="den"><i>B</i></span></span>
+          <span style="font-size:1.35em">(</span>
+          <span class="c-priv"><i>z⃗</i></span> +
+          ∑<sub><i>i</i>=1</sub><sup><i>B</i></sup>
+          [<span class="c-data">∇ℓ<sub><i>θ</i></sub>(<i>x<sub>i</sub></i>)</span>]<sub><span class="c-adj"><i>C</i></span></sub>
+          <span style="font-size:1.35em">)</span>
+          &nbsp;&nbsp;<span style="color:var(--text-dim)">where</span>&nbsp;
+          <span class="c-priv"><i>z⃗</i></span> ~ 𝒩(0, <span class="c-priv"><i>σ</i></span><sup>2</sup><span class="c-adj"><i>C</i></span><sup>2</sup><i>I</i>)
+        </div>
+        <div class="eq-live" id="ch3EqLive">C = 1.50 · σ = 0.80 · Outlier Clipped: 64%</div>
+      </div>
+
+      <div class="sim-shell">
+        <div class="canvas-wrap tall">
+          <canvas id="ch3Canvas" width="960" height="400" data-w="960" data-h="400"></canvas>
+          <div class="canvas-badge" id="ch3Badge">Step 1: Unbounded Per-Sample Gradients</div>
+        </div>
+        <div class="controls">
+          <div class="btn-row" style="width:100%;">
+            <button class="btn active" data-dpstep="1">1. Raw Per-Sample ∇ℓ</button>
+            <button class="btn btn-safe" data-dpstep="2">2. Clip to Radius C</button>
+            <button class="btn" data-dpstep="3">3. Aggregate (Batch Avg)</button>
+            <button class="btn btn-priv" data-dpstep="4">4. Add Gaussian Noise z⃗</button>
+            <button class="btn" id="ch3AutoBtn">▶ Play Pipeline</button>
+            <button class="btn" id="ch3ResampleBtn">↻ Resample Noise</button>
+          </div>
+          <div class="ctrl-group">
+            <div class="ctrl-label">
+              <span>Clipping Bound <span class="c-adj">C</span> (Max L2 Norm)</span>
+              <span class="ctrl-val c-adj" id="ch3CVal">1.50</span>
+            </div>
+            <input type="range" id="ch3C" min="0.6" max="3.0" step="0.1" value="1.5" class="accent-adj" />
+          </div>
+          <div class="ctrl-group">
+            <div class="ctrl-label">
+              <span>Noise Multiplier <span class="c-priv">σ</span></span>
+              <span class="ctrl-val c-priv" id="ch3SigmaVal">0.80</span>
+            </div>
+            <input type="range" id="ch3Sigma" min="0.0" max="2.5" step="0.1" value="0.8" class="accent-priv" />
+          </div>
+          <div class="ctrl-group">
+            <div class="ctrl-label">
+              <span>Outlier Record Gradient Norm</span>
+              <span class="ctrl-val c-warn" id="ch3OutVal">4.20</span>
+            </div>
+            <input type="range" id="ch3Out" min="1.0" max="5.0" step="0.1" value="4.2" class="accent-warn" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 4 -->
+    <section class="chapter" id="ch4">
+      <div class="chapter-head">
+        <span class="chapter-num">CHAPTER 04</span>
+        <h2>DP-SGD in Practice: Batch Size Paradox &amp; RDP Accounting</h2>
+      </div>
+      <p class="lead">
+        Running DP-SGD in production surfaces counterintuitive tradeoffs. Every additional <strong>epoch</strong> revisits each sample and drains your privacy budget.
+        Increasing <strong>batch size <span class="c-data"><i>B</i></span></strong> raises the subsampling rate <span class="c-data"><i>q</i> = <i>B</i>/<i>N</i></span> (increasing per-step privacy accounting cost and per-sample gradient memory), yet yields a much stronger gradient signal that survives Gaussian noise.
+        Crucially, classic linear composition causes privacy loss to explode as <i>O</i>(<i>T</i>); <strong>Rényi Differential Privacy (RDP)</strong> tracks the entire privacy loss distribution so total ε scales closer to <i>O</i>(√<i>T</i>).
+      </p>
+
+      <div class="intuition-grid">
+        <div class="mini-card">
+          <h3 class="c-data">Virtual Batches Mechanics</h3>
+          <p>Standard PyTorch and TensorFlow backprop aggregates gradients over a whole batch at once without exposing <strong>per-sample gradients</strong>; computing them naively spikes memory. <strong>Virtual batches</strong> keep memory low by processing one small micro-batch at a time—computing per-sample gradients, <em>clipping</em>, and accumulating the clipped sums—then injecting Gaussian noise <strong>once</strong> after the full logical batch size <i>B</i> is reached.</p>
+        </div>
+        <div class="mini-card">
+          <h3 class="c-warn">Convergence vs. Noise Depth Tradeoff</h3>
+          <p>Noisy clipped gradients create an architectural tension: <strong>smaller models</strong> often <em>fail to converge</em> under heavy gradient noise, whereas <strong>deeper models</strong> converge more reliably thanks to extra capacity—yet their larger parameter count demands more total noise, making model depth and (<i>C</i>, <i>σ</i>) an empirical balancing act.</p>
+        </div>
+      </div>
+
+      <div class="eq-box">
+        <div class="eq">
+          <span class="c-warn"><i>ε</i><sub>naive</sub></span> ∝ <i>T</i> · <span class="frac"><span class="num c-data"><i>q</i></span><span class="den c-priv"><i>σ</i></span></span>
+          &nbsp;&nbsp;<span style="color:var(--text-dim)">vs.</span>&nbsp;&nbsp;
+          <span class="c-safe"><i>ε</i><sub>RDP</sub></span> ≈
+          <span class="frac"><span class="num">2 <span class="c-data"><i>q</i></span> √(<i>T</i> ln(1/<i>δ</i>))</span><span class="den c-priv"><i>σ</i></span></span>
+          &nbsp;&nbsp;<span style="color:var(--text-dim)">&amp;</span>&nbsp;&nbsp;
+          <span class="c-gold">SNR</span> ∝ <span class="frac"><span class="num c-data"><i>B</i></span><span class="den c-priv"><i>σ</i></span></span>
+        </div>
+        <div class="eq-live" id="ch4EqLive">Naive ε = 72.4 vs RDP ε = 2.15 (33× tighter!)</div>
+      </div>
+
+      <div class="sim-shell">
+        <div class="canvas-wrap tall">
+          <canvas id="ch4Canvas" width="960" height="400" data-w="960" data-h="400"></canvas>
+          <div class="canvas-badge">Dataset N = 50,000 · δ = 10⁻⁵</div>
+        </div>
+        <div class="controls">
+          <div class="ctrl-group">
+            <div class="ctrl-label">
+              <span>Training Epochs (<i>E</i>)</span>
+              <span class="ctrl-val" id="ch4EpochVal">20</span>
+            </div>
+            <input type="range" id="ch4Epoch" min="2" max="60" step="1" value="20" />
+          </div>
+          <div class="ctrl-group">
+            <div class="ctrl-label">
+              <span>Batch Size (<span class="c-data"><i>B</i></span>)</span>
+              <span class="ctrl-val c-data" id="ch4BatchVal">256</span>
+            </div>
+            <input type="range" id="ch4Batch" min="32" max="2048" step="32" value="256" />
+          </div>
+          <div class="ctrl-group">
+            <div class="ctrl-label">
+              <span>Noise Multiplier (<span class="c-priv"><i>σ</i></span>)</span>
+              <span class="ctrl-val c-priv" id="ch4SigmaVal">1.10</span>
+            </div>
+            <input type="range" id="ch4Sigma" min="0.4" max="3.0" step="0.05" value="1.10" class="accent-priv" />
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-safe active" id="ch4GhostToggle">Ghost Clipping / Virtual Batch: ON</button>
+          </div>
+        </div>
+        <div class="metrics-strip">
+          <div class="metric-box">
+            <div class="metric-k">RDP Budget (ε)</div>
+            <div class="metric-v c-safe" id="ch4RdpEps">2.15</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-k">Naive Linear Budget (ε)</div>
+            <div class="metric-v c-warn" id="ch4NaiveEps">72.4</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-k">Sampling Rate q = B/N</div>
+            <div class="metric-v c-data" id="ch4Q">0.0051</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-k">Gradient Utility (SNR)</div>
+            <div class="metric-v c-gold" id="ch4Snr">Good (233)</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-k">Memory Overhead</div>
+            <div class="metric-v c-priv" id="ch4Mem">Low (Virtual)</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 5 -->
+    <section class="chapter" id="ch5">
+      <div class="chapter-head">
+        <span class="chapter-num">CHAPTER 05</span>
+        <h2>Incompatible Modules: The BatchNorm Entanglement Trap</h2>
+      </div>
+      <p class="lead">
+        DP-SGD’s mathematical guarantee relies on one strict invariant: <strong>every example’s gradient must depend exclusively on that single example</strong> before clipping.
+        <strong>Batch Normalization</strong> breaks this invariant by computing the mean and variance across the entire batch.
+        Changing a single feature in Example 1 shifts the batch statistics, altering the activations—and backward gradients—of Examples 2 and 3.
+        Replacing BatchNorm with <strong>LayerNorm</strong>, <strong>GroupNorm</strong>, or <strong>InstanceNorm</strong> restores complete per-sample isolation with minimal impact on model accuracy.
+      </p>
+
+      <div class="eq-box">
+        <div class="eq" id="ch5EqDisplay">
+          <span class="c-warn">BatchNorm</span>:
+          <i>x̂<sub>i</sub></i> =
+          <span class="frac">
+            <span class="num"><span class="c-data"><i>x<sub>i</sub></i></span> − <span class="c-warn">𝔼[Batch]</span></span>
+            <span class="den">√(<span class="c-warn">Var[Batch]</span> + <i>ε</i>)</span>
+          </span>
+          &nbsp;&nbsp;⇒&nbsp;&nbsp;
+          <span class="c-warn">Inter-batch dependency (Privacy Leak!)</span>
+        </div>
+        <div class="eq-live c-warn" id="ch5StatusPill">PRIVACY VIOLATION: ENTANGLED</div>
+      </div>
+
+      <div class="sim-shell">
+        <div class="canvas-wrap tall">
+          <canvas id="ch5Canvas" width="960" height="400" data-w="960" data-h="400"></canvas>
+          <div class="canvas-badge" id="ch5Badge">Mode: Batch Normalization (Forbidden in DP-SGD)</div>
+        </div>
+        <div class="controls">
+          <div class="btn-row">
+            <button class="btn btn-warn active" data-norm="batch">BatchNorm (Entangled)</button>
+            <button class="btn btn-safe" data-norm="layer">LayerNorm (DP-Safe)</button>
+            <button class="btn btn-safe" data-norm="group">GroupNorm (DP-Safe)</button>
+          </div>
+          <div class="ctrl-group">
+            <div class="ctrl-label">
+              <span>Perturb <span class="c-adj">Example 1</span> Feature Value (Watch Ex. 2 &amp; Ex. 3!)</span>
+              <span class="ctrl-val c-adj" id="ch5Ex1Val">4.0</span>
+            </div>
+            <input type="range" id="ch5Ex1" min="1.0" max="15.0" step="0.2" value="4.0" class="accent-adj" />
+          </div>
+          <div class="btn-row">
+            <button class="btn" id="ch5PulseBtn">⚡ Animate Perturbation</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 6 -->
+    <section class="chapter" id="ch6">
+      <div class="chapter-head">
+        <span class="chapter-num">CHAPTER 06</span>
+        <h2>Fine-Tuning Pretrained LLMs &amp; Open Research Frontiers</h2>
+      </div>
+      <p class="lead">
+        Because Gaussian noise must be added to <em>every trainable parameter</em>, training a huge model from scratch under DP-SGD accumulates total noise norm scaling as √<i>d</i>.
+        For modern NLP and Vision models (like BERT or GPT), the winning practical pattern is <strong>private fine-tuning</strong>: start from public pretrained weights, <strong>freeze</strong> the embeddings and lower encoder layers, and apply DP-SGD (clip + noise) only to the trainable upper layers.
+      </p>
+
+      <div class="eq-box">
+        <div class="eq">
+          Total Added Noise Norm:&nbsp;
+          𝔼[‖<span class="c-priv"><i>z⃗</i></span>‖<sub>2</sub>]
+          ≈ <span class="c-priv"><i>σ</i></span> · <span class="c-adj"><i>C</i></span> · √<span class="c-gold"><i>d</i><sub>trainable</sub></span>
+          &nbsp;&nbsp;<span style="color:var(--text-dim)">(Frozen public layers add 0 privacy cost!)</span>
+        </div>
+        <div class="eq-live" id="ch6EqLive">Trainable: 14.8M / 110M · Noise Norm ↓ 63%</div>
+      </div>
+
+      <div class="sim-shell">
+        <div class="canvas-wrap med">
+          <canvas id="ch6Canvas" width="960" height="340" data-w="960" data-h="340"></canvas>
+          <div class="canvas-badge">Pretrained Transformer (BERT-Base Style)</div>
+        </div>
+        <div class="controls">
+          <div class="ctrl-group">
+            <div class="ctrl-label">
+              <span>Frozen Pretrained Layers (Bottom → Top)</span>
+              <span class="ctrl-val c-data" id="ch6FreezeVal">11 of 14 Layers Frozen</span>
+            </div>
+            <input type="range" id="ch6Freeze" min="0" max="13" step="1" value="11" />
+          </div>
+          <div class="ctrl-group">
+            <div class="ctrl-label">
+              <span>Fine-Tuning Noise Multiplier <span class="c-priv">σ</span></span>
+              <span class="ctrl-val c-priv" id="ch6SigmaVal">1.0</span>
+            </div>
+            <input type="range" id="ch6Sigma" min="0.3" max="2.5" step="0.1" value="1.0" class="accent-priv" />
+          </div>
+        </div>
+      </div>
+
+      <div class="frontier-grid">
+        <div class="frontier-card f-data">
+          <h3 class="c-data">1. Learning to Learn with DP</h3>
+          <p>Standard architectures &amp; unbounded activations weren’t designed for noisy clipped gradients. Bounded <strong>Tanh consistently outperforms ReLU</strong> in DP settings, alongside DP-friendly optimizers and right-sized models (fewer parameters need less total noise).</p>
+        </div>
+        <div class="frontier-card f-safe">
+          <h3 class="c-safe">2. Alternatives: PATE &amp; DP-FTRL</h3>
+          <p><strong>PATE</strong> (Private Aggregation of Teacher Ensembles) trains disjoint teachers on split private data and releases noisy consensus labels to a student, while <strong>DP-FTRL</strong> (Follow-The-Regularized-Leader) avoids privacy amplification by subsampling via correlated noise across steps.</p>
+        </div>
+        <div class="frontier-card f-gold">
+          <h3 class="c-gold">3. Why Worse Accuracy?</h3>
+          <p><strong>The Long-Tail Phenomenon:</strong> rare subpopulations naturally produce larger gradients; clipping suppresses their signal while Gaussian noise drowns them out disproportionately.</p>
+        </div>
+        <div class="frontier-card f-warn">
+          <h3 class="c-warn">4. Auditing &amp; Attacks</h3>
+          <p>Black-box &amp; white-box memorization attacks serve two roles: (1) proving DP is essential against extraction, and (2) <strong>empirically auditing high-ε models</strong> to verify whether they still resist data reconstruction in practice despite loose theoretical bounds.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 7: SYNTHESIS MATRIX -->
+    <section class="chapter" id="ch7">
+      <div class="chapter-head">
+        <span class="chapter-num">CHAPTER 07</span>
+        <h2>Synthesis Matrix: Concepts, Formulas &amp; Tradeoffs</h2>
+      </div>
+      <p class="lead">
+        A unified comparison of every privacy paradigm, mathematical mechanism, and engineering tradeoff covered in the lecture.
+      </p>
+
+      <div class="matrix-wrap">
+        <table class="matrix">
+          <thead>
+            <tr>
+              <th>Concept / Method</th>
+              <th>Core Mechanism / Equation</th>
+              <th>Privacy Guarantee</th>
+              <th>Main Bottleneck / Failure Mode</th>
+              <th>Practical Best Practice</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong class="c-gold">Standard Generalization</strong></td>
+              <td>Minimize average empirical risk<br><span class="tag">1/N ∑ ℓ(θ, xᵢ)</span></td>
+              <td><span class="c-warn">None</span> (Average-case only)</td>
+              <td>Even underfitting LLMs memorize verbatim secrets &amp; rare contact info.</td>
+              <td>Never equate small train/test gap with data privacy.</td>
+            </tr>
+            <tr>
+              <td><strong class="c-adj">k-Anonymity</strong></td>
+              <td>Drop identifiers, bucket ages, coarsen locations, delete unique rows</td>
+              <td><span class="c-warn">No formal proof</span> (Heuristic)</td>
+              <td>Fails under auxiliary database linkage attacks; sensitive columns hard to define.</td>
+              <td>Use only as basic data hygiene, never as a formal privacy defense.</td>
+            </tr>
+            <tr>
+              <td><strong class="c-priv">ε-Differential Privacy</strong></td>
+              <td><span class="tag">Pr[M(D₁)=y] ≤ e^ε Pr[M(D₂)=y]</span><br>Add noise scaled to Δf / ε</td>
+              <td><span class="c-safe">Formal worst-case</span> (Mechanism-level)</td>
+              <td>Repeated queries let attackers average out noise and recover true values.</td>
+              <td>Track total privacy budget across all queries; bound sensitivity Δf.</td>
+            </tr>
+            <tr>
+              <td><strong class="c-data">DP-SGD</strong></td>
+              <td>Per-sample clip to norm <i>C</i>, average, add <span class="tag">𝒩(0, σ²C²I)</span></td>
+              <td><span class="c-safe">(ε, δ)-DP</span> on trained model weights</td>
+              <td>Unbounded outliers hurt without clipping; O(B²) naive memory; accuracy drop on long tail.</td>
+              <td>Use large batches, virtual batching / ghost clipping, and tune (C, σ).</td>
+            </tr>
+            <tr>
+              <td><strong class="c-safe">RDP Accountant</strong></td>
+              <td>Rényi divergence composition<br><span class="tag">ε ≈ 2q√(T ln(1/δ)) / σ</span></td>
+              <td><span class="c-safe">Tight O(√T)</span> privacy bound</td>
+              <td>Higher sampling rate <i>q = B/N</i> &amp; more epochs still drain budget.</td>
+              <td>Always use RDP / tight accountants instead of naive linear O(T) sums.</td>
+            </tr>
+            <tr>
+              <td><strong class="c-warn">BatchNorm vs. Layer/Group/InstanceNorm</strong></td>
+              <td>BatchNorm pools 𝔼[Batch] across samples; Layer/Group/InstanceNorm acts per sample</td>
+              <td>BatchNorm: <span class="c-warn">Broken</span><br>Layer/Group/Inst: <span class="c-safe">Isolated</span></td>
+              <td>Cross-example entanglement leaks other batch members through clipped gradients.</td>
+              <td>Strictly replace every BatchNorm with GroupNorm, InstanceNorm, or LayerNorm (minimal accuracy impact).</td>
+            </tr>
+            <tr>
+              <td><strong class="c-priv">Private LLM Fine-Tuning</strong></td>
+              <td>Freeze public lower layers; DP-SGD only on upper layers (<span class="tag">√d_train</span> noise)</td>
+              <td><span class="c-safe">Full DP</span> for fine-tuning dataset</td>
+              <td>Training all billion parameters privately injects overwhelming total noise.</td>
+              <td>Leverage public pretraining + freeze lower blocks + DP-SGD on top layers.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      Interactive Visual Explainer · Private AI, Differential Privacy &amp; DP-SGD · 100% Self-Contained HTML5 Canvas + Vanilla JS
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ============================================================
+         SHARED HELPERS & SEMANTIC PALETTE
+         ============================================================ */
+      const COLORS = {
+        bg: "#0b0e14",
+        grid: "rgba(148, 163, 184, 0.075)",
+        axis: "rgba(148, 163, 184, 0.28)",
+        text: "#e6edf7",
+        muted: "#94a3b8",
+        dim: "#64748b",
+        data: "#38bdf8",
+        adj: "#fb923c",
+        priv: "#a78bfa",
+        safe: "#34d399",
+        warn: "#f43f5e",
+        gold: "#fbbf24"
+      };
+
+      function setupCanvas(canvas) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = canvas.getBoundingClientRect();
+        const fallbackW = parseInt(canvas.dataset.w || canvas.getAttribute("width"), 10) || 800;
+        const fallbackH = parseInt(canvas.dataset.h || canvas.getAttribute("height"), 10) || 360;
+        const cssW = rect.width > 10 ? rect.width : fallbackW;
+        const cssH = rect.height > 10 ? rect.height : fallbackH;
+        const targetW = Math.round(cssW * dpr);
+        const targetH = Math.round(cssH * dpr);
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, w: cssW, h: cssH };
+      }
+
+      function drawGrid(ctx, w, h, step) {
+        ctx.save();
+        ctx.strokeStyle = COLORS.grid;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let x = step; x < w; x += step) {
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, h);
+        }
+        for (let y = step; y < h; y += step) {
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawArrow(ctx, x1, y1, x2, y2, color, width, dashed, glow) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = width || 2.2;
+        if (dashed) ctx.setLineDash([6, 5]);
+        if (glow) {
+          ctx.shadowColor = color;
+          ctx.shadowBlur = glow;
+        }
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+        const len = Math.hypot(x2 - x1, y2 - y1);
+        if (len > 4) {
+          const head = Math.min(11, len * 0.35 + 4);
+          ctx.beginPath();
+          ctx.moveTo(x2, y2);
+          ctx.lineTo(x2 - head * Math.cos(angle - Math.PI / 6.5), y2 - head * Math.sin(angle - Math.PI / 6.5));
+          ctx.lineTo(x2 - head * Math.cos(angle + Math.PI / 6.5), y2 - head * Math.sin(angle + Math.PI / 6.5));
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawRoundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      function randNormal() {
+        let u = 0, v = 0;
+        while (u === 0) u = Math.random();
+        while (v === 0) v = Math.random();
+        return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+      }
+
+      function randLaplace(scale) {
+        const u = Math.random() - 0.5;
+        return -scale * Math.sign(u) * Math.log(1 - 2 * Math.abs(u));
+      }
+
+      const resizeCallbacks = [];
+      function onCanvasResize(fn) { resizeCallbacks.push(fn); }
+
+      /* Scroll progress + active nav link */
+      function initNavProgress() {
+        const bar = document.getElementById("progressFill");
+        const links = Array.from(document.querySelectorAll("#navLinks a"));
+        const sections = links.map(a => document.querySelector(a.getAttribute("href"))).filter(Boolean);
+
+        function update() {
+          const docH = document.documentElement.scrollHeight - window.innerHeight;
+          const pct = docH > 0 ? Math.min(100, Math.max(0, (window.scrollY / docH) * 100)) : 0;
+          if (bar) bar.style.width = pct.toFixed(1) + "%";
+
+          let currentId = sections[0] ? sections[0].id : "";
+          for (const sec of sections) {
+            if (sec.getBoundingClientRect().top <= 140) currentId = sec.id;
+          }
+          links.forEach(a => {
+            a.classList.toggle("active", a.getAttribute("href") === "#" + currentId);
+          });
+        }
+        window.addEventListener("scroll", update, { passive: true });
+        update();
+      }
+
+      /* ============================================================
+         HERO ANIMATED CANVAS: LIVE DP-SGD GEOMETRY PREVIEW
+         ============================================================ */
+      function initHero() {
+        const canvas = document.getElementById("heroCanvas");
+        if (!canvas) return;
+        let t = 0;
+        const baseAngles = [-2.2, -1.1, -0.35, 0.45, 1.35, 2.35];
+        const baseMags = [0.75, 1.45, 0.92, 0.68, 1.12, 0.84];
+
+        function draw() {
+          const { ctx, w, h } = setupCanvas(canvas);
+          ctx.fillStyle = COLORS.bg;
+          ctx.fillRect(0, 0, w, h);
+          drawGrid(ctx, w, h, 32);
+
+          const cx = w * 0.5;
+          const cy = h * 0.53;
+          const clipR = Math.min(w, h) * 0.27;
+
+          // Subtle concentric rings
+          ctx.save();
+          ctx.strokeStyle = "rgba(148,163,184,0.10)";
+          ctx.lineWidth = 1;
+          for (let k = 1; k <= 3; k++) {
+            ctx.beginPath();
+            ctx.arc(cx, cy, clipR * (k * 0.5), 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          // Clipping Circle C
+          ctx.strokeStyle = COLORS.adj;
+          ctx.lineWidth = 2;
+          ctx.setLineDash([7, 6]);
+          ctx.shadowColor = COLORS.adj;
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.arc(cx, cy, clipR, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+
+          // Phase oscillates smoothly between unclipped and clipped+noised
+          const clipBlend = 0.5 - 0.5 * Math.cos(t * 0.85);
+          let sumX = 0, sumY = 0;
+
+          baseAngles.forEach((ang0, idx) => {
+            const ang = ang0 + Math.sin(t * 0.4 + idx * 1.3) * 0.12;
+            const rawLen = baseMags[idx] * clipR * (idx === 1 ? 1.15 : 1.0);
+            const clippedLen = Math.min(rawLen, clipR);
+            const curLen = rawLen + (clippedLen - rawLen) * clipBlend;
+
+            const isOutlier = rawLen > clipR;
+            const ex = cx + Math.cos(ang) * rawLen;
+            const ey = cy + Math.sin(ang) * rawLen;
+            const cx2 = cx + Math.cos(ang) * curLen;
+            const cy2 = cy + Math.sin(ang) * curLen;
+
+            if (isOutlier) {
+              // Ghost tail showing what got clipped
+              ctx.save();
+              ctx.strokeStyle = "rgba(244, 63, 94, 0.35)";
+              ctx.setLineDash([4, 4]);
+              ctx.lineWidth = 1.6;
+              ctx.beginPath();
+              ctx.moveTo(cx2, cy2);
+              ctx.lineTo(ex, ey);
+              ctx.stroke();
+              ctx.restore();
+            }
+
+            const col = isOutlier ? (clipBlend > 0.5 ? COLORS.safe : COLORS.warn) : COLORS.data;
+            drawArrow(ctx, cx, cy, cx2, cy2, col, isOutlier ? 2.6 : 1.9, false, isOutlier ? 8 : 0);
+
+            sumX += Math.cos(ang) * clippedLen;
+            sumY += Math.sin(ang) * clippedLen;
+          });
+
+          const avgX = cx + sumX / baseAngles.length;
+          const avgY = cy + sumY / baseAngles.length;
+
+          // Gaussian noise cloud orbiting average
+          const nAng = t * 1.45;
+          const nRad = clipR * 0.28 * (0.65 + 0.35 * Math.sin(t * 2.1));
+          const nx = avgX + Math.cos(nAng) * nRad;
+          const ny = avgY + Math.sin(nAng) * nRad;
+
+          // Soft purple glow cloud around avg
+          const grad = ctx.createRadialGradient(avgX, avgY, 2, avgX, avgY, clipR * 0.42);
+          grad.addColorStop(0, "rgba(167, 139, 250, 0.30)");
+          grad.addColorStop(1, "rgba(167, 139, 250, 0.0)");
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(avgX, avgY, clipR * 0.42, 0, Math.PI * 2);
+          ctx.fill();
+
+          drawArrow(ctx, cx, cy, avgX, avgY, COLORS.gold, 2.5, true, 6);
+          drawArrow(ctx, avgX, avgY, nx, ny, COLORS.priv, 2.2, false, 10);
+          drawArrow(ctx, cx, cy, nx, ny, COLORS.safe, 2.8, false, 10);
+
+          // Origin dot
+          ctx.fillStyle = COLORS.text;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 4.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Subtle Labels
+          ctx.font = "600 11px ui-monospace, monospace";
+          ctx.fillStyle = COLORS.adj;
+          ctx.fillText("Clip Radius C", cx + clipR * 0.72, cy - clipR * 0.78);
+          ctx.fillStyle = COLORS.priv;
+          ctx.fillText("+ Noise z", nx + 8, ny - 4);
+          ctx.fillStyle = COLORS.muted;
+          ctx.fillText(clipBlend > 0.5 ? "State: Clipped + Noised (Private)" : "State: Outlier Bounded...", 14, h - 14);
+        }
+
+        draw(); // Frame 0 synchronous
+        onCanvasResize(draw);
+        function loop() {
+          t += 0.018;
+          draw();
+          requestAnimationFrame(loop);
+        }
+        requestAnimationFrame(loop);
+      }
+
+      /* ============================================================
+         CHAPTER 1: k-ANONYMITY TABLE + MEMORIZATION VS GENERALIZATION
+         ============================================================ */
+      function initChapter1() {
+        const rawRows = [
+          { name: "Bruce",   age: 50,  ageB: "< 60",  loc: "Los Angeles, CA", locB: "West", sym: "Anxiety",        res: "- ve" },
+          { name: "Clint",   age: 50,  ageB: "< 60",  loc: "Waverly, IA",     locB: "East", sym: "Headache",       res: "+ ve" },
+          { name: "Natasha", age: 36,  ageB: "< 50",  loc: "Manhattan, NY",   locB: "East", sym: "Headache",       res: "- ve" },
+          { name: "Steve",   age: 102, ageB: "< 110", loc: "Brooklyn, NY",    locB: "East", sym: "Asymptomatic",   res: "- ve", outlier: true },
+          { name: "Tony",    age: 49,  ageB: "< 50",  loc: "Malibu, CA",      locB: "West", sym: "Cough, Anxiety", res: "+ ve", linkTarget: true }
+        ];
+
+        const tbody = document.getElementById("anonTbody");
+        const statusEl = document.getElementById("anonStatus");
+        const anonBtns = Array.from(document.querySelectorAll("[data-anon]"));
+
+        function renderAnon(step) {
+          anonBtns.forEach(b => b.classList.toggle("active", Number(b.dataset.anon) === step));
+          let html = "";
+          rawRows.forEach(r => {
+            const struck = step >= 3 && r.outlier;
+            const compromised = step === 4 && r.linkTarget;
+            html += `<tr class="${struck ? "struck" : ""} ${compromised ? "compromised" : ""}">`;
+            // Name
+            if (step === 0) html += `<td>${r.name}</td>`;
+            else if (compromised) html += `<td class="c-warn"><strong>Tony! (Re-ID)</strong></td>`;
+            else html += `<td><span class="redacted">█████</span></td>`;
+            // Age
+            if (step < 2) html += `<td>${r.age}${r.outlier && step === 1 ? ' <span class="c-warn">(!)</span>' : ""}</td>`;
+            else html += `<td><span class="bucket-age">${r.ageB}</span></td>`;
+            // Location
+            if (step < 2) html += `<td>${r.loc}</td>`;
+            else html += `<td><span class="${r.locB === "West" ? "bucket-west" : "bucket-east"}">${r.locB}</span></td>`;
+            // Symptom
+            if (step >= 3 && r.linkTarget) html += `<td><span style="text-decoration:line-through;color:var(--text-dim)">Cough,</span> Anxiety</td>`;
+            else html += `<td>${r.sym}</td>`;
+            // Test
+            html += `<td>${r.res}</td></tr>`;
+          });
+          tbody.innerHTML = html;
+
+          statusEl.className = "status-banner";
+          if (step === 0) {
+            statusEl.innerHTML = "<strong>Step 0 (Raw Data):</strong> Names, exact ages, and cities directly expose every individual’s private test result.";
+          } else if (step === 1) {
+            statusEl.classList.add("warn");
+            statusEl.innerHTML = "<strong>Step 1 (Drop Names):</strong> Still leaks identity! Almost nobody in Brooklyn is <strong>102 years old</strong>—Steve is trivially re-identified.";
+          } else if (step === 2) {
+            statusEl.innerHTML = "<strong>Step 2 (Bucket &amp; Coarsen):</strong> Ages are grouped (&lt;50, &lt;60) and cities coarsened (East/West), yet unique outlier buckets (&lt;110, Cough) still stand out.";
+          } else if (step === 3) {
+            statusEl.classList.add("safe");
+            statusEl.innerHTML = "<strong>Step 3 (Drop Unique Outliers):</strong> Rows appear non-unique (k-Anonymity). Looks safe—until an attacker brings outside knowledge...";
+          } else {
+            statusEl.classList.add("warn");
+            statusEl.innerHTML = "<strong>Step 4 (Linkage Attack!):</strong> Combining with a public voter/news database (“Male &lt;50 living on West Coast with Anxiety”) uniquely re-identifies <strong>Tony → +ve</strong>. k-Anonymity gives <em>no formal guarantee</em>.";
+          }
+        }
+
+        anonBtns.forEach(btn => btn.addEventListener("click", () => renderAnon(Number(btn.dataset.anon))));
+        renderAnon(0);
+
+        // Right Canvas: Average Loss vs Worst-Case Outlier Memorization
+        const canvas = document.getElementById("ch1Canvas");
+        const capSlider = document.getElementById("ch1CapSlider");
+        const capVal = document.getElementById("ch1CapVal");
+        const liveStat = document.getElementById("ch1LiveStat");
+
+        function drawCh1() {
+          const { ctx, w, h } = setupCanvas(canvas);
+          const cap = Number(capSlider.value) / 100; // 0.01 .. 1.0
+          ctx.fillStyle = COLORS.bg;
+          ctx.fillRect(0, 0, w, h);
+          drawGrid(ctx, w, h, 30);
+
+          const padL = 52, padR = 24, padT = 36, padB = 46;
+          const gw = w - padL - padR;
+          const gh = h - padT - padB;
+
+          // Axes
+          ctx.strokeStyle = COLORS.axis;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(padL, padT);
+          ctx.lineTo(padL, padT + gh);
+          ctx.lineTo(padL + gw, padT + gh);
+          ctx.stroke();
+
+          // Labels
+          ctx.fillStyle = COLORS.muted;
+          ctx.font = "11px -apple-system, sans-serif";
+          ctx.fillText("Training Examples (Common Patterns → Rare Long-Tail Secrets)", padL + 8, h - 14);
+          ctx.save();
+          ctx.translate(16, padT + gh * 0.72);
+          ctx.rotate(-Math.PI / 2);
+          ctx.fillText("Memorization Exposure", 0, 0);
+          ctx.restore();
+
+          // Draw bars representing examples from common (left) to rare unique secrets (right)
+          const nBars = 14;
+          const barW = (gw - 20) / nBars;
+          let sumExp = 0;
+          let maxExp = 0;
+
+          for (let i = 0; i < nBars; i++) {
+            const rarity = i / (nBars - 1); // 0 = common, 1 = unique secret (e.g., IBM contact info / 824 digits pi)
+            // Common examples generalize well (low memorization), rare tail spikes steeply as capacity grows
+            const exp = Math.min(0.96, 0.06 + Math.pow(rarity, 3.2) * (0.28 + 0.78 * cap) + 0.04 * cap);
+            sumExp += exp;
+            if (exp > maxExp) maxExp = exp;
+
+            const bx = padL + 10 + i * barW + 3;
+            const bw = Math.max(8, barW - 7);
+            const bh = exp * (gh - 12);
+            const by = padT + gh - bh;
+
+            const isTail = i >= nBars - 3;
+            ctx.save();
+            ctx.fillStyle = isTail ? COLORS.warn : COLORS.data;
+            ctx.globalAlpha = isTail ? 0.88 : 0.45;
+            if (isTail && exp > 0.6) {
+              ctx.shadowColor = COLORS.warn;
+              ctx.shadowBlur = 12;
+            }
+            drawRoundRect(ctx, bx, by, bw, bh, 4);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          const avgExp = sumExp / nBars;
+          const avgY = padT + gh - avgExp * (gh - 12);
+          const maxY = padT + gh - maxExp * (gh - 12);
+
+          // Average line (Generalization view)
+          ctx.save();
+          ctx.strokeStyle = COLORS.gold;
+          ctx.lineWidth = 2;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          ctx.moveTo(padL, avgY);
+          ctx.lineTo(padL + gw, avgY);
+          ctx.stroke();
+          ctx.fillStyle = COLORS.gold;
+          ctx.font = "600 11px ui-monospace, monospace";
+          ctx.fillText(`Avg Exposure: ${(avgExp * 100).toFixed(0)}% (Looks Safe!)`, padL + 8, avgY - 7);
+
+          // Worst-case line (Privacy view)
+          ctx.strokeStyle = COLORS.warn;
+          ctx.beginPath();
+          ctx.moveTo(padL, maxY);
+          ctx.lineTo(padL + gw, maxY);
+          ctx.stroke();
+          ctx.fillStyle = COLORS.warn;
+          ctx.fillText(`Worst-Case Secret: ${(maxExp * 100).toFixed(0)}%`, padL + 8, Math.max(padT + 12, maxY - 7));
+          ctx.restore();
+
+          // Update readouts
+          const paramsB = (0.05 + cap * cap * 2.5).toFixed(2);
+          capVal.textContent = `${paramsB}B Params`;
+          const riskTag = maxExp > 0.65 ? "CRITICAL" : maxExp > 0.42 ? "MODERATE" : "LOW";
+          liveStat.textContent = `Avg Exposure: ${(avgExp * 100).toFixed(0)}% · Worst-Case Leak: ${riskTag} (${(maxExp * 100).toFixed(0)}%)`;
+        }
+
+        capSlider.addEventListener("input", drawCh1);
+        drawCh1();
+        onCanvasResize(drawCh1);
+      }
+
+      /* ============================================================
+         CHAPTER 2: DIFFERENTIAL PRIVACY & REPEATED QUERY ATTACK
+         ============================================================ */
+      function initChapter2() {
+        const canvas = document.getElementById("ch2Canvas");
+        const epsSlider = document.getElementById("ch2Eps");
+        const sensSlider = document.getElementById("ch2Sens");
+        const epsVal = document.getElementById("ch2EpsVal");
+        const sensVal = document.getElementById("ch2SensVal");
+        const eqLive = document.getElementById("ch2EqLive");
+        const ratioEl = document.getElementById("ch2Ratio");
+        const overlapEl = document.getElementById("ch2Overlap");
+        const countEl = document.getElementById("ch2Count");
+        const estEl = document.getElementById("ch2Estimate");
+
+        const TRUE_VAL = 100;
+        let queries = [];
+
+        function laplacePdf(x, mu, b) {
+          return (1 / (2 * b)) * Math.exp(-Math.abs(x - mu) / b);
+        }
+
+        function drawCh2() {
+          const { ctx, w, h } = setupCanvas(canvas);
+          const eps = Number(epsSlider.value);
+          const sens = Number(sensSlider.value);
+          const b = sens / eps; // Laplace scale b = Δf / ε
+
+          const mu1 = TRUE_VAL;
+          const mu2 = TRUE_VAL + sens;
+
+          // Update UI numbers
+          epsVal.textContent = eps.toFixed(2);
+          sensVal.textContent = sens.toFixed(1);
+          const ratio = Math.exp(eps);
+          const overlap = Math.exp(-eps / 2); // Exact integral of min(Lap(0,b), Lap(sens,b)) = exp(-sens/(2b)) = exp(-eps/2)
+          eqLive.textContent = `e^ε = ${ratio.toFixed(2)} · Noise Scale b = ${b.toFixed(2)}`;
+          ratioEl.textContent = `${ratio.toFixed(2)}×`;
+          overlapEl.textContent = `${(overlap * 100).toFixed(1)}%`;
+          countEl.textContent = String(queries.length);
+
+          if (queries.length > 0) {
+            const mean = queries.reduce((a, c) => a + c, 0) / queries.length;
+            const err = Math.abs(mean - TRUE_VAL);
+            estEl.textContent = `${mean.toFixed(2)} (err ${err.toFixed(2)})`;
+          } else {
+            estEl.textContent = "—";
+          }
+
+          ctx.fillStyle = COLORS.bg;
+          ctx.fillRect(0, 0, w, h);
+          drawGrid(ctx, w, h, 36);
+
+          const padL = 48, padR = 32, padT = 46, padB = 64;
+          const gw = w - padL - padR;
+          const gh = h - padT - padB;
+
+          const xMin = 92, xMax = 110;
+          const toX = x => padL + ((x - xMin) / (xMax - xMin)) * gw;
+          // Fixed peak reference so user visibly sees curves flatten as b grows!
+          const maxPdfRef = 0.62;
+          const toY = p => padT + gh - Math.min(1.02, p / maxPdfRef) * gh;
+
+          // Axis
+          ctx.strokeStyle = COLORS.axis;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(padL, padT + gh);
+          ctx.lineTo(padL + gw, padT + gh);
+          ctx.stroke();
+
+          // Ticks
+          ctx.fillStyle = COLORS.muted;
+          ctx.font = "11px ui-monospace, monospace";
+          for (let xv = 92; xv <= 110; xv += 2) {
+            const px = toX(xv);
+            ctx.beginPath();
+            ctx.moveTo(px, padT + gh);
+            ctx.lineTo(px, padT + gh + 5);
+            ctx.stroke();
+            ctx.fillText(String(xv), px - 10, padT + gh + 20);
+          }
+
+          // Shaded Overlap Region (Indistinguishability zone)
+          const steps = 240;
+          ctx.save();
+          ctx.fillStyle = "rgba(167, 139, 250, 0.22)";
+          ctx.beginPath();
+          ctx.moveTo(toX(xMin), padT + gh);
+          for (let i = 0; i <= steps; i++) {
+            const xv = xMin + (i / steps) * (xMax - xMin);
+            const p = Math.min(laplacePdf(xv, mu1, b), laplacePdf(xv, mu2, b));
+            ctx.lineTo(toX(xv), toY(p));
+          }
+          ctx.lineTo(toX(xMax), padT + gh);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+
+          // Helper to stroke Laplace PDF
+          function strokeCurve(mu, color, label, offsetY) {
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2.6;
+            ctx.shadowColor = color;
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            for (let i = 0; i <= steps; i++) {
+              const xv = xMin + (i / steps) * (xMax - xMin);
+              const px = toX(xv);
+              const py = toY(laplacePdf(xv, mu, b));
+              if (i === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+            ctx.restore();
+
+            // Peak vertical guide
+            const px = toX(mu);
+            const peakY = toY(laplacePdf(mu, mu, b));
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.globalAlpha = 0.45;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(px, padT + gh);
+            ctx.lineTo(px, peakY);
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.fillStyle = color;
+            ctx.font = "600 12px ui-monospace, monospace";
+            ctx.fillText(label, px - 24, Math.max(20, peakY - 10 + offsetY));
+          }
+
+          strokeCurve(mu1, COLORS.data, `M(D₁) μ=${mu1}`, 0);
+          strokeCurve(mu2, COLORS.adj,  `M(D₂) μ=${mu2.toFixed(1)}`, -14);
+
+          // Draw sampled attacker queries along baseline
+          if (queries.length > 0) {
+            queries.forEach((q, idx) => {
+              const clamped = Math.max(xMin + 0.2, Math.min(xMax - 0.2, q));
+              const qx = toX(clamped);
+              const jitterY = padT + gh - 8 - ((idx * 13) % 24);
+              ctx.fillStyle = COLORS.warn;
+              ctx.globalAlpha = 0.72;
+              ctx.beginPath();
+              ctx.arc(qx, jitterY, 3.6, 0, Math.PI * 2);
+              ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+
+            // Running average marker
+            const mean = queries.reduce((a, c) => a + c, 0) / queries.length;
+            const mx = toX(Math.max(xMin, Math.min(xMax, mean)));
+            ctx.save();
+            ctx.strokeStyle = COLORS.warn;
+            ctx.lineWidth = 2.5;
+            ctx.shadowColor = COLORS.warn;
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.moveTo(mx, padT + 14);
+            ctx.lineTo(mx, padT + gh + 6);
+            ctx.stroke();
+            ctx.fillStyle = COLORS.warn;
+            ctx.font = "700 11px ui-monospace, monospace";
+            ctx.fillText(`Attacker Mean = ${mean.toFixed(2)}`, mx + 6, padT + 26);
+            ctx.restore();
+          }
+
+          // Legend hint
+          ctx.fillStyle = COLORS.priv;
+          ctx.font = "12px -apple-system, sans-serif";
+          ctx.fillText("Shaded Purple = Indistinguishable Overlap Region", padL, h - 12);
+        }
+
+        function addQueries(n) {
+          const eps = Number(epsSlider.value);
+          const sens = Number(sensSlider.value);
+          const b = sens / eps;
+          for (let i = 0; i < n; i++) {
+            queries.push(TRUE_VAL + randLaplace(b));
+          }
+          drawCh2();
+        }
+
+        epsSlider.addEventListener("input", drawCh2);
+        sensSlider.addEventListener("input", drawCh2);
+        document.getElementById("ch2Query1").addEventListener("click", () => addQueries(1));
+        document.getElementById("ch2Query25").addEventListener("click", () => addQueries(25));
+        document.getElementById("ch2Reset").addEventListener("click", () => { queries = []; drawCh2(); });
+
+        drawCh2();
+        onCanvasResize(drawCh2);
+      }
+
+      /* ============================================================
+         CHAPTER 3: DP-SGD INTERACTIVE VECTOR GEOMETRY + L2 NORM BARS
+         ============================================================ */
+      function initChapter3() {
+        const canvas = document.getElementById("ch3Canvas");
+        const cSlider = document.getElementById("ch3C");
+        const sSlider = document.getElementById("ch3Sigma");
+        const oSlider = document.getElementById("ch3Out");
+        const cVal = document.getElementById("ch3CVal");
+        const sVal = document.getElementById("ch3SigmaVal");
+        const oVal = document.getElementById("ch3OutVal");
+        const eqLive = document.getElementById("ch3EqLive");
+        const badge = document.getElementById("ch3Badge");
+        const stepBtns = Array.from(document.querySelectorAll("[data-dpstep]"));
+        const autoBtn = document.getElementById("ch3AutoBtn");
+        const resampleBtn = document.getElementById("ch3ResampleBtn");
+
+        const samples = [
+          { label: "x₁", angle: -1.78, norm: 0.95 },
+          { label: "x₂", angle: -0.78, norm: 4.20, isOutlier: true },
+          { label: "x₃", angle: -0.08, norm: 1.85 },
+          { label: "x₄", angle:  0.58, norm: 1.10 },
+          { label: "x₅", angle: -2.55, norm: 0.65 },
+          { label: "x₆", angle:  1.45, norm: 0.82 }
+        ];
+
+        let noiseUnit = { x: -0.92, y: 0.54 };
+        let currentStep = 1; // 1=Raw, 2=Clip, 3=Avg, 4=Noise
+        let clipAnim = 0;    // smooth 0..1
+        let targetClip = 0;
+        let autoTimer = null;
+
+        function setStep(st) {
+          currentStep = st;
+          targetClip = st >= 2 ? 1 : 0;
+          stepBtns.forEach(b => b.classList.toggle("active", Number(b.dataset.dpstep) === st));
+          const titles = {
+            1: "Step 1: Raw Per-Sample Gradients (Outlier Unbounded!)",
+            2: "Step 2: Clip Every Per-Sample Gradient to Max L2 Norm C",
+            3: "Step 3: Average Clipped Gradients Across Mini-Batch",
+            4: "Step 4: Add Calibrated Gaussian Noise z⃗ ~ N(0, σ²C²I)"
+          };
+          badge.textContent = titles[st];
+        }
+
+        function drawCh3() {
+          const { ctx, w, h } = setupCanvas(canvas);
+          const C = Number(cSlider.value);
+          const sigma = Number(sSlider.value);
+          const outNorm = Number(oSlider.value);
+          samples[1].norm = outNorm;
+
+          cVal.textContent = C.toFixed(2);
+          sVal.textContent = sigma.toFixed(2);
+          oVal.textContent = outNorm.toFixed(2);
+          const cutPct = outNorm > C ? Math.round((1 - C / outNorm) * 100) : 0;
+          eqLive.textContent = `C = ${C.toFixed(2)} · σ = ${sigma.toFixed(2)} · Outlier Clipped: ${cutPct}%`;
+
+          ctx.fillStyle = COLORS.bg;
+          ctx.fillRect(0, 0, w, h);
+          drawGrid(ctx, w, h, 32);
+
+          // Split canvas: Left 62% = 2D Vector Space, Right 38% = L2 Norm Bar Chart
+          const splitX = Math.round(w * 0.60);
+          ctx.strokeStyle = COLORS.border;
+          ctx.beginPath();
+          ctx.moveTo(splitX, 16);
+          ctx.lineTo(splitX, h - 16);
+          ctx.stroke();
+
+          // --- LEFT: 2D GRADIENT VECTOR SPACE ---
+          const cx = splitX * 0.48;
+          const cy = h * 0.56;
+          const scale = Math.min(splitX, h) * 0.105; // pixels per unit norm
+
+          // Coordinate axes
+          ctx.strokeStyle = "rgba(148,163,184,0.16)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(20, cy); ctx.lineTo(splitX - 20, cy);
+          ctx.moveTo(cx, 24); ctx.lineTo(cx, h - 24);
+          ctx.stroke();
+
+          // Clipping circle radius C
+          ctx.save();
+          ctx.strokeStyle = COLORS.adj;
+          ctx.lineWidth = currentStep >= 2 ? 2.4 : 1.5;
+          ctx.globalAlpha = currentStep >= 2 ? 0.95 : 0.45;
+          ctx.setLineDash([7, 6]);
+          if (currentStep >= 2) {
+            ctx.shadowColor = COLORS.adj;
+            ctx.shadowBlur = 10;
+          }
+          ctx.beginPath();
+          ctx.arc(cx, cy, C * scale, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = COLORS.adj;
+          ctx.font = "600 11px ui-monospace, monospace";
+          ctx.fillText(`Clip Radius C = ${C.toFixed(1)}`, cx - C * scale * 0.65, cy - C * scale - 8);
+
+          let rawSumX = 0, rawSumY = 0;
+          let clipSumX = 0, clipSumY = 0;
+
+          samples.forEach(s => {
+            const rawLen = s.norm;
+            const clippedLen = Math.min(s.norm, C);
+            const curLen = rawLen + (clippedLen - rawLen) * clipAnim;
+
+            const rx = cx + Math.cos(s.angle) * rawLen * scale;
+            const ry = cy + Math.sin(s.angle) * rawLen * scale;
+            const vx = cx + Math.cos(s.angle) * curLen * scale;
+            const vy = cy + Math.sin(s.angle) * curLen * scale;
+
+            rawSumX += Math.cos(s.angle) * rawLen;
+            rawSumY += Math.sin(s.angle) * rawLen;
+            clipSumX += Math.cos(s.angle) * clippedLen;
+            clipSumY += Math.sin(s.angle) * clippedLen;
+
+            // Ghost clipped tail
+            if (rawLen > C && clipAnim > 0.05) {
+              ctx.save();
+              ctx.strokeStyle = "rgba(244, 63, 94, 0.38)";
+              ctx.setLineDash([4, 4]);
+              ctx.lineWidth = 1.6;
+              ctx.beginPath();
+              ctx.moveTo(vx, vy);
+              ctx.lineTo(rx, ry);
+              ctx.stroke();
+              ctx.restore();
+            }
+
+            const col = s.isOutlier
+              ? (currentStep >= 2 ? COLORS.safe : COLORS.warn)
+              : (currentStep >= 2 ? COLORS.safe : COLORS.data);
+            const alphaDim = currentStep >= 3 ? 0.55 : 0.95;
+
+            ctx.save();
+            ctx.globalAlpha = alphaDim;
+            drawArrow(ctx, cx, cy, vx, vy, col, s.isOutlier ? 2.8 : 2.0, false, s.isOutlier ? 8 : 0);
+            ctx.fillStyle = col;
+            ctx.font = "600 11px ui-monospace, monospace";
+            ctx.fillText(s.label, vx + Math.cos(s.angle) * 10 - 6, vy + Math.sin(s.angle) * 10 + 4);
+            ctx.restore();
+          });
+
+          // Averages
+          const n = samples.length;
+          const rawAvgX = cx + (rawSumX / n) * scale;
+          const rawAvgY = cy + (rawSumY / n) * scale;
+          const clipAvgX = cx + (clipSumX / n) * scale;
+          const clipAvgY = cy + (clipSumY / n) * scale;
+
+          if (currentStep === 1) {
+            drawArrow(ctx, cx, cy, rawAvgX, rawAvgY, COLORS.warn, 2.2, true, 0);
+            ctx.fillStyle = COLORS.warn;
+            ctx.font = "600 11px ui-monospace, monospace";
+            ctx.fillText("Unclipped Avg (Skewed!)", rawAvgX + 8, rawAvgY + 4);
+          }
+
+          if (currentStep >= 3) {
+            drawArrow(ctx, cx, cy, clipAvgX, clipAvgY, COLORS.gold, 2.8, currentStep === 4, 8);
+            ctx.fillStyle = COLORS.gold;
+            ctx.font = "600 11px ui-monospace, monospace";
+            ctx.fillText("Clipped Avg", clipAvgX + 8, clipAvgY - 6);
+          }
+
+          if (currentStep === 4) {
+            const noiseMag = (sigma * C) / Math.sqrt(n) * 1.15;
+            const nzX = clipAvgX + noiseUnit.x * noiseMag * scale;
+            const nzY = clipAvgY + noiseUnit.y * noiseMag * scale;
+
+            // Noise cloud circle
+            ctx.save();
+            const rad = Math.max(8, noiseMag * scale * 1.2);
+            const g = ctx.createRadialGradient(clipAvgX, clipAvgY, 2, clipAvgX, clipAvgY, rad);
+            g.addColorStop(0, "rgba(167, 139, 250, 0.34)");
+            g.addColorStop(1, "rgba(167, 139, 250, 0)");
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(clipAvgX, clipAvgY, rad, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            drawArrow(ctx, clipAvgX, clipAvgY, nzX, nzY, COLORS.priv, 2.3, false, 10);
+            drawArrow(ctx, cx, cy, nzX, nzY, COLORS.safe, 3.0, false, 12);
+
+            ctx.fillStyle = COLORS.priv;
+            ctx.font = "700 11px ui-monospace, monospace";
+            ctx.fillText("+ Noise z⃗", (clipAvgX + nzX) / 2 + 6, (clipAvgY + nzY) / 2 - 6);
+            ctx.fillStyle = COLORS.safe;
+            ctx.fillText("Private Update g̃", nzX + 8, nzY + 12);
+          }
+
+          // Origin point
+          ctx.fillStyle = COLORS.text;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // --- RIGHT: PER-SAMPLE L2 NORM BAR CHART ---
+          const bPadL = splitX + 42;
+          const bPadR = 24;
+          const bPadT = 56;
+          const bPadB = 54;
+          const bwArea = w - bPadL - bPadR;
+          const bhArea = h - bPadT - bPadB;
+          const maxBarVal = 5.2;
+
+          ctx.fillStyle = COLORS.text;
+          ctx.font = "600 12px -apple-system, sans-serif";
+          ctx.fillText("Per-Sample Gradient L2 Norms", bPadL, 36);
+
+          // Axes
+          ctx.strokeStyle = COLORS.axis;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(bPadL, bPadT);
+          ctx.lineTo(bPadL, bPadT + bhArea);
+          ctx.lineTo(bPadL + bwArea, bPadT + bhArea);
+          ctx.stroke();
+
+          // Bars
+          const slotW = bwArea / samples.length;
+          samples.forEach((s, i) => {
+            const rawH = (s.norm / maxBarVal) * bhArea;
+            const clipH = (Math.min(s.norm, C) / maxBarVal) * bhArea;
+            const curH = rawH + (clipH - rawH) * clipAnim;
+
+            const bx = bPadL + i * slotW + slotW * 0.18;
+            const barWidth = slotW * 0.64;
+
+            // Ghost clipped-off top
+            if (s.norm > C && clipAnim > 0.05) {
+              ctx.fillStyle = "rgba(244, 63, 94, 0.22)";
+              ctx.fillRect(bx, bPadT + bhArea - rawH, barWidth, rawH - curH);
+            }
+
+            ctx.fillStyle = s.isOutlier ? (clipAnim > 0.5 ? COLORS.safe : COLORS.warn) : COLORS.data;
+            drawRoundRect(ctx, bx, bPadT + bhArea - curH, barWidth, curH, 4);
+            ctx.fill();
+
+            ctx.fillStyle = COLORS.muted;
+            ctx.font = "11px ui-monospace, monospace";
+            ctx.fillText(s.label, bx + barWidth * 0.22, bPadT + bhArea + 18);
+          });
+
+          // Horizontal Clip Threshold Line
+          const clipLineY = bPadT + bhArea - (C / maxBarVal) * bhArea;
+          ctx.save();
+          ctx.strokeStyle = COLORS.adj;
+          ctx.lineWidth = 2;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          ctx.moveTo(bPadL - 6, clipLineY);
+          ctx.lineTo(bPadL + bwArea + 4, clipLineY);
+          ctx.stroke();
+          ctx.fillStyle = COLORS.adj;
+          ctx.font = "700 11px ui-monospace, monospace";
+          ctx.fillText(`✂ Clip C=${C.toFixed(1)}`, bPadL + 4, clipLineY - 7);
+          ctx.restore();
+        }
+
+        function animateCh3() {
+          const diff = targetClip - clipAnim;
+          if (Math.abs(diff) > 0.004) {
+            clipAnim += diff * 0.14;
+            drawCh3();
+          }
+          requestAnimationFrame(animateCh3);
+        }
+
+        stepBtns.forEach(btn => btn.addEventListener("click", () => {
+          if (autoTimer) { clearInterval(autoTimer); autoTimer = null; autoBtn.textContent = "▶ Play Pipeline"; }
+          setStep(Number(btn.dataset.dpstep));
+          drawCh3();
+        }));
+
+        autoBtn.addEventListener("click", () => {
+          if (autoTimer) {
+            clearInterval(autoTimer);
+            autoTimer = null;
+            autoBtn.textContent = "▶ Play Pipeline";
+          } else {
+            autoBtn.textContent = "⏸ Pause Pipeline";
+            setStep(1);
+            autoTimer = setInterval(() => {
+              setStep(currentStep >= 4 ? 1 : currentStep + 1);
+            }, 1700);
+          }
+        });
+
+        resampleBtn.addEventListener("click", () => {
+          const a = Math.random() * Math.PI * 2;
+          const m = 0.55 + Math.random() * 0.85;
+          noiseUnit = { x: Math.cos(a) * m, y: Math.sin(a) * m };
+          setStep(4);
+          drawCh3();
+        });
+
+        [cSlider, sSlider, oSlider].forEach(el => el.addEventListener("input", drawCh3));
+
+        setStep(1);
+        drawCh3();
+        onCanvasResize(drawCh3);
+        requestAnimationFrame(animateCh3);
+      }
+
+      /* ============================================================
+         CHAPTER 4: RDP ACCOUNTING vs NAIVE COMPOSITION & BATCH PARADOX
+         ============================================================ */
+      function initChapter4() {
+        const canvas = document.getElementById("ch4Canvas");
+        const epochSlider = document.getElementById("ch4Epoch");
+        const batchSlider = document.getElementById("ch4Batch");
+        const sigmaSlider = document.getElementById("ch4Sigma");
+        const ghostBtn = document.getElementById("ch4GhostToggle");
+
+        const epochVal = document.getElementById("ch4EpochVal");
+        const batchVal = document.getElementById("ch4BatchVal");
+        const sigmaVal = document.getElementById("ch4SigmaVal");
+        const eqLive = document.getElementById("ch4EqLive");
+        const rdpEl = document.getElementById("ch4RdpEps");
+        const naiveEl = document.getElementById("ch4NaiveEps");
+        const qEl = document.getElementById("ch4Q");
+        const snrEl = document.getElementById("ch4Snr");
+        const memEl = document.getElementById("ch4Mem");
+
+        const N = 50000;
+        const delta = 1e-5;
+        const lnInvDelta = Math.log(1 / delta);
+        let ghostOn = true;
+
+        function calcEps(steps, q, sigma) {
+          // Closed-form tight RDP-to-DP approximation for subsampled Gaussian mechanism
+          const A = (steps * q * q) / (sigma * sigma);
+          const rdp = A + 2 * Math.sqrt(A * lnInvDelta);
+          // Classic naive linear composition
+          const stepEps = (q * Math.sqrt(2 * Math.log(1.25 / delta))) / sigma;
+          const naive = steps * stepEps;
+          return { rdp, naive };
+        }
+
+        function drawCh4() {
+          const { ctx, w, h } = setupCanvas(canvas);
+          const E = Number(epochSlider.value);
+          const B = Number(batchSlider.value);
+          const sigma = Number(sigmaSlider.value);
+
+          const q = B / N;
+          const stepsPerEpoch = Math.max(1, Math.round(N / B));
+          const totalT = E * stepsPerEpoch;
+          const final = calcEps(totalT, q, sigma);
+
+          // Metrics
+          epochVal.textContent = String(E);
+          batchVal.textContent = String(B);
+          sigmaVal.textContent = sigma.toFixed(2);
+          rdpEl.textContent = `ε = ${final.rdp.toFixed(2)}`;
+          naiveEl.textContent = `ε = ${final.naive.toFixed(1)}`;
+          qEl.textContent = q.toFixed(4);
+
+          const snr = B / sigma;
+          const snrLabel = snr > 400 ? "Strong" : snr > 150 ? "Good" : snr > 60 ? "Noisy" : "Fails to Converge";
+          snrEl.textContent = `${snrLabel} (${Math.round(snr)})`;
+          snrEl.className = "metric-v " + (snr > 150 ? "c-gold" : "c-warn");
+
+          const naiveMemMb = Math.round((B * B) / 140);
+          memEl.textContent = ghostOn ? "O(B) Ghost / Virtual" : `O(B²) ~${naiveMemMb} MB!`;
+          memEl.className = "metric-v " + (ghostOn ? "c-safe" : (naiveMemMb > 1500 ? "c-warn" : "c-adj"));
+
+          const tighterX = Math.max(1, final.naive / Math.max(0.01, final.rdp));
+          eqLive.textContent = `Naive ε = ${final.naive.toFixed(1)} vs RDP ε = ${final.rdp.toFixed(2)} (${tighterX.toFixed(1)}× tighter!)`;
+
+          // Canvas drawing
+          ctx.fillStyle = COLORS.bg;
+          ctx.fillRect(0, 0, w, h);
+          drawGrid(ctx, w, h, 36);
+
+          const padL = 64, padR = 40, padT = 48, padB = 56;
+          const gw = w - padL - padR;
+          const gh = h - padT - padB;
+
+          // Y scale capped nicely so RDP stays clearly legible while Naive shoots upward
+          const yMax = Math.max(12, Math.min(80, Math.max(final.rdp * 2.4, Math.min(final.naive * 1.05, 50))));
+          const toX = frac => padL + frac * gw;
+          const toY = val => padT + gh - Math.min(1.03, val / yMax) * gh;
+
+          // Axes
+          ctx.strokeStyle = COLORS.axis;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(padL, padT);
+          ctx.lineTo(padL, padT + gh);
+          ctx.lineTo(padL + gw, padT + gh);
+          ctx.stroke();
+
+          // Y grid labels
+          ctx.fillStyle = COLORS.muted;
+          ctx.font = "11px ui-monospace, monospace";
+          for (let i = 0; i <= 4; i++) {
+            const val = (yMax * i) / 4;
+            const py = toY(val);
+            ctx.fillText(`ε=${val.toFixed(0)}`, 14, py + 4);
+            ctx.strokeStyle = "rgba(148,163,184,0.09)";
+            ctx.beginPath();
+            ctx.moveTo(padL, py);
+            ctx.lineTo(padL + gw, py);
+            ctx.stroke();
+          }
+
+          // Target Safe Budget Threshold (ε = 8)
+          if (8 < yMax) {
+            const safeY = toY(8);
+            ctx.save();
+            ctx.strokeStyle = "rgba(251, 191, 36, 0.55)";
+            ctx.setLineDash([5, 5]);
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(padL, safeY);
+            ctx.lineTo(padL + gw, safeY);
+            ctx.stroke();
+            ctx.fillStyle = COLORS.gold;
+            ctx.font = "600 11px ui-monospace, monospace";
+            ctx.fillText("Typical Practical Privacy Budget (ε ≈ 8)", padL + 10, safeY - 7);
+            ctx.restore();
+          }
+
+          // Plot Naive Linear O(T)
+          ctx.save();
+          ctx.strokeStyle = COLORS.warn;
+          ctx.lineWidth = 2.4;
+          ctx.setLineDash([7, 5]);
+          ctx.shadowColor = COLORS.warn;
+          ctx.shadowBlur = 8;
+          ctx.beginPath();
+          const pts = 90;
+          let naiveLabelPos = null;
+          for (let i = 0; i <= pts; i++) {
+            const frac = i / pts;
+            const curT = Math.max(1, frac * totalT);
+            const { naive } = calcEps(curT, q, sigma);
+            const px = toX(frac);
+            const py = toY(naive);
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+            if (!naiveLabelPos && naive >= yMax * 0.78) naiveLabelPos = { x: px, y: py };
+          }
+          ctx.stroke();
+          ctx.restore();
+
+          // Plot RDP O(sqrt(T))
+          ctx.save();
+          ctx.strokeStyle = COLORS.safe;
+          ctx.lineWidth = 3.0;
+          ctx.shadowColor = COLORS.safe;
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          for (let i = 0; i <= pts; i++) {
+            const frac = i / pts;
+            const curT = Math.max(0, frac * totalT);
+            const { rdp } = curT === 0 ? { rdp: 0 } : calcEps(curT, q, sigma);
+            const px = toX(frac);
+            const py = toY(rdp);
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+          ctx.restore();
+
+          // Fill soft green gradient under RDP curve
+          ctx.save();
+          const fillG = ctx.createLinearGradient(0, padT, 0, padT + gh);
+          fillG.addColorStop(0, "rgba(52, 211, 153, 0.22)");
+          fillG.addColorStop(1, "rgba(52, 211, 153, 0.01)");
+          ctx.fillStyle = fillG;
+          ctx.beginPath();
+          ctx.moveTo(toX(0), padT + gh);
+          for (let i = 0; i <= pts; i++) {
+            const frac = i / pts;
+            const curT = frac * totalT;
+            const { rdp } = curT === 0 ? { rdp: 0 } : calcEps(curT, q, sigma);
+            ctx.lineTo(toX(frac), toY(rdp));
+          }
+          ctx.lineTo(toX(1), padT + gh);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+
+          // Curve end dots & callouts
+          const endRdpY = toY(final.rdp);
+          ctx.fillStyle = COLORS.safe;
+          ctx.beginPath();
+          ctx.arc(toX(1), endRdpY, 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.font = "700 12px ui-monospace, monospace";
+          ctx.fillText(`RDP O(√T): ε = ${final.rdp.toFixed(2)}`, Math.max(padL + 10, toX(1) - 175), Math.max(padT + 18, endRdpY - 12));
+
+          ctx.fillStyle = COLORS.warn;
+          const nlx = naiveLabelPos ? Math.min(w - 220, naiveLabelPos.x + 8) : toX(0.55);
+          const nly = naiveLabelPos ? Math.max(padT + 22, naiveLabelPos.y + 16) : padT + 30;
+          ctx.fillText(`Naive Linear O(T): ε = ${final.naive.toFixed(1)}`, nlx, nly);
+
+          // X-axis caption
+          ctx.fillStyle = COLORS.muted;
+          ctx.font = "12px -apple-system, sans-serif";
+          ctx.fillText(`Training Progress: 0 → ${E} Epochs (${totalT.toLocaleString()} gradient steps @ B=${B})`, padL, h - 16);
+        }
+
+        ghostBtn.addEventListener("click", () => {
+          ghostOn = !ghostOn;
+          ghostBtn.classList.toggle("active", ghostOn);
+          ghostBtn.classList.toggle("btn-safe", ghostOn);
+          ghostBtn.classList.toggle("btn-warn", !ghostOn);
+          ghostBtn.textContent = ghostOn ? "Ghost Clipping / Virtual Batch: ON" : "Naive Per-Sample Tensors: O(B²) Memory!";
+          drawCh4();
+        });
+
+        [epochSlider, batchSlider, sigmaSlider].forEach(el => el.addEventListener("input", drawCh4));
+        drawCh4();
+        onCanvasResize(drawCh4);
+      }
+
+      /* ============================================================
+         CHAPTER 5: BATCHNORM ENTANGLEMENT vs LAYERNORM / GROUPNORM
+         ============================================================ */
+      function initChapter5() {
+        const canvas = document.getElementById("ch5Canvas");
+        const ex1Slider = document.getElementById("ch5Ex1");
+        const ex1Val = document.getElementById("ch5Ex1Val");
+        const normBtns = Array.from(document.querySelectorAll("[data-norm]"));
+        const pulseBtn = document.getElementById("ch5PulseBtn");
+        const eqDisplay = document.getElementById("ch5EqDisplay");
+        const statusPill = document.getElementById("ch5StatusPill");
+        const badge = document.getElementById("ch5Badge");
+
+        let mode = "batch"; // "batch" | "layer" | "group"
+        let baseEx1 = 4.0;
+        let pulsePhase = 0;
+        let pulsing = false;
+
+        // 3 examples, each with 4 features [f0, f1, f2, f3]
+        function getExamples(ex1f0) {
+          return [
+            { name: "Example 1", tag: "(Perturbed)", vals: [ex1f0, 2.0, 5.0, 3.0], color: COLORS.adj },
+            { name: "Example 2", tag: "(Static Input)", vals: [3.0, 6.0, 2.0, 5.0], color: COLORS.data },
+            { name: "Example 3", tag: "(Static Input)", vals: [5.0, 3.0, 7.0, 4.0], color: COLORS.data }
+          ];
+        }
+
+        function computeNorm(examples, normMode) {
+          const eps = 1e-5;
+          if (normMode === "batch") {
+            // Normalize feature-by-feature ACROSS the 3 examples
+            const out = examples.map(() => [0, 0, 0, 0]);
+            for (let f = 0; f < 4; f++) {
+              const mean = (examples[0].vals[f] + examples[1].vals[f] + examples[2].vals[f]) / 3;
+              const vari = (
+                Math.pow(examples[0].vals[f] - mean, 2) +
+                Math.pow(examples[1].vals[f] - mean, 2) +
+                Math.pow(examples[2].vals[f] - mean, 2)
+              ) / 3;
+              const sd = Math.sqrt(vari + eps);
+              for (let i = 0; i < 3; i++) out[i][f] = (examples[i].vals[f] - mean) / sd;
+            }
+            return out;
+          } else if (normMode === "layer") {
+            // Normalize strictly WITHIN each single example across all 4 features
+            return examples.map(ex => {
+              const mean = ex.vals.reduce((a, b) => a + b, 0) / 4;
+              const vari = ex.vals.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / 4;
+              const sd = Math.sqrt(vari + eps);
+              return ex.vals.map(v => (v - mean) / sd);
+            });
+          } else {
+            // GroupNorm (2 groups of 2 features strictly within each example)
+            return examples.map(ex => {
+              const res = [0, 0, 0, 0];
+              for (let g = 0; g < 2; g++) {
+                const a = ex.vals[g * 2], b = ex.vals[g * 2 + 1];
+                const m = (a + b) / 2;
+                const v = (Math.pow(a - m, 2) + Math.pow(b - m, 2)) / 2;
+                const sd = Math.sqrt(v + eps);
+                res[g * 2] = (a - m) / sd;
+                res[g * 2 + 1] = (b - m) / sd;
+              }
+              return res;
+            });
+          }
+        }
+
+        function updateModeUI() {
+          normBtns.forEach(b => b.classList.toggle("active", b.dataset.norm === mode));
+          if (mode === "batch") {
+            eqDisplay.innerHTML = `<span class="c-warn">BatchNorm</span>: <i>x̂<sub>i</sub></i> = <span class="frac"><span class="num"><span class="c-data"><i>x<sub>i</sub></i></span> − <span class="c-warn">𝔼[Batch]</span></span><span class="den">√(<span class="c-warn">Var[Batch]</span> + <i>ε</i>)</span></span> &nbsp;⇒&nbsp; <span class="c-warn">Cross-example entanglement!</span>`;
+            statusPill.textContent = "PRIVACY VIOLATION: ENTANGLED";
+            statusPill.className = "eq-live c-warn";
+            badge.textContent = "Mode: Batch Normalization (Forbidden in DP-SGD)";
+          } else if (mode === "layer") {
+            eqDisplay.innerHTML = `<span class="c-safe">LayerNorm</span>: <i>x̂<sub>i</sub></i> = <span class="frac"><span class="num"><span class="c-data"><i>x<sub>i</sub></i></span> − <span class="c-safe">𝔼[<i>x<sub>i</sub></i>]</span></span><span class="den">√(<span class="c-safe">Var[<i>x<sub>i</sub></i>]</span> + <i>ε</i>)</span></span> &nbsp;⇒&nbsp; <span class="c-safe">100% Isolated Per-Sample!</span>`;
+            statusPill.textContent = "DP SAFE: MATHEMATICALLY ISOLATED";
+            statusPill.className = "eq-live c-safe";
+            badge.textContent = "Mode: Layer Normalization (DP-Safe for NLP)";
+          } else {
+            eqDisplay.innerHTML = `<span class="c-safe">GroupNorm</span>: <i>x̂<sub>i,g</sub></i> = <span class="frac"><span class="num"><span class="c-data"><i>x<sub>i,g</sub></i></span> − <span class="c-safe">𝔼[<i>x<sub>i,g</sub></i>]</span></span><span class="den">√(<span class="c-safe">Var[<i>x<sub>i,g</sub></i>]</span> + <i>ε</i>)</span></span> &nbsp;⇒&nbsp; <span class="c-safe">100% Isolated Per-Sample!</span>`;
+            statusPill.textContent = "DP SAFE: MATHEMATICALLY ISOLATED";
+            statusPill.className = "eq-live c-safe";
+            badge.textContent = "Mode: Group Normalization (DP-Safe for Vision)";
+          }
+        }
+
+        function drawCh5() {
+          const { ctx, w, h } = setupCanvas(canvas);
+          const ex1ValNum = Number(ex1Slider.value);
+          ex1Val.textContent = ex1ValNum.toFixed(1);
+
+          const refExamples = getExamples(baseEx1);
+          const curExamples = getExamples(ex1ValNum);
+          const refOut = computeNorm(refExamples, mode);
+          const curOut = computeNorm(curExamples, mode);
+
+          const ex2Delta = Math.abs(curOut[1][0] - refOut[1][0]);
+          const ex3Delta = Math.abs(curOut[2][0] - refOut[2][0]);
+          const leaked = (ex2Delta > 0.005 || ex3Delta > 0.005);
+
+          ctx.fillStyle = COLORS.bg;
+          ctx.fillRect(0, 0, w, h);
+          drawGrid(ctx, w, h, 34);
+
+          const rowY = [h * 0.23, h * 0.52, h * 0.81];
+          const colInX = w * 0.05;
+          const boxW = Math.min(205, w * 0.24);
+          const boxH = 68;
+          const midX = w * 0.49;
+          const colOutX = w * 0.71;
+          const outW = Math.min(230, w * 0.25);
+
+          // Draw Wires First
+          if (mode === "batch") {
+            const hubW = 148, hubH = 92;
+            const hubX = midX - hubW / 2;
+            const hubY = rowY[1] - hubH / 2;
+
+            // Connections into shared Batch Stats hub & out to all 3 outputs
+            rowY.forEach((ry, idx) => {
+              const wireCol = idx === 0 || leaked ? COLORS.warn : "rgba(244,63,94,0.65)";
+              ctx.save();
+              ctx.strokeStyle = wireCol;
+              ctx.lineWidth = idx === 0 || leaked ? 2.6 : 1.8;
+              if (leaked) {
+                ctx.shadowColor = COLORS.warn;
+                ctx.shadowBlur = 10;
+              }
+              // Input -> Hub
+              ctx.beginPath();
+              ctx.moveTo(colInX + boxW, ry);
+              ctx.bezierCurveTo(colInX + boxW + 55, ry, hubX - 45, rowY[1], hubX, rowY[1]);
+              ctx.stroke();
+
+              // Hub -> Output
+              ctx.beginPath();
+              ctx.moveTo(hubX + hubW, rowY[1]);
+              ctx.bezierCurveTo(hubX + hubW + 45, rowY[1], colOutX - 55, ry, colOutX, ry);
+              ctx.stroke();
+              ctx.restore();
+            });
+
+            // Shared Batch Statistics Hub
+            ctx.save();
+            ctx.fillStyle = "#26121b";
+            ctx.strokeStyle = COLORS.warn;
+            ctx.lineWidth = 2.4;
+            ctx.shadowColor = COLORS.warn;
+            ctx.shadowBlur = leaked ? 18 : 8;
+            drawRoundRect(ctx, hubX, hubY, hubW, hubH, 12);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.fillStyle = COLORS.warn;
+            ctx.font = "700 12px ui-monospace, monospace";
+            ctx.textAlign = "center";
+            ctx.fillText("SHARED BATCH", midX, rowY[1] - 14);
+            ctx.fillText("μ[Batch], σ²[Batch]", midX, rowY[1] + 5);
+            ctx.fillStyle = "#fecdd3";
+            ctx.font = "600 10px -apple-system, sans-serif";
+            ctx.fillText("Entangles Gradients!", midX, rowY[1] + 24);
+            ctx.textAlign = "left";
+          } else {
+            // Strictly horizontal isolated lanes (LayerNorm / GroupNorm)
+            const nodeW = 144, nodeH = 54;
+            const nodeX = midX - nodeW / 2;
+            rowY.forEach((ry, idx) => {
+              const col = idx === 0 ? COLORS.adj : COLORS.safe;
+              drawArrow(ctx, colInX + boxW, ry, nodeX - 2, ry, col, 2.2, false, idx === 0 ? 6 : 0);
+              drawArrow(ctx, nodeX + nodeW, ry, colOutX - 2, ry, col, 2.2, false, idx === 0 ? 6 : 0);
+
+              ctx.save();
+              ctx.fillStyle = "#10211d";
+              ctx.strokeStyle = COLORS.safe;
+              ctx.lineWidth = 2;
+              drawRoundRect(ctx, nodeX, ry - nodeH / 2, nodeW, nodeH, 10);
+              ctx.fill();
+              ctx.stroke();
+              ctx.restore();
+
+              ctx.fillStyle = COLORS.safe;
+              ctx.font = "700 11px ui-monospace, monospace";
+              ctx.textAlign = "center";
+              ctx.fillText(mode === "layer" ? `Isolated LayerNorm` : `Isolated GroupNorm`, midX, ry - 4);
+              ctx.fillStyle = COLORS.muted;
+              ctx.font = "10px ui-monospace, monospace";
+              ctx.fillText(`Only uses x_${idx + 1}`, midX, ry + 13);
+              ctx.textAlign = "left";
+            });
+          }
+
+          // Draw Input & Output Boxes
+          curExamples.forEach((ex, idx) => {
+            const ry = rowY[idx];
+            const iy = ry - boxH / 2;
+            const isPerturbedInput = idx === 0 && Math.abs(ex1ValNum - baseEx1) > 0.05;
+            const isLeakedOut = idx > 0 && mode === "batch" && Math.abs(curOut[idx][0] - refOut[idx][0]) > 0.005;
+
+            // Input Box
+            ctx.save();
+            ctx.fillStyle = "#141b29";
+            ctx.strokeStyle = idx === 0 ? COLORS.adj : COLORS.data;
+            ctx.lineWidth = isPerturbedInput ? 2.5 : 1.6;
+            drawRoundRect(ctx, colInX, iy, boxW, boxH, 10);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.fillStyle = idx === 0 ? COLORS.adj : COLORS.data;
+            ctx.font = "700 12px -apple-system, sans-serif";
+            ctx.fillText(`${ex.name} ${ex.tag}`, colInX + 12, iy + 22);
+            ctx.fillStyle = COLORS.text;
+            ctx.font = "12px ui-monospace, monospace";
+            ctx.fillText(`x = [${ex.vals.map(v => v.toFixed(1)).join(", ")}]`, colInX + 12, iy + 46);
+
+            // Output Box
+            ctx.save();
+            ctx.fillStyle = isLeakedOut ? "#2a121b" : "#141b29";
+            ctx.strokeStyle = isLeakedOut ? COLORS.warn : (idx === 0 ? COLORS.adj : COLORS.safe);
+            ctx.lineWidth = isLeakedOut ? 2.6 : 1.8;
+            if (isLeakedOut) {
+              ctx.shadowColor = COLORS.warn;
+              ctx.shadowBlur = 14;
+            }
+            drawRoundRect(ctx, colOutX, iy, outW, boxH, 10);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.fillStyle = isLeakedOut ? COLORS.warn : (idx === 0 ? COLORS.adj : COLORS.safe);
+            ctx.font = "700 11px ui-monospace, monospace";
+            const outStatus = idx === 0
+              ? `x̂₁ (Updated)`
+              : (isLeakedOut ? `x̂_${idx + 1} LEAKED! Δ=${(curOut[idx][0] - refOut[idx][0]).toFixed(2)}` : `x̂_${idx + 1} STATIC (Δ=0.00)`);
+            ctx.fillText(outStatus, colOutX + 12, iy + 22);
+
+            ctx.fillStyle = COLORS.text;
+            ctx.font = "11.5px ui-monospace, monospace";
+            const outStr = curOut[idx].slice(0, 3).map(v => (v >= 0 ? "+" : "") + v.toFixed(2)).join(", ");
+            ctx.fillText(`[${outStr}, …]`, colOutX + 12, iy + 46);
+          });
+
+          // Bottom verdict ribbon
+          ctx.fillStyle = mode === "batch" ? (leaked ? COLORS.warn : COLORS.adj) : COLORS.safe;
+          ctx.font = "700 12px ui-monospace, monospace";
+          const footerMsg = mode === "batch"
+            ? (leaked ? "⚠ PRIVACY VIOLATION: Moving Example 1 silently corrupted Example 2 & Example 3 outputs!" : "Move the Example 1 slider to see BatchNorm entangle Examples 2 & 3 →")
+            : "✓ DP SAFE: Moving Example 1 leaves Example 2 & Example 3 100% mathematically untouched.";
+          ctx.fillText(footerMsg, colInX, h - 14);
+        }
+
+        normBtns.forEach(btn => btn.addEventListener("click", () => {
+          mode = btn.dataset.norm;
+          updateModeUI();
+          drawCh5();
+        }));
+
+        ex1Slider.addEventListener("input", () => {
+          pulsing = false;
+          pulseBtn.textContent = "⚡ Animate Perturbation";
+          drawCh5();
+        });
+
+        pulseBtn.addEventListener("click", () => {
+          pulsing = !pulsing;
+          pulseBtn.textContent = pulsing ? "⏸ Stop Animation" : "⚡ Animate Perturbation";
+        });
+
+        function loopCh5() {
+          if (pulsing) {
+            pulsePhase += 0.045;
+            const v = 8.0 + Math.sin(pulsePhase) * 6.2;
+            ex1Slider.value = v.toFixed(1);
+            drawCh5();
+          }
+          requestAnimationFrame(loopCh5);
+        }
+
+        updateModeUI();
+        drawCh5();
+        onCanvasResize(drawCh5);
+        requestAnimationFrame(loopCh5);
+      }
+
+      /* ============================================================
+         CHAPTER 6: FINE-TUNING PRETRAINED LLMS (LAYER FREEZING)
+         ============================================================ */
+      function initChapter6() {
+        const canvas = document.getElementById("ch6Canvas");
+        const freezeSlider = document.getElementById("ch6Freeze");
+        const sigmaSlider = document.getElementById("ch6Sigma");
+        const freezeVal = document.getElementById("ch6FreezeVal");
+        const sigmaVal = document.getElementById("ch6SigmaVal");
+        const eqLive = document.getElementById("ch6EqLive");
+
+        // 14 layers bottom -> top (BERT-base style, total ~110M params)
+        const layers = [
+          { name: "Word + Pos Embeddings", params: 23.8 },
+          { name: "Transformer Block 1",   params: 7.1 },
+          { name: "Transformer Block 2",   params: 7.1 },
+          { name: "Transformer Block 3",   params: 7.1 },
+          { name: "Transformer Block 4",   params: 7.1 },
+          { name: "Transformer Block 5",   params: 7.1 },
+          { name: "Transformer Block 6",   params: 7.1 },
+          { name: "Transformer Block 7",   params: 7.1 },
+          { name: "Transformer Block 8",   params: 7.1 },
+          { name: "Transformer Block 9",   params: 7.1 },
+          { name: "Transformer Block 10",  params: 7.1 },
+          { name: "Transformer Block 11",  params: 7.1 },
+          { name: "Transformer Block 12 + Pooler", params: 7.7 },
+          { name: "Task Classifier Head",  params: 0.6 }
+        ];
+        const totalParams = layers.reduce((s, l) => s + l.params, 0);
+
+        function drawCh6() {
+          const { ctx, w, h } = setupCanvas(canvas);
+          const nFrozen = Number(freezeSlider.value); // 0..13
+          const sigma = Number(sigmaSlider.value);
+
+          let trainableParams = 0;
+          layers.forEach((l, i) => { if (i >= nFrozen) trainableParams += l.params; });
+
+          const fullNoiseNorm = sigma * Math.sqrt(totalParams);
+          const curNoiseNorm = sigma * Math.sqrt(trainableParams);
+          const reductionPct = Math.round((1 - curNoiseNorm / Math.max(0.001, fullNoiseNorm)) * 100);
+
+          freezeVal.textContent = `${nFrozen} of 14 Layers Frozen`;
+          sigmaVal.textContent = sigma.toFixed(1);
+          eqLive.textContent = `Trainable: ${trainableParams.toFixed(1)}M / ${totalParams.toFixed(0)}M · Noise Norm ↓ ${reductionPct}%`;
+
+          ctx.fillStyle = COLORS.bg;
+          ctx.fillRect(0, 0, w, h);
+          drawGrid(ctx, w, h, 32);
+
+          // Left side: Vertical Transformer Stack; Right side: Noise Magnitude & Tradeoff Gauges
+          const stackX = 36;
+          const stackW = Math.min(340, w * 0.44);
+          const topY = 26;
+          const availH = h - 52;
+          const rowH = availH / layers.length;
+
+          // Draw top-to-bottom (Classifier at top, Embeddings at bottom)
+          for (let i = 0; i < layers.length; i++) {
+            const layerIdx = layers.length - 1 - i; // 13 down to 0
+            const layer = layers[layerIdx];
+            const isFrozen = layerIdx < nFrozen;
+            const y = topY + i * rowH + 2;
+            const bh = Math.max(12, rowH - 4);
+
+            ctx.save();
+            ctx.fillStyle = isFrozen ? "rgba(56, 189, 248, 0.16)" : "rgba(251, 146, 60, 0.22)";
+            ctx.strokeStyle = isFrozen ? COLORS.data : COLORS.adj;
+            ctx.lineWidth = isFrozen ? 1.2 : 1.8;
+            if (!isFrozen) {
+              ctx.shadowColor = COLORS.adj;
+              ctx.shadowBlur = 7;
+            }
+            drawRoundRect(ctx, stackX, y, stackW, bh, 5);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.fillStyle = isFrozen ? "#bae6fd" : "#ffedd5";
+            ctx.font = "600 10.5px ui-monospace, monospace";
+            ctx.fillText(layer.name, stackX + 10, y + bh * 0.68);
+
+            ctx.fillStyle = isFrozen ? COLORS.data : COLORS.adj;
+            ctx.textAlign = "right";
+            ctx.fillText(isFrozen ? "FROZEN ❄" : "DP-SGD (Clip+Noise)", stackX + stackW - 10, y + bh * 0.68);
+            ctx.textAlign = "left";
+          }
+
+          // Right side visual comparison bars
+          const rx = stackX + stackW + 48;
+          const rw = Math.max(180, w - rx - 36);
+
+          ctx.fillStyle = COLORS.text;
+          ctx.font = "700 13px -apple-system, sans-serif";
+          ctx.fillText("Why Freeze Pretrained Lower Layers?", rx, 48);
+
+          // Bar 1: Full-Model DP-SGD Noise Norm
+          function drawBar(yPos, label, valText, ratio, col) {
+            ctx.fillStyle = COLORS.muted;
+            ctx.font = "11.5px -apple-system, sans-serif";
+            ctx.fillText(label, rx, yPos);
+            ctx.fillStyle = col;
+            ctx.font = "700 11.5px ui-monospace, monospace";
+            ctx.textAlign = "right";
+            ctx.fillText(valText, rx + rw, yPos);
+            ctx.textAlign = "left";
+
+            ctx.fillStyle = "rgba(148,163,184,0.12)";
+            drawRoundRect(ctx, rx, yPos + 8, rw, 18, 6);
+            ctx.fill();
+
+            ctx.save();
+            ctx.fillStyle = col;
+            ctx.shadowColor = col;
+            ctx.shadowBlur = 10;
+            drawRoundRect(ctx, rx, yPos + 8, Math.max(8, rw * Math.min(1, ratio)), 18, 6);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          const maxNoiseRef = 2.5 * Math.sqrt(totalParams);
+          drawBar(88,  "Full-Model DP-SGD Noise Norm (0 frozen)", `${fullNoiseNorm.toFixed(1)} units`, fullNoiseNorm / maxNoiseRef, COLORS.warn);
+          drawBar(148, "Your Selective DP-SGD Noise Norm", `${curNoiseNorm.toFixed(1)} units`, curNoiseNorm / maxNoiseRef, COLORS.safe);
+          drawBar(208, "Trainable Parameters Exposed to Noise", `${trainableParams.toFixed(1)}M / ${totalParams.toFixed(0)}M`, trainableParams / totalParams, COLORS.adj);
+
+          // Explanatory callout card on canvas
+          ctx.save();
+          ctx.fillStyle = "rgba(19, 25, 38, 0.9)";
+          ctx.strokeStyle = COLORS.border;
+          drawRoundRect(ctx, rx, 256, rw, 60, 8);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = COLORS.safe;
+          ctx.font = "700 11.5px ui-monospace, monospace";
+          const noteTitle = nFrozen >= 10
+            ? "✓ Sweet Spot for Private Fine-Tuning!"
+            : nFrozen === 0
+              ? "⚠ High Noise Overload (All 110M params noised)"
+              : "Mid-Depth Adaptation (Higher noise vs expressivity)";
+          ctx.fillText(noteTitle, rx + 12, 279);
+          ctx.fillStyle = COLORS.muted;
+          ctx.font = "11px -apple-system, sans-serif";
+          ctx.fillText("Public pretrained features need 0 privacy budget.", rx + 12, 300);
+        }
+
+        freezeSlider.addEventListener("input", drawCh6);
+        sigmaSlider.addEventListener("input", drawCh6);
+        drawCh6();
+        onCanvasResize(drawCh6);
+      }
+
+      /* ============================================================
+         BOOT ALL MODULES WITH STRICT ERROR ISOLATION
+         ============================================================ */
+      document.addEventListener("DOMContentLoaded", () => {
+        const modules = [
+          ["NavProgress", initNavProgress],
+          ["Hero", initHero],
+          ["Chapter1", initChapter1],
+          ["Chapter2", initChapter2],
+          ["Chapter3", initChapter3],
+          ["Chapter4", initChapter4],
+          ["Chapter5", initChapter5],
+          ["Chapter6", initChapter6]
+        ];
+
+        modules.forEach(([name, fn]) => {
+          try {
+            fn();
+          } catch (err) {
+            console.error(`[Visual Explainer] Failed to initialize ${name}:`, err);
+          }
+        });
+
+        // Debounced resize keeping every canvas razor sharp
+        let resizeTimer = null;
+        window.addEventListener("resize", () => {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(() => {
+            resizeCallbacks.forEach(cb => {
+              try { cb(); } catch (e) { console.error(e); }
+            });
+          }, 90);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

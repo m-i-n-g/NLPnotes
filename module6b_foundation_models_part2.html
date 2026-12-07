@@ -1,0 +1,2558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Module 6B · Modern Neural Architectures (Part 2): Foundation Models, BERT, GPT &amp; RLHF</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --bg-elev: #131926;
+    --bg-elev2: #182032;
+    --border: #232e47;
+    --border-bright: #334366;
+    --text: #e6edf7;
+    --text-dim: #94a3b8;
+    --text-muted: #64748b;
+
+    /* Semantic Color System */
+    --c-cyan: #38bdf8;
+    --c-cyan-bg: rgba(56, 189, 248, 0.12);
+    --c-gold: #fbbf24;
+    --c-gold-bg: rgba(251, 191, 36, 0.12);
+    --c-green: #34d399;
+    --c-green-bg: rgba(52, 211, 153, 0.12);
+    --c-coral: #fb7185;
+    --c-coral-bg: rgba(251, 113, 133, 0.12);
+    --c-purple: #a78bfa;
+    --c-purple-bg: rgba(167, 139, 250, 0.12);
+
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-serif: Georgia, "Times New Roman", Cambria, serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html {
+    scroll-behavior: smooth;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+  }
+
+  body {
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(rgba(56, 189, 248, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56, 189, 248, 0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Sticky Nav + Progress */
+  .top-nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(11, 14, 20, 0.88);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0.65rem 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .nav-brand {
+    font-weight: 700;
+    font-size: 0.92rem;
+    letter-spacing: 0.04em;
+    color: var(--text);
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    white-space: nowrap;
+  }
+  .nav-brand:hover {
+    color: var(--c-purple);
+  }
+  .nav-brand .badge {
+    background: var(--c-purple-bg);
+    color: var(--c-purple);
+    border: 1px solid rgba(167, 139, 250, 0.4);
+    padding: 0.12rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-family: var(--font-mono);
+  }
+  .nav-links {
+    display: flex;
+    gap: 0.25rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .nav-links a {
+    color: var(--text-dim);
+    text-decoration: none;
+    font-size: 0.78rem;
+    padding: 0.32rem 0.6rem;
+    border-radius: 6px;
+    transition: all 0.2s ease;
+    font-weight: 500;
+  }
+  .nav-links a:hover, .nav-links a.active {
+    color: var(--c-cyan);
+    background: var(--c-cyan-bg);
+  }
+  .nav-links a.part-switch {
+    margin-right: 0.35rem;
+    background: var(--c-cyan-bg);
+    color: var(--c-cyan);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 600;
+  }
+  .nav-links a.part-switch:hover {
+    background: rgba(56, 189, 248, 0.22);
+    color: #f8fafc;
+    border-color: var(--c-cyan);
+  }
+  .progress-track {
+    height: 3px;
+    width: 100%;
+    background: rgba(255,255,255,0.04);
+  }
+  .progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--c-purple), var(--c-cyan), var(--c-gold), var(--c-green));
+    transition: width 0.08s linear;
+  }
+
+  /* Layout Containers */
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0 1.25rem;
+  }
+
+  /* Hero */
+  .hero {
+    padding: 3.2rem 0 2.5rem;
+    position: relative;
+  }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 2rem;
+    align-items: center;
+  }
+  @media (max-width: 860px) {
+    .hero-grid { grid-template-columns: 1fr; }
+  }
+  .hero-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--c-purple);
+    margin-bottom: 0.75rem;
+    display: inline-block;
+  }
+  .hero h1 {
+    font-size: clamp(1.9rem, 3.8vw, 2.85rem);
+    line-height: 1.15;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    margin-bottom: 1rem;
+    background: linear-gradient(135deg, #f8fafc 18%, #a78bfa 58%, #38bdf8 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .hero-question {
+    background: var(--bg-elev);
+    border-left: 3px solid var(--c-gold);
+    border-top: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: 1rem 1.2rem;
+    border-radius: 0 10px 10px 0;
+    margin: 1.2rem 0;
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 1.03rem;
+    color: #f1f5f9;
+  }
+  .foundation-note {
+    background: rgba(167, 139, 250, 0.08);
+    border: 1px solid rgba(167, 139, 250, 0.32);
+    border-radius: 10px;
+    padding: 0.78rem 1rem;
+    font-size: 0.87rem;
+    color: #e2e8f0;
+    margin-bottom: 1rem;
+  }
+  .legend-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.85rem;
+  }
+  .pill {
+    font-size: 0.75rem;
+    font-family: var(--font-mono);
+    padding: 0.24rem 0.62rem;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    border: 1px solid transparent;
+  }
+  .pill-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .pill-cyan { background: var(--c-cyan-bg); color: var(--c-cyan); border-color: rgba(56,189,248,0.3); }
+  .pill-gold { background: var(--c-gold-bg); color: var(--c-gold); border-color: rgba(251,191,36,0.3); }
+  .pill-green { background: var(--c-green-bg); color: var(--c-green); border-color: rgba(52,211,153,0.3); }
+  .pill-coral { background: var(--c-coral-bg); color: var(--c-coral); border-color: rgba(251,113,133,0.3); }
+  .pill-purple { background: var(--c-purple-bg); color: var(--c-purple); border-color: rgba(167,139,250,0.3); }
+
+  /* Chapter Cards */
+  section.chapter {
+    padding: 2.5rem 0;
+    scroll-margin-top: 64px;
+  }
+  .chapter-card {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.85rem;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.4);
+  }
+  .chapter-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.15rem;
+    padding-bottom: 0.9rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .chapter-num {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--c-gold);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .chapter-title {
+    font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+    font-weight: 750;
+    letter-spacing: -0.015em;
+    color: #f8fafc;
+    margin-top: 0.2rem;
+  }
+  .chapter-tag {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    background: var(--bg-elev2);
+    border: 1px solid var(--border);
+    padding: 0.25rem 0.6rem;
+    border-radius: 6px;
+  }
+
+  /* 3-Step Flow Badges */
+  .step-label {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin: 1.25rem 0 0.45rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .step-label::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .intuition-text {
+    color: #cbd5e1;
+    font-size: 0.96rem;
+    max-width: 88ch;
+  }
+  .intuition-text p + p { margin-top: 0.65rem; }
+
+  /* Info Cards Grid */
+  .info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(265px, 1fr));
+    gap: 0.95rem;
+    margin: 1rem 0 1.2rem;
+  }
+  .info-card {
+    background: #0d1320;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 0.95rem 1.1rem;
+  }
+  .info-card.accent-gold { border-left: 3px solid var(--c-gold); }
+  .info-card.accent-cyan { border-left: 3px solid var(--c-cyan); }
+  .info-card.accent-green { border-left: 3px solid var(--c-green); }
+  .info-card.accent-purple { border-left: 3px solid var(--c-purple); }
+  .info-card.accent-coral { border-left: 3px solid var(--c-coral); }
+  .info-card-title {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #f8fafc;
+    margin-bottom: 0.45rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .info-card p, .info-card ul, .info-card ol {
+    font-size: 0.87rem;
+    color: #cbd5e1;
+    line-height: 1.55;
+  }
+  .info-card ul, .info-card ol {
+    padding-left: 1.2rem;
+    margin-top: 0.25rem;
+  }
+  .info-card li + li { margin-top: 0.32rem; }
+
+  /* Semantic Inline Colors */
+  .t-cyan { color: var(--c-cyan); font-weight: 600; }
+  .t-gold { color: var(--c-gold); font-weight: 600; }
+  .t-green { color: var(--c-green); font-weight: 600; }
+  .t-coral { color: var(--c-coral); font-weight: 600; }
+  .t-purple { color: var(--c-purple); font-weight: 600; }
+
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.84em;
+    background: rgba(56, 189, 248, 0.08);
+    border: 1px solid rgba(56, 189, 248, 0.18);
+    padding: 0.08rem 0.34rem;
+    border-radius: 5px;
+    color: #e2e8f0;
+  }
+
+  /* Pure HTML/CSS Math Equations */
+  .eq-box {
+    background: #0d121d;
+    border: 1px solid var(--border-bright);
+    border-radius: 12px;
+    padding: 1.15rem 1.4rem;
+    margin: 0.85rem 0 1.25rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+  }
+  .math {
+    font-family: var(--font-serif);
+    font-size: 1.16rem;
+    line-height: 1.5;
+    color: #f8fafc;
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.28rem;
+  }
+  .math i { font-style: italic; }
+  .math sub, .math sup {
+    font-size: 0.72em;
+    line-height: 0;
+  }
+  .eq-live {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    background: var(--bg-elev2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.55rem 0.85rem;
+    color: #e2e8f0;
+    min-width: 220px;
+  }
+  .eq-live-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  .eq-live-row + .eq-live-row { margin-top: 0.25rem; }
+
+  /* Canvas Wrappers (Explicit height guaranteed) */
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    height: 360px;
+    background: #090c12;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .canvas-wrap.hero-canvas-wrap { height: 320px; }
+  .canvas-wrap.tall { height: 400px; }
+  .canvas-wrap canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Controls Bar */
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    align-items: center;
+    margin-bottom: 0.9rem;
+    background: #0e1420;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+  }
+  .ctrl-group {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+  }
+  .ctrl-label {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .btn {
+    background: var(--bg-elev2);
+    color: var(--text);
+    border: 1px solid var(--border-bright);
+    padding: 0.36rem 0.75rem;
+    border-radius: 7px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    font-family: var(--font-sans);
+  }
+  .btn:hover {
+    border-color: var(--c-cyan);
+    color: var(--c-cyan);
+  }
+  .btn.active {
+    background: var(--c-cyan-bg);
+    border-color: var(--c-cyan);
+    color: var(--c-cyan);
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.18);
+  }
+  .btn.active-gold {
+    background: var(--c-gold-bg);
+    border-color: var(--c-gold);
+    color: var(--c-gold);
+  }
+  .btn.active-green {
+    background: var(--c-green-bg);
+    border-color: var(--c-green);
+    color: var(--c-green);
+  }
+  .btn.active-coral {
+    background: var(--c-coral-bg);
+    border-color: var(--c-coral);
+    color: var(--c-coral);
+  }
+  .btn.active-purple {
+    background: var(--c-purple-bg);
+    border-color: var(--c-purple);
+    color: var(--c-purple);
+  }
+
+  input[type="range"] {
+    accent-color: var(--c-cyan);
+    cursor: pointer;
+    width: 120px;
+  }
+  select.ctrl-select {
+    background: var(--bg-elev2);
+    color: var(--text);
+    border: 1px solid var(--border-bright);
+    border-radius: 7px;
+    padding: 0.34rem 0.6rem;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+
+  .callout-bar {
+    margin-top: 0.8rem;
+    padding: 0.7rem 1rem;
+    background: rgba(56, 189, 248, 0.06);
+    border: 1px solid rgba(56, 189, 248, 0.2);
+    border-radius: 8px;
+    font-size: 0.85rem;
+    color: #cbd5e1;
+  }
+
+  /* Tabs for Chapter 3 */
+  .tabs-bar {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  /* Synthesis & Lineage Tables */
+  .table-wrap {
+    overflow-x: auto;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    margin-top: 0.85rem;
+  }
+  table.synth-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    text-align: left;
+  }
+  .synth-table th {
+    background: #0e1422;
+    color: #f1f5f9;
+    font-family: var(--font-mono);
+    font-size: 0.73rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 0.85rem 0.9rem;
+    border-bottom: 1px solid var(--border-bright);
+    white-space: nowrap;
+  }
+  .synth-table td {
+    padding: 0.8rem 0.9rem;
+    border-bottom: 1px solid var(--border);
+    color: #cbd5e1;
+    vertical-align: top;
+  }
+  .synth-table tr:last-child td { border-bottom: none; }
+  .synth-table tbody tr:hover { background: rgba(56, 189, 248, 0.04); }
+  .synth-table .model-name {
+    font-weight: 700;
+    color: #f8fafc;
+    white-space: nowrap;
+  }
+  .tag-open {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    padding: 0.1rem 0.42rem;
+    border-radius: 5px;
+    background: var(--c-green-bg);
+    color: var(--c-green);
+    border: 1px solid rgba(52, 211, 153, 0.3);
+  }
+  .tag-api {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    padding: 0.1rem 0.42rem;
+    border-radius: 5px;
+    background: var(--c-coral-bg);
+    color: var(--c-coral);
+    border: 1px solid rgba(251, 113, 133, 0.3);
+  }
+  .tag-staged {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    padding: 0.1rem 0.42rem;
+    border-radius: 5px;
+    background: var(--c-gold-bg);
+    color: var(--c-gold);
+    border: 1px solid rgba(251, 191, 36, 0.3);
+  }
+
+  /* Bottom Navigation Cards */
+  .part-nav-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1rem;
+    margin-top: 1.75rem;
+  }
+  .part-nav-card {
+    background: linear-gradient(135deg, rgba(19, 25, 38, 0.96), rgba(24, 32, 50, 0.96));
+    border: 1px solid rgba(56, 189, 248, 0.38);
+    border-radius: 14px;
+    padding: 1.25rem 1.45rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    text-decoration: none;
+    color: var(--text);
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .part-nav-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--c-cyan);
+    box-shadow: 0 14px 32px rgba(56, 189, 248, 0.14);
+  }
+  .part-nav-card.index-card {
+    border-color: rgba(251, 191, 36, 0.34);
+  }
+  .part-nav-card.index-card:hover {
+    border-color: var(--c-gold);
+    box-shadow: 0 14px 32px rgba(251, 191, 36, 0.14);
+  }
+  .part-nav-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--c-cyan);
+    margin-bottom: 0.2rem;
+  }
+  .index-card .part-nav-eyebrow { color: var(--c-gold); }
+  .part-nav-title {
+    font-size: 1.05rem;
+    font-weight: 750;
+    color: #f8fafc;
+  }
+  .part-nav-sub {
+    font-size: 0.82rem;
+    color: var(--text-dim);
+    margin-top: 0.2rem;
+  }
+  .part-nav-cta {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 0.45rem 0.82rem;
+    border-radius: 8px;
+    background: var(--c-cyan-bg);
+    color: var(--c-cyan);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    white-space: nowrap;
+  }
+  .index-card .part-nav-cta {
+    background: var(--c-gold-bg);
+    color: var(--c-gold);
+    border-color: rgba(251, 191, 36, 0.4);
+  }
+
+  footer {
+    text-align: center;
+    padding: 2.5rem 1rem 3.5rem;
+    color: var(--text-muted);
+    font-size: 0.82rem;
+    font-family: var(--font-mono);
+  }
+  footer a {
+    color: var(--c-cyan);
+    text-decoration: none;
+  }
+  footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<!-- Sticky Top Navigation -->
+<header class="top-nav">
+  <div class="nav-inner">
+    <a href="index.html" class="nav-brand" title="Back to CS 7650 Course Index">
+      <span class="badge">MODULE 6B</span>
+      <span>Foundation Models, BERT, GPT &amp; RLHF</span>
+    </a>
+    <nav class="nav-links" id="navLinks">
+      <a href="module6a_transformers_part1.html" class="part-switch">&larr; Part 1: Transformers</a>
+      <a href="#ch1">1. BERT</a>
+      <a href="#ch2">2. GPT &amp; Lineage</a>
+      <a href="#ch3">3. Tuning &amp; RLHF</a>
+      <a href="#matrix">Synthesis</a>
+    </nav>
+  </div>
+  <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+</header>
+
+<main class="container">
+
+  <!-- Hero Section -->
+  <section class="hero" id="top">
+    <div class="hero-grid">
+      <div>
+        <span class="hero-eyebrow">Module 6B &bull; Modern Neural Architectures (Part 2 of 2)</span>
+        <h1>Foundation Models, BERT, GPT &amp; RLHF</h1>
+        <p class="intuition-text">
+          Once Transformers unlocked parallel training at massive scale, pre-training a single model on billions of words produced general-purpose <span class="t-purple">Foundation Models</span>—specializing into <span class="t-cyan">bidirectional BERT</span> for contextual understanding, <span class="t-gold">causal GPT</span> for zero-shot generation, and <span class="t-green">human-aligned RLHF</span> for safe instruction following.
+        </p>
+        <div class="foundation-note">
+          <strong class="t-purple">Terminology Check &mdash; Why &ldquo;Foundation&rdquo; Model?</strong> In NLP, &ldquo;foundation&rdquo; specifically means a <strong class="t-gold">base layer</strong>—a large pre-trained model trained on a sufficiently diverse corpus that downstream tasks can be built directly on top of it (via prompting or light fine-tuning) rather than training from scratch. It does <em>not</em> mean &ldquo;redefining everything&rdquo; or claiming one model is the automatic go-to for every problem.
+        </div>
+        <div class="hero-question">
+          &ldquo;How do directional masking (BERT vs. GPT), massive pre-training scale, and human preference optimization turn raw next-token predictors into helpful, context-aware systems?&rdquo;
+        </div>
+        <div class="legend-pills">
+          <span class="pill pill-cyan"><span class="pill-dot" style="background:var(--c-cyan)"></span>Bidirectional Context (BERT)</span>
+          <span class="pill pill-gold"><span class="pill-dot" style="background:var(--c-gold)"></span>Prompting / Rewards (R<sub>&phi;</sub>)</span>
+          <span class="pill pill-green"><span class="pill-dot" style="background:var(--c-green)"></span>Targets / Aligned (&#128077;)</span>
+          <span class="pill pill-coral"><span class="pill-dot" style="background:var(--c-coral)"></span>Causal Mask / Unsafe (&#128078;)</span>
+          <span class="pill pill-purple"><span class="pill-dot" style="background:var(--c-purple)"></span>Policy / Distributions (&pi;<sub>&theta;</sub>)</span>
+        </div>
+      </div>
+      <div>
+        <div class="canvas-wrap hero-canvas-wrap">
+          <canvas id="heroCanvas" width="540" height="320"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 1: BERT -->
+  <section class="chapter" id="ch1">
+    <div class="chapter-card">
+      <div class="chapter-header">
+        <div>
+          <div class="chapter-num">Chapter 01 &bull; Bidirectional Encoder</div>
+          <h2 class="chapter-title">BERT: Masked Language Models, Infilling &amp; Span Q&amp;A</h2>
+        </div>
+        <span class="chapter-tag">345M Params &bull; 24 Layers &bull; 16 Heads &bull; Bidirectional</span>
+      </div>
+
+      <div class="step-label">01 &bull; Intuition &amp; Contextual Embedding Procedure</div>
+      <div class="intuition-text">
+        <p>Transformers trained to recover blacked-out tokens are often called <strong>masked language models</strong>—extending the same masking intuition we saw in <strong>Word2Vec</strong>, where guessing a word from surrounding words proved to be a robust way to learn embeddings. However, Word2Vec assigns a <em>single static vector</em> per word: seeing <em>&ldquo;bank&rdquo;</em> near both water words and financial words forces Word2Vec to compromise on one blended vector sitting awkwardly between both meanings. <strong>BERT</strong> (Bidirectional Encoder Representations from Transformers) runs full <span class="t-cyan">forward-and-backward self-attention</span> at inference time, combining the residual of the token with attended neighbors so its representation shifts dynamically into the active sense.</p>
+        <p>Trained on a <strong>3.4B-word</strong> internet corpus (up to 345M parameters, 24 layers, 16 heads) by randomly masking the same word in input and output and computing reconstruction loss, a pre-trained BERT model can be downloaded and reused off-the-shelf for <strong>word/document similarity &amp; retrieval</strong>, <strong>masked infilling</strong>, and <strong>span-based Q&amp;A</strong> (and can still be fine-tuned on specialized corpora). Because BERT peeks at future tokens, it is <strong>not suited for open-ended text generation</strong>.</p>
+      </div>
+
+      <div class="info-grid">
+        <div class="info-card accent-cyan">
+          <div class="info-card-title">
+            <span>Contextual Embedding Extraction Procedure</span>
+            <span class="t-cyan">Don&rsquo;t Just Look Up One Word!</span>
+          </div>
+          <ol>
+            <li><strong>Never look up an isolated word</strong> in a static table as you would in Word2Vec.</li>
+            <li><strong>Pass a complete context span</strong> containing words both <em>before and after</em> the target word into BERT.</li>
+            <li><strong>Extract the hidden state</strong> output at that target token&rsquo;s position—its residual plus bidirectional attended context—as the token&rsquo;s contextual embedding.</li>
+          </ol>
+        </div>
+        <div class="info-card accent-green">
+          <div class="info-card-title">
+            <span>Off-the-Shelf Pre-Trained BERT Uses</span>
+            <span class="t-green">Train Once, Reuse Broadly</span>
+          </div>
+          <ul>
+            <li><strong>Retrieval &amp; Similarity:</strong> Compare contextual embeddings of words or full documents.</li>
+            <li><strong>Masked Infilling:</strong> Provide a span containing <code>[MASK]</code> and use BERT&rsquo;s prediction head to guess the missing word.</li>
+            <li><strong>Extractive Span Q&amp;A:</strong> Feed question + context and locate the answer span (start/end indices) directly in the passage.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="step-label">02 &bull; Color-Coded Equation</div>
+      <div class="eq-box">
+        <div>
+          <div class="math">
+            <span class="t-cyan"><i>h</i><sub>[MASK]</sub></span> =
+            Encoder<sub>bi</sub>(<span class="t-gold"><i>x</i><sub>1</sub>, &hellip;, <i>x</i><sub><i>i</i>&minus;1</sub></span>,
+            <span class="t-coral">[MASK]</span>,
+            <span class="t-green"><i>x</i><sub><i>i</i>+1</sub>, &hellip;, <i>x</i><sub><i>n</i></sub></span>)
+          </div>
+          <div class="math" style="margin-top:0.55rem;">
+            <span class="t-purple"><i>P</i></span>(<i>w</i> | context<sub>L</sub>, context<sub>R</sub>) =
+            <span class="t-purple">softmax</span>(<i>W</i><sub>vocab</sub> &middot; <span class="t-cyan"><i>h</i><sub>[MASK]</sub></span>)
+          </div>
+        </div>
+        <div class="eq-live">
+          <div class="eq-live-row"><span>Mode:</span><span class="t-cyan" id="ch1ModeVal">BERT (Contextual)</span></div>
+          <div class="eq-live-row"><span>Sim(emb, Water):</span><span class="t-green" id="ch1SimW">0.91</span></div>
+          <div class="eq-live-row"><span>Sim(emb, Finance):</span><span class="t-gold" id="ch1SimF">0.12</span></div>
+        </div>
+      </div>
+
+      <div class="step-label">03 &bull; Interactive Simulation</div>
+      <div class="controls">
+        <div class="ctrl-group">
+          <span class="ctrl-label">Sentence:</span>
+          <button class="btn active" data-bsent="0">River [MASK]</button>
+          <button class="btn" data-bsent="1">Finance [MASK]</button>
+          <button class="btn" data-bsent="2">Atlanta [MASK]</button>
+          <button class="btn" data-bsent="3">Georgia Tech [MASK]</button>
+          <button class="btn" data-bsent="4">Span Q&amp;A (Mark Riedl)</button>
+        </div>
+        <div class="ctrl-group">
+          <button class="btn active-green" id="ch1ModelToggle">Model: BERT (Contextual)</button>
+        </div>
+      </div>
+      <div class="canvas-wrap tall">
+        <canvas id="ch1Canvas" width="960" height="400"></canvas>
+      </div>
+      <div class="callout-bar" id="ch1Callout">
+        Toggle between <strong>River [MASK]</strong> and <strong>Finance [MASK]</strong>, then switch to <strong>Word2Vec (Static)</strong> to see why static embeddings get stuck in the compromise midpoint while BERT moves the embedding into the active semantic cluster.
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 2: GPT -->
+  <section class="chapter" id="ch2">
+    <div class="chapter-card">
+      <div class="chapter-header">
+        <div>
+          <div class="chapter-num">Chapter 02 &bull; Autoregressive Foundation Models</div>
+          <h2 class="chapter-title">GPT: Causal Masking, Zero-Shot Prompting &amp; Model Lineage</h2>
+        </div>
+        <span class="chapter-tag">Shifted Outputs &bull; Lower-Triangular Mask &bull; 774M &rarr; 176B</span>
+      </div>
+
+      <div class="step-label">01 &bull; Intuition</div>
+      <div class="intuition-text">
+        <p><strong>GPT</strong> (Generative Pre-Trained Transformer) adapts the Transformer specifically for forward continuation. Target outputs <span class="t-green"><i>y</i></span> are shifted one position to the left relative to inputs <span class="t-cyan"><i>x</i></span>, and a strict <strong>lower-triangular causal mask</strong> blocks every token from peeking at future tokens (for example, predicting <em>&ldquo;juneteenth&rdquo;</em> can only look at the 3 words preceding it: <em>&ldquo;biden declared that&rdquo;</em>).</p>
+        <p>When scaled to <strong>Foundation Models</strong> (such as GPT-3 175B, Meta OPT 175B, and BLOOM 176B), self-attention over a large context window enables <strong>zero-shot / few-shot learning (prompting)</strong>: supply examples demonstrating a pattern, and the model continues that pattern without gradient updates. Think of a prompt as an <strong>index into a part of the model that contains a skill</strong>—unlocking <strong>translation</strong>, <strong>open-ended Q&amp;A</strong>, <strong>poetry generation</strong>, <strong>code generation</strong>, and <strong>joke generation</strong> purely from context.</p>
+      </div>
+
+      <div class="step-label">02 &bull; Color-Coded Equations</div>
+      <div class="eq-box">
+        <div>
+          <div class="math">
+            <span class="t-purple"><i>P</i></span>(<span class="t-cyan"><i>x</i><sub>1</sub>, &hellip;, <i>x</i><sub><i>T</i></sub></span>) =
+            &prod;<sub><i>t</i>=1</sub><sup><i>T</i></sup>
+            <span class="t-purple"><i>P</i></span>(<span class="t-green"><i>x</i><sub><i>t</i></sub></span> | <span class="t-cyan"><i>x</i><sub>1</sub>, &hellip;, <i>x</i><sub><i>t</i>&minus;1</sub></span>)
+          </div>
+          <div class="math" style="margin-top:0.55rem;">
+            <span class="t-coral"><i>M</i><sub><i>i,j</i></sub></span> =
+            <span style="margin-left:0.25rem;">{</span>
+            <span class="t-green">0</span> if <i>j</i> &le; <i>i</i> &nbsp;(visible past) ;&nbsp;
+            <span class="t-coral">&minus;&infin;</span> if <i>j</i> &gt; <i>i</i> &nbsp;(masked future)
+            <span>}</span>
+          </div>
+        </div>
+        <div class="eq-live">
+          <div class="eq-live-row"><span>Step t:</span><span class="t-cyan" id="ch2StepVal">t = 7 ("federal")</span></div>
+          <div class="eq-live-row"><span>Visible Context:</span><span class="t-green" id="ch2VisVal">7 / 8 tokens</span></div>
+          <div class="eq-live-row"><span>Next Prediction:</span><span class="t-purple" id="ch2PredVal">"holiday" (0.86)</span></div>
+        </div>
+      </div>
+
+      <div class="step-label">03 &bull; Interactive Simulation</div>
+      <div class="controls">
+        <div class="ctrl-group">
+          <span class="ctrl-label">Causal Step (t):</span>
+          <input type="range" id="ch2Step" min="1" max="8" step="1" value="7">
+          <button class="btn" id="ch2PlayBtn">Auto-Generate</button>
+        </div>
+        <div class="ctrl-group">
+          <span class="ctrl-label">Prompt Skill Index:</span>
+          <select class="ctrl-select" id="ch2Skill">
+            <option value="causal">Causal Shift: "biden declared that juneteenth..."</option>
+            <option value="translate">Translation Prompt (EN &rarr; FR)</option>
+            <option value="qa">Open-Ended Q&amp;A Pattern</option>
+            <option value="code">Code Generation (Copilot / Go)</option>
+            <option value="joke">Joke Generation Prompt</option>
+          </select>
+        </div>
+      </div>
+      <div class="canvas-wrap tall">
+        <canvas id="ch2Canvas" width="960" height="400"></canvas>
+      </div>
+      <div class="callout-bar" id="ch2Callout">
+        Drag <strong>Causal Step (t)</strong> from 1 to 8 to watch the lower-triangular mask unlock one token at a time (notice row <em>t</em> can only attend to columns &le; <em>t</em>). Switch the <strong>Prompt Skill Index</strong> dropdown to see how few-shot prompt examples steer next-token probabilities—from translation and code to joke generation—without retraining.
+      </div>
+
+      <div class="step-label">04 &bull; GPT &amp; Open-Source LLM Model Lineage (2019 &ndash; 2022)</div>
+      <div class="table-wrap">
+        <table class="synth-table">
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Release Date</th>
+              <th>Parameters</th>
+              <th>Access</th>
+              <th>Training Scale &amp; Key Lecture Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="model-name"><span class="t-cyan">GPT-2</span></td>
+              <td>Aug 2019</td>
+              <td><code>774M</code></td>
+              <td><span class="tag-staged">Staged</span></td>
+              <td>Initially withheld over concern it could be misused to create harm (disinformation/synthetic abuse).</td>
+            </tr>
+            <tr>
+              <td class="model-name"><span class="t-cyan">GPT-2-Large</span></td>
+              <td>Nov 2019</td>
+              <td><code>1.5B</code></td>
+              <td><span class="tag-open">Released</span></td>
+              <td>Widely considered fluent at sentence completion; could be fine-tuned on specialized corpora to generate realistic blogs, news, and articles.</td>
+            </tr>
+            <tr>
+              <td class="model-name"><span class="t-purple">GPT-3</span></td>
+              <td>Jun 2020</td>
+              <td><code>175B</code></td>
+              <td><span class="tag-api">API-Only</span></td>
+              <td>Trained on a <strong>19B-word corpus</strong> using <strong>1,024 GPUs for 1 month</strong>. Weights not released: OpenAI offers a <strong>pay-per-token API</strong> with <strong>no fine-tuning behind the API</strong>, yet zero/few-shot prompting handles a wide range of tasks out of the box.</td>
+            </tr>
+            <tr>
+              <td class="model-name"><span class="t-green">GPT-Neo</span></td>
+              <td>Mar 2021</td>
+              <td><code>2.7B</code></td>
+              <td><span class="tag-open">Open</span></td>
+              <td>Open-source community replication of the GPT architecture (EleutherAI).</td>
+            </tr>
+            <tr>
+              <td class="model-name"><span class="t-green">GPT-J</span></td>
+              <td>Jun 2021</td>
+              <td><code>6B</code> <span style="color:var(--text-dim);font-size:0.78rem;">(noted as 8B in lecture)</span></td>
+              <td><span class="tag-open">Open</span></td>
+              <td>Larger open-weights autoregressive GPT-style model bridging the gap between GPT-2 and GPT-3.</td>
+            </tr>
+            <tr>
+              <td class="model-name"><span class="t-green">GPT-NeoX</span></td>
+              <td>Apr 2022</td>
+              <td><code>20B</code></td>
+              <td><span class="tag-open">Open</span></td>
+              <td>Scaled open-source autoregressive Transformer enabling stronger in-context prompting on local clusters.</td>
+            </tr>
+            <tr>
+              <td class="model-name"><span class="t-gold">Meta OPT</span></td>
+              <td>May 2022</td>
+              <td><code>125M &ndash; 175B</code></td>
+              <td><span class="tag-open">Open Family</span></td>
+              <td>Facebook/Meta open replication of GPT-3 released across a complete size ladder: <code>125M</code>, <code>350M</code>, <code>1.3B</code>, <code>2.7B</code>, <code>6.7B</code>, <code>13B</code>, <code>30B</code>, <code>66B</code>, and <code>175B</code>.</td>
+            </tr>
+            <tr>
+              <td class="model-name"><span class="t-gold">BLOOM</span></td>
+              <td>Jul 2022</td>
+              <td><code>176B</code></td>
+              <td><span class="tag-open">Open-Access</span></td>
+              <td>Built collaboratively by <strong>1,000 AI researchers</strong>; multilingual across <strong>59 languages</strong> and trained on <strong>350B tokens</strong> from an open dataset.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 3: Fine-Tuning, Instruction Tuning & RLHF -->
+  <section class="chapter" id="ch3">
+    <div class="chapter-card">
+      <div class="chapter-header">
+        <div>
+          <div class="chapter-num">Chapter 03 &bull; Specialization &amp; Alignment</div>
+          <h2 class="chapter-title">Fine-Tuning, Instruction Tuning &amp; RLHF</h2>
+        </div>
+        <span class="chapter-tag">Domain Shift &bull; Human Corrections &bull; Reward Classifier MDP</span>
+      </div>
+
+      <div class="step-label">01 &bull; Intuition, Heuristics &amp; Safety Alignment</div>
+      <div class="intuition-text">
+        <p><strong>Fine-Tuning</strong> continues training a pre-trained LLM on a small specialized corpus (like Tolkien&rsquo;s 122k-word <em>Silmarillion</em>)—a dataset far too small to train a fluent language model from scratch. Backpropagating specialized targets shifts probability mass toward domain vocabulary (e.g., <em>elves</em> over <em>company</em>) without erasing general world knowledge like <em>&ldquo;fox.&rdquo;</em> Nothing extra is required beyond the pre-trained checkpoint and your new dataset.</p>
+        <p><strong>Instruction Tuning</strong> fixes an intent mismatch: prompted with <em>&ldquo;Write an essay about Alexander Hamilton,&rdquo;</em> a raw base LM often continues <em>&ldquo;Include at least two references and full bibliographic information&rdquo;</em> because it treats the prompt as a homework syllabus prefix to continue rather than an instruction to execute. Collecting human corrections and fine-tuning on them makes models feel like they are actually listening. When human feedback is only sparse <strong><span class="t-green">&#128077;</span> / <span class="t-coral">&#128078;</span></strong> ratings, <strong>RLHF</strong> treats each generated token as an action in a Markov Decision Process (MDP), trains a fast <span class="t-gold">Reward Classifier</span> on human votes, and scores explored variations to solve token-level credit assignment.</p>
+      </div>
+
+      <div class="info-grid">
+        <div class="info-card accent-gold">
+          <div class="info-card-title">
+            <span>Prompting vs. Fine-Tuning Rule of Thumb</span>
+            <span class="t-gold">&gt;6B Parameter Heuristic</span>
+          </div>
+          <ul>
+            <li><strong>Large Models (<code>&gt;6B</code> params):</strong> Prompting is often enough—the model has already seen vast context, and fine-tuning models at this scale hits a steep <strong>specialized GPU hardware cost barrier</strong>.</li>
+            <li><strong>When to Fine-Tune:</strong> Resort to fine-tuning with your own dataset when you need proprietary/niche information or specialized behavior that prompting alone cannot achieve.</li>
+          </ul>
+        </div>
+        <div class="info-card accent-coral">
+          <div class="info-card-title">
+            <span>RLHF Reward-to-Loss Inversion</span>
+            <span class="t-coral">Reward 0 = Bad &ne; Loss 0 = Good</span>
+          </div>
+          <p>In RLHF, a language model receives a scalar reward after generating tokens, but neural optimizers minimize <em>loss</em>. Therefore training must <strong>invert reward into a loss signal</strong>: <span class="t-coral">reward = 0 is bad</span>, whereas <span class="t-green">loss = 0 is good</span> (e.g., maximizing expected reward / minimizing negative reward or <code>1 &minus; R<sub>&phi;</sub></code>).</p>
+        </div>
+        <div class="info-card accent-purple">
+          <div class="info-card-title">
+            <span>Safety Alignment &amp; Human-Data Cost</span>
+            <span class="t-purple">Reducing Unsafe Outputs</span>
+          </div>
+          <ul>
+            <li><strong>Safety Impact:</strong> Instruction tuning &amp; RLHF reduce <strong>toxicity</strong>, <strong>prejudicial bias</strong>, and dangerous/unsafe outputs—such as a model <strong>discussing or encouraging suicide</strong>.</li>
+            <li><strong>Core Downside:</strong> Both instruction tuning and RLHF require collecting <strong>large amounts of expensive human feedback</strong>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="step-label">02 &bull; Color-Coded Equations</div>
+      <div class="eq-box">
+        <div>
+          <div class="math">
+            <span class="t-coral">&#8466;<sub>FT / Instruct</sub></span> =
+            &minus;&sum;<sub><i>t</i></sub> log <span class="t-purple"><i>P</i><sub>&theta;</sub></span>(<span class="t-green"><i>y</i><sub><i>t</i></sub><sup>*</sup></span> | <span class="t-cyan"><i>x</i>, <i>y</i><sub>&lt;<i>t</i></sub><sup>*</sup></span>)
+          </div>
+          <div class="math" style="margin-top:0.6rem;">
+            <span class="t-gold"><i>J</i></span>(<span class="t-purple">&theta;</span>) =
+            &#120124;<sub><i>y</i> ~ <span class="t-purple">&pi;<sub>&theta;</sub></span></sub>
+            [ <span class="t-gold"><i>R</i><sub>&phi;</sub></span>(<span class="t-cyan"><i>x</i></span>, <span class="t-green"><i>y</i></span>) ]
+            &minus; &beta; &middot; <span class="t-coral"><i>D</i><sub>KL</sub></span>(<span class="t-purple">&pi;<sub>&theta;</sub></span> &Vert; <span class="t-cyan">&pi;<sub>ref</sub></span>)
+          </div>
+        </div>
+        <div class="eq-live" id="ch3Live">
+          <div class="eq-live-row"><span>Active Studio:</span><span class="t-gold" id="ch3ModeText">Domain Fine-Tuning</span></div>
+          <div class="eq-live-row"><span>Key Metric:</span><span class="t-green" id="ch3Metric1">P("elves") = 0.04</span></div>
+          <div class="eq-live-row"><span>Reward / Loss:</span><span class="t-coral" id="ch3Metric2">Loss = 3.22</span></div>
+        </div>
+      </div>
+
+      <div class="step-label">03 &bull; Interactive Alignment Studio</div>
+      <div class="tabs-bar" id="ch3Tabs">
+        <button class="btn active-gold" data-tab="ft">A. Domain Fine-Tuning (Tolkien)</button>
+        <button class="btn" data-tab="instruct">B. Instruction Tuning</button>
+        <button class="btn" data-tab="rlhf">C. RLHF &amp; Reward Classifier</button>
+      </div>
+
+      <!-- Tab-specific controls -->
+      <div class="controls" id="ch3ControlsFT">
+        <div class="ctrl-group">
+          <span class="ctrl-label">Silmarillion Epochs:</span>
+          <input type="range" id="ch3Epochs" min="0" max="5" step="0.1" value="0">
+          <span class="t-gold" id="ch3EpochLabel" style="font-family:var(--font-mono);font-size:0.82rem;">0.0 epochs</span>
+        </div>
+        <div class="ctrl-group">
+          <span class="ctrl-label">Prompt:</span>
+          <button class="btn active" data-ftprompt="0">"In that time the ..."</button>
+          <button class="btn" data-ftprompt="1">"The quick brown fox ..."</button>
+        </div>
+      </div>
+
+      <div class="controls" id="ch3ControlsInstruct" style="display:none;">
+        <div class="ctrl-group">
+          <span class="ctrl-label">Model State:</span>
+          <button class="btn active-coral" data-instmode="base">Base LM (Continuation)</button>
+          <button class="btn" data-instmode="tuned">Instruction-Tuned LM</button>
+        </div>
+        <div class="ctrl-group">
+          <button class="btn" id="ch3StepCorrection">Run Correction Loop &rarr;</button>
+        </div>
+      </div>
+
+      <div class="controls" id="ch3ControlsRLHF" style="display:none;">
+        <div class="ctrl-group">
+          <span class="ctrl-label">RLHF Phase:</span>
+          <button class="btn active-gold" data-rlphase="0">1. Credit Assignment Problem</button>
+          <button class="btn" data-rlphase="1">2. Train Reward Classifier</button>
+          <button class="btn" data-rlphase="2">3. Score Variations &amp; Optimize</button>
+        </div>
+        <div class="ctrl-group">
+          <button class="btn active-green" id="ch3VoteUp">Rate &#128077; (+1)</button>
+          <button class="btn active-coral" id="ch3VoteDown">Rate &#128078; (-1)</button>
+        </div>
+      </div>
+
+      <div class="canvas-wrap tall">
+        <canvas id="ch3Canvas" width="960" height="400"></canvas>
+      </div>
+      <div class="callout-bar" id="ch3Callout">
+        Drag <strong>Silmarillion Epochs</strong> from 0 to 5 to see backpropagation shift probability mass from generic words (<em>company, world</em>) up to fantasy tokens (<em>elves, valar</em>) without erasing the concept of <em>&ldquo;fox.&rdquo;</em>
+      </div>
+    </div>
+  </section>
+
+  <!-- Closing Synthesis Matrix -->
+  <section class="chapter" id="matrix">
+    <div class="chapter-card">
+      <div class="chapter-header">
+        <div>
+          <div class="chapter-num">Module 6B Synthesis</div>
+          <h2 class="chapter-title">Part 2 Architecture &amp; Alignment Comparison Matrix</h2>
+        </div>
+        <span class="chapter-tag">Foundation Models &amp; Post-Training Map</span>
+      </div>
+      <div class="table-wrap">
+        <table class="synth-table">
+          <thead>
+            <tr>
+              <th>Paradigm / Model</th>
+              <th>Attention &amp; Feedback Signal</th>
+              <th>Core Objective</th>
+              <th>Signature Strength</th>
+              <th>Key Limitation / Tradeoff</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="model-name"><span class="t-cyan">Word2Vec</span> (Baseline)</td>
+              <td>Local window masking; no inference-time self-attention</td>
+              <td>Static embedding lookup per word type</td>
+              <td>Lightweight, fast static word vectors</td>
+              <td>Blends polysemous senses (<em>river bank</em> vs. <em>financial bank</em>) into one compromise vector</td>
+            </tr>
+            <tr>
+              <td class="model-name"><span class="t-cyan">BERT</span> (345M)</td>
+              <td>Bidirectional masked language model (forward + backward)</td>
+              <td><i>P</i>(<i>w</i> | <i>x</i><sub>&lt;<i>i</i></sub>, <i>x</i><sub>&gt;<i>i</i></sub>)</td>
+              <td>Dynamic contextual embeddings (extract hidden state over full span); strong infilling &amp; span Q&amp;A</td>
+              <td>Unsuitable for open-ended text generation because it peeks at future tokens</td>
+            </tr>
+            <tr>
+              <td class="model-name"><span class="t-purple">GPT / Foundation LLMs</span> (774M&ndash;176B)</td>
+              <td>Unidirectional lower-triangular causal mask; outputs shifted left by 1</td>
+              <td>&prod;<sub><i>t</i></sub> <i>P</i>(<i>x<sub>t</sub></i> | <i>x</i><sub>&lt;<i>t</i></sub>)</td>
+              <td>Fluent continuation &amp; zero/few-shot prompting (&gt;6B heuristic) across translation, Q&amp;A, code, poetry &amp; jokes</td>
+              <td>Base LM predicts probable text continuation rather than user intent; huge models require costly GPU hardware or API</td>
+            </tr>
+            <tr>
+              <td class="model-name"><span class="t-gold">Domain Fine-Tuning</span></td>
+              <td>Continued supervised training on small specialized corpus (e.g., Tolkien)</td>
+              <td>&minus;&sum; log <i>P</i><sub>&theta;</sub>(<i>y<sub>t</sub></i>* | <i>x</i>, <i>y</i><sub>&lt;<i>t</i></sub>*)</td>
+              <td>Shifts output distribution to proprietary/niche style while preserving general world knowledge</td>
+              <td>Requires direct model weight access &amp; specialized GPUs for large (&gt;6B) models</td>
+            </tr>
+            <tr>
+              <td class="model-name"><span class="t-green">Instruction Tuning</span></td>
+              <td>Supervised fine-tuning on human-written corrected outputs</td>
+              <td>&minus;&sum; log <i>P</i><sub>&theta;</sub>(<i>y</i><sub>correct</sub> | prompt)</td>
+              <td>Fixes intent mismatch (writes the Hamilton essay instead of continuing a syllabus); models feel attentive</td>
+              <td>Expensive to gather large volumes of human-written corrections</td>
+            </tr>
+            <tr>
+              <td class="model-name"><span class="t-coral">RLHF</span></td>
+              <td>Tokens as MDP actions; Reward Classifier <i>R</i><sub>&phi;</sub> proxies sparse &#128077;/&#128078; votes</td>
+              <td>&#120124;[<i>R</i><sub>&phi;</sub>(<i>x</i>, <i>y</i>)] &minus; &beta;<i>D</i><sub>KL</sub> (invert reward &rarr; loss)</td>
+              <td>Solves credit assignment across variations; mitigates toxicity, prejudicial bias, and unsafe outputs (e.g., suicide)</td>
+              <td>Requires inverting reward to loss (reward 0 = bad, loss 0 = good) and collecting large human preference datasets</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="part-nav-row">
+        <a href="module6a_transformers_part1.html" class="part-nav-card">
+          <div>
+            <div class="part-nav-eyebrow">Previous &bull; Part 1 of 2</div>
+            <div class="part-nav-title">&larr; Module 6A: Transformers &amp; PyTorch Code</div>
+            <div class="part-nav-sub">Review positional embeddings, multi-head self-attention, decoder cross-attention, and PyTorch tensor shapes.</div>
+          </div>
+          <span class="part-nav-cta">&larr; Module 6A</span>
+        </a>
+        <a href="index.html" class="part-nav-card index-card">
+          <div>
+            <div class="part-nav-eyebrow">Course Navigation</div>
+            <div class="part-nav-title">CS 7650 Course Index</div>
+            <div class="part-nav-sub">Return to the interactive curriculum graph and jump to all other OMSCS NLP visual study modules.</div>
+          </div>
+          <span class="part-nav-cta">Course Index &rarr;</span>
+        </a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Module 6B Interactive Visual Explainer &bull; Pure HTML5 Canvas, CSS Typography &amp; Vanilla JavaScript &bull; <a href="module6a_transformers_part1.html">&larr; Module 6A</a> &bull; <a href="index.html">CS 7650 Course Index</a>
+</footer>
+
+<script>
+(function() {
+  'use strict';
+
+  /* =========================================================
+     SHARED UTILITIES & CANVAS DPI HELPER
+     ========================================================= */
+  const C = {
+    bg: '#090c12',
+    card: '#131926',
+    grid: 'rgba(148, 163, 184, 0.08)',
+    border: '#24314a',
+    text: '#e6edf7',
+    dim: '#94a3b8',
+    muted: '#64748b',
+    cyan: '#38bdf8',
+    gold: '#fbbf24',
+    green: '#34d399',
+    coral: '#fb7185',
+    purple: '#a78bfa'
+  };
+
+  function setupCanvas(canvas) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    let w = rect.width;
+    let h = rect.height;
+    if (!w || w < 10) w = parseFloat(canvas.getAttribute('width')) || 800;
+    if (!h || h < 10) h = parseFloat(canvas.getAttribute('height')) || 360;
+    const targetW = Math.round(w * dpr);
+    const targetH = Math.round(h * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h, dpr };
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    const rad = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  }
+
+  function drawGrid(ctx, w, h, step = 32) {
+    ctx.save();
+    ctx.strokeStyle = C.grid;
+    ctx.lineWidth = 1;
+    for (let x = step; x < w; x += step) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+    }
+    for (let y = step; y < h; y += step) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /* Scroll progress & active nav highlight */
+  function updateScrollUI() {
+    const scrollTop = window.scrollY || document.documentElement.scrollTop;
+    const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const pct = Math.min(100, Math.max(0, (scrollTop / docH) * 100));
+    const bar = document.getElementById('progressBar');
+    if (bar) bar.style.width = pct.toFixed(1) + '%';
+
+    const sections = ['ch1', 'ch2', 'ch3', 'matrix'];
+    let current = '';
+    for (const id of sections) {
+      const el = document.getElementById(id);
+      if (el && el.getBoundingClientRect().top <= 140) current = id;
+    }
+    document.querySelectorAll('#navLinks a[href^="#"]').forEach(a => {
+      a.classList.toggle('active', a.getAttribute('href') === '#' + current);
+    });
+  }
+  window.addEventListener('scroll', updateScrollUI, { passive: true });
+
+  const redrawRegistry = [];
+
+  /* =========================================================
+     HERO ANIMATED CANVAS (BERT BIDIRECTIONAL VS GPT CAUSAL)
+     ========================================================= */
+  function initHero() {
+    const canvas = document.getElementById('heroCanvas');
+    if (!canvas) return;
+    const tokens = ['The', 'river', 'overflowed', 'its', '[MASK]', 'after', 'rain'];
+    let t = 0;
+
+    function draw() {
+      const { ctx, w, h } = setupCanvas(canvas);
+      ctx.fillStyle = C.bg;
+      ctx.fillRect(0, 0, w, h);
+      drawGrid(ctx, w, h, 28);
+
+      const waveColors = [
+        'rgba(167, 139, 250, 0.16)',
+        'rgba(56, 189, 248, 0.15)',
+        'rgba(251, 191, 36, 0.14)'
+      ];
+      waveColors.forEach((col, idx) => {
+        ctx.beginPath();
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.6;
+        const freq = 0.015 * (idx + 1);
+        const amp = 16 + idx * 7;
+        for (let x = 0; x <= w; x += 4) {
+          const y = h * 0.25 + Math.sin(x * freq + t * (0.9 + idx * 0.35)) * amp;
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      });
+
+      const phase = (Math.sin(t * 0.45) + 1) * 0.5;
+      const isCausal = phase > 0.5;
+
+      ctx.save();
+      roundRect(ctx, 16, 14, 224, 26, 13);
+      ctx.fillStyle = isCausal ? 'rgba(167,139,250,0.14)' : 'rgba(56,189,248,0.14)';
+      ctx.fill();
+      ctx.strokeStyle = isCausal ? C.purple : C.cyan;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = isCausal ? C.purple : C.cyan;
+      ctx.font = '600 11px ui-monospace, monospace';
+      ctx.fillText(isCausal ? 'MODE: CAUSAL (GPT NEXT-TOKEN)' : 'MODE: BIDIRECTIONAL (BERT)', 28, 31);
+      ctx.restore();
+
+      const padX = 44;
+      const spacing = (w - padX * 2) / (tokens.length - 1);
+      const baseY = h * 0.72;
+      const activeIdx = 4;
+
+      tokens.forEach((tok, i) => {
+        if (i === activeIdx) return;
+        const x1 = padX + activeIdx * spacing;
+        const x2 = padX + i * spacing;
+        const blocked = isCausal && i > activeIdx;
+        const weight = blocked ? 0.12 : (0.35 + 0.65 * Math.abs(Math.sin(t * 1.1 + i * 1.3)));
+        const arcH = 42 + Math.abs(i - activeIdx) * 18;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(x1, baseY - 14);
+        ctx.quadraticCurveTo((x1 + x2) / 2, baseY - 14 - arcH, x2, baseY - 14);
+        if (blocked) {
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = 'rgba(251, 113, 133, 0.55)';
+          ctx.lineWidth = 1.5;
+        } else {
+          ctx.strokeStyle = i % 2 === 0
+            ? `rgba(56, 189, 248, ${0.25 + weight * 0.65})`
+            : `rgba(251, 191, 36, ${0.25 + weight * 0.65})`;
+          ctx.lineWidth = 1.2 + weight * 2.4;
+        }
+        ctx.stroke();
+
+        if (!blocked) {
+          const u = (t * 0.55 + i * 0.17) % 1;
+          const inv = 1 - u;
+          const cx = (x1 + x2) / 2;
+          const cy = baseY - 14 - arcH;
+          const px = inv * inv * x2 + 2 * inv * u * cx + u * u * x1;
+          const py = inv * inv * (baseY - 14) + 2 * inv * u * cy + u * u * (baseY - 14);
+          ctx.fillStyle = C.green;
+          ctx.beginPath();
+          ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      });
+
+      tokens.forEach((tok, i) => {
+        const x = padX + i * spacing;
+        const isFocus = i === activeIdx;
+        const blocked = isCausal && i > activeIdx;
+        const boxW = Math.max(48, tok.length * 7.2 + 12);
+        const boxH = 28;
+        ctx.save();
+        roundRect(ctx, x - boxW / 2, baseY - boxH / 2, boxW, boxH, 7);
+        ctx.fillStyle = isFocus
+          ? 'rgba(52, 211, 153, 0.18)'
+          : blocked ? 'rgba(251, 113, 133, 0.12)' : '#141c2d';
+        ctx.fill();
+        ctx.strokeStyle = isFocus ? C.green : blocked ? C.coral : '#2b3a59';
+        ctx.lineWidth = isFocus ? 1.8 : 1;
+        ctx.stroke();
+
+        ctx.fillStyle = isFocus ? C.green : blocked ? C.coral : C.text;
+        ctx.font = '600 11px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(tok, x, baseY);
+
+        for (let b = 0; b < 5; b++) {
+          const val = Math.sin(i * 1.4 + b * 0.9 + t * 0.5);
+          ctx.fillStyle = val > 0 ? 'rgba(56,189,248,0.65)' : 'rgba(167,139,250,0.55)';
+          const bh = 3 + Math.abs(val) * 14;
+          ctx.fillRect(x - 15 + b * 6.5, baseY + 22, 4.5, bh);
+        }
+        ctx.restore();
+      });
+
+      ctx.fillStyle = C.dim;
+      ctx.font = '11px -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Foundation Model Masking Regimes: Bidirectional BERT vs. Causal GPT', w / 2, h - 12);
+    }
+
+    redrawRegistry.push(draw);
+    draw();
+    function loop() {
+      t += 0.018;
+      draw();
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  /* =========================================================
+     CHAPTER 1: BERT — CONTEXTUAL EMBEDDINGS & INFILLING
+     ========================================================= */
+  function initCh1() {
+    const canvas = document.getElementById('ch1Canvas');
+    if (!canvas) return;
+    const toggleBtn = document.getElementById('ch1ModelToggle');
+
+    const scenarios = [
+      {
+        type: 'bank',
+        tokens: ['The','heavy','rain','caused','the','river','to','overflow','its','[MASK]','and','flood','valley'],
+        maskIdx: 9,
+        highlightIdxs: [2, 5, 7, 11],
+        cluster: 'water',
+        targetPos: { x: 0.24, y: 0.28 },
+        sims: { water: 0.93, finance: 0.11 },
+        preds: [['bank', 0.89], ['banks', 0.06], ['bed', 0.03], ['channel', 0.01], ['shores', 0.01]]
+      },
+      {
+        type: 'bank',
+        tokens: ['The','increase','in','interest','rates','caused','the','[MASK]','to','stop','approving','loans'],
+        maskIdx: 7,
+        highlightIdxs: [3, 4, 10, 11],
+        cluster: 'finance',
+        targetPos: { x: 0.78, y: 0.74 },
+        sims: { water: 0.09, finance: 0.94 },
+        preds: [['bank', 0.84], ['lender', 0.08], ['fed', 0.04], ['company', 0.02], ['firm', 0.02]]
+      },
+      {
+        type: 'infill',
+        tokens: ['Atlanta','is','the','[MASK]','of','Georgia'],
+        maskIdx: 3,
+        highlightIdxs: [0, 5],
+        cluster: 'geo',
+        targetPos: { x: 0.50, y: 0.24 },
+        sims: { water: 0.14, finance: 0.18 },
+        preds: [['capital', 0.996], ['heart', 0.001], ['center', 0.001], ['birthplace', 0.0005], ['capitol', 0.0004]]
+      },
+      {
+        type: 'infill',
+        tokens: ['Georgia','Tech','is','the','[MASK]','place','to','learn','artificial','intelligence'],
+        maskIdx: 4,
+        highlightIdxs: [0, 1, 7, 8, 9],
+        cluster: 'edu',
+        targetPos: { x: 0.52, y: 0.30 },
+        sims: { water: 0.10, finance: 0.15 },
+        preds: [['first', 0.319], ['best', 0.307], ['perfect', 0.141], ['easiest', 0.097], ['ideal', 0.025]]
+      },
+      {
+        type: 'qa',
+        question: 'Question: What does Mark make?',
+        context: 'In 2020, Mark Riedl, a researcher at Georgia Tech, created an algorithm that generates lyrics to match the rhyme and syllable schemes of preexisting songs. The algorithm was called "Weird A.I. Yankovic"...',
+        answerSpan: 'an algorithm that generates lyrics',
+        score: 0.303,
+        startChar: 59,
+        endChar: 93,
+        sims: { water: 0.08, finance: 0.12 }
+      }
+    ];
+
+    let curIdx = 0;
+    let isBert = true;
+    let animPos = { x: 0.24, y: 0.28 };
+
+    function draw() {
+      const { ctx, w, h } = setupCanvas(canvas);
+      ctx.fillStyle = C.bg;
+      ctx.fillRect(0, 0, w, h);
+      drawGrid(ctx, w, h, 32);
+
+      const sc = scenarios[curIdx];
+
+      if (sc.type === 'qa') {
+        roundRect(ctx, 24, 24, w - 48, h - 48, 12);
+        ctx.fillStyle = '#0e1422';
+        ctx.fill();
+        ctx.strokeStyle = C.cyan;
+        ctx.stroke();
+
+        ctx.fillStyle = C.cyan;
+        ctx.font = '700 13px ui-monospace, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('BERT SPAN-BASED QUESTION ANSWERING (EXTRACTIVE)', 44, 56);
+
+        ctx.fillStyle = C.gold;
+        ctx.font = '700 14px -apple-system, sans-serif';
+        ctx.fillText(sc.question, 44, 92);
+
+        const before = 'In 2020, Mark Riedl, a researcher at Georgia Tech, created ';
+        const span = sc.answerSpan;
+        const after = ' to match the rhyme and syllable schemes of preexisting songs.';
+
+        ctx.fillStyle = C.dim;
+        ctx.font = '13.5px ui-monospace, monospace';
+        ctx.fillText('Context:', 44, 130);
+        ctx.fillStyle = C.text;
+        ctx.fillText(before, 44, 158);
+
+        const spanW = ctx.measureText(span).width + 14;
+        roundRect(ctx, 40, 174, spanW, 30, 6);
+        ctx.fillStyle = 'rgba(52, 211, 153, 0.22)';
+        ctx.fill();
+        ctx.strokeStyle = C.green;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        ctx.fillStyle = C.green;
+        ctx.font = '700 14px ui-monospace, monospace';
+        ctx.fillText(span, 47, 194);
+
+        ctx.fillStyle = C.text;
+        ctx.font = '13.5px ui-monospace, monospace';
+        ctx.fillText(after, 44, 228);
+
+        roundRect(ctx, 44, 256, w - 88, 92, 8);
+        ctx.fillStyle = '#090d16';
+        ctx.fill();
+        ctx.strokeStyle = C.border;
+        ctx.stroke();
+        ctx.fillStyle = C.purple;
+        ctx.font = '600 12.5px ui-monospace, monospace';
+        ctx.fillText(`{ 'score': ${sc.score},  'start': ${sc.startChar},  'end': ${sc.endChar},`, 62, 286);
+        ctx.fillStyle = C.green;
+        ctx.fillText(`  'answer': '${sc.answerSpan}' }`, 62, 312);
+        ctx.fillStyle = C.dim;
+        ctx.font = '11.5px -apple-system, sans-serif';
+        ctx.fillText('Bidirectional self-attention locates the start & end token span in the context that best answers the query.', 62, 336);
+
+        document.getElementById('ch1ModeVal').textContent = 'BERT Span Q&A';
+        document.getElementById('ch1SimW').textContent = 'start: 59';
+        document.getElementById('ch1SimF').textContent = 'end: 93';
+        return;
+      }
+
+      const toks = sc.tokens;
+      const padX = 24;
+      const spacing = (w - padX * 2) / toks.length;
+      const rowY = 104;
+      const mx = padX + (sc.maskIdx + 0.5) * spacing;
+
+      sc.highlightIdxs.forEach(hi => {
+        const hx = padX + (hi + 0.5) * spacing;
+        const arcH = 34 + Math.abs(hi - sc.maskIdx) * 8;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(hx, rowY - 16);
+        ctx.quadraticCurveTo((hx + mx) / 2, rowY - 16 - arcH, mx, rowY - 16);
+        ctx.strokeStyle = hi < sc.maskIdx ? C.gold : C.green;
+        ctx.lineWidth = isBert ? 2.6 : 1.0;
+        ctx.globalAlpha = isBert ? 0.9 : 0.25;
+        if (!isBert) ctx.setLineDash([4, 4]);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      ctx.fillStyle = C.gold;
+      ctx.font = '700 10.5px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('← FORWARD CONTEXT (Left)', 24, 24);
+      ctx.fillStyle = C.green;
+      ctx.textAlign = 'right';
+      ctx.fillText('BACKWARD CONTEXT (Right) →', w - 24, 24);
+
+      toks.forEach((tk, i) => {
+        const cx = padX + (i + 0.5) * spacing;
+        const bw = Math.min(spacing - 5, Math.max(40, tk.length * 7.4 + 12));
+        const isMask = i === sc.maskIdx;
+        const isHi = sc.highlightIdxs.includes(i);
+        roundRect(ctx, cx - bw / 2, rowY - 14, bw, 28, 6);
+        ctx.fillStyle = isMask ? 'rgba(251,113,133,0.22)' : isHi ? 'rgba(56,189,248,0.16)' : '#141c2d';
+        ctx.fill();
+        ctx.strokeStyle = isMask ? C.coral : isHi ? C.cyan : '#2b3a59';
+        ctx.lineWidth = isMask ? 2 : 1;
+        ctx.stroke();
+
+        ctx.fillStyle = isMask ? C.coral : isHi ? C.cyan : C.text;
+        ctx.font = (isMask ? '700 ' : '500 ') + '11px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(tk, cx, rowY);
+
+        ctx.fillStyle = isMask ? C.coral : '#1e293b';
+        ctx.fillRect(cx - 10, rowY + 18, 20, 14);
+        ctx.fillStyle = isMask ? '#090c12' : C.dim;
+        ctx.font = '700 9.5px ui-monospace, monospace';
+        ctx.fillText(isMask ? '0' : '1', cx, rowY + 25);
+      });
+
+      const botY = 160, botH = h - botY - 18;
+      const leftW = w * 0.48;
+      roundRect(ctx, 20, botY, leftW - 20, botH, 10);
+      ctx.fillStyle = '#0e1422';
+      ctx.fill();
+      ctx.strokeStyle = C.border;
+      ctx.stroke();
+
+      ctx.fillStyle = C.text;
+      ctx.font = '700 11.5px -apple-system, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(isBert ? 'BERT Contextual Space (Dynamic)' : 'Word2Vec Static Space (Compromise)', 34, botY + 22);
+
+      const spX = 34, spY = botY + 34, spW = leftW - 48, spH = botH - 46;
+      ctx.fillStyle = 'rgba(56,189,248,0.11)';
+      ctx.beginPath(); ctx.arc(spX + spW * 0.24, spY + spH * 0.28, 42, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(56,189,248,0.45)'; ctx.stroke();
+      ctx.fillStyle = C.cyan; ctx.font = '600 10.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText('WATER / RIVER', spX + spW * 0.24, spY + spH * 0.28 - 22);
+      ctx.fillStyle = C.dim; ctx.font = '9.5px ui-monospace, monospace';
+      ctx.fillText('rain, flood, overflow', spX + spW * 0.24, spY + spH * 0.28 + 26);
+
+      ctx.fillStyle = 'rgba(251,191,36,0.11)';
+      ctx.beginPath(); ctx.arc(spX + spW * 0.78, spY + spH * 0.72, 42, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(251,191,36,0.45)'; ctx.stroke();
+      ctx.fillStyle = C.gold; ctx.font = '600 10.5px ui-monospace, monospace';
+      ctx.fillText('FINANCE / LOANS', spX + spW * 0.78, spY + spH * 0.72 - 22);
+      ctx.fillStyle = C.dim; ctx.font = '9.5px ui-monospace, monospace';
+      ctx.fillText('interest, rates, credit', spX + spW * 0.78, spY + spH * 0.72 + 26);
+
+      const dest = isBert ? sc.targetPos : { x: 0.51, y: 0.50 };
+      animPos.x += (dest.x - animPos.x) * 0.16;
+      animPos.y += (dest.y - animPos.y) * 0.16;
+
+      const dotX = spX + spW * animPos.x;
+      const dotY = spY + spH * animPos.y;
+      ctx.fillStyle = isBert ? C.green : C.coral;
+      ctx.beginPath(); ctx.arc(dotX, dotY, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 10.5px ui-monospace, monospace';
+      ctx.fillText(sc.type === 'bank' ? 'emb("bank")' : 'emb([MASK])', dotX, dotY - 13);
+
+      const rx = leftW + 14;
+      const rw = w - rx - 20;
+      roundRect(ctx, rx, botY, rw, botH, 10);
+      ctx.fillStyle = '#0e1422';
+      ctx.fill();
+      ctx.strokeStyle = C.border;
+      ctx.stroke();
+
+      ctx.fillStyle = C.text;
+      ctx.font = '700 11.5px -apple-system, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('BERT Decoder Infilling Probabilities P(w | [MASK])', rx + 14, botY + 22);
+
+      sc.preds.forEach((item, idx) => {
+        const yy = botY + 46 + idx * 32;
+        const [word, prob] = item;
+        ctx.fillStyle = idx === 0 ? C.green : C.text;
+        ctx.font = '600 11.5px ui-monospace, monospace';
+        ctx.fillText(word, rx + 14, yy + 10);
+
+        const bx = rx + 108;
+        const bw = rw - 172;
+        roundRect(ctx, bx, yy, bw, 14, 4);
+        ctx.fillStyle = '#182235';
+        ctx.fill();
+        roundRect(ctx, bx, yy, Math.max(4, bw * prob), 14, 4);
+        ctx.fillStyle = idx === 0 ? C.green : C.purple;
+        ctx.fill();
+
+        ctx.fillStyle = C.dim;
+        ctx.textAlign = 'right';
+        ctx.fillText(prob.toFixed(3), rx + rw - 14, yy + 10);
+        ctx.textAlign = 'left';
+      });
+
+      document.getElementById('ch1ModeVal').textContent = isBert ? 'BERT (Contextual)' : 'Word2Vec (Static)';
+      document.getElementById('ch1SimW').textContent = isBert ? sc.sims.water.toFixed(2) : '0.52 (blend)';
+      document.getElementById('ch1SimF').textContent = isBert ? sc.sims.finance.toFixed(2) : '0.51 (blend)';
+    }
+
+    document.querySelectorAll('#ch1 [data-bsent]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#ch1 [data-bsent]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        curIdx = parseInt(btn.dataset.bsent, 10);
+        draw();
+      });
+    });
+
+    toggleBtn.addEventListener('click', () => {
+      isBert = !isBert;
+      toggleBtn.textContent = isBert ? 'Model: BERT (Contextual)' : 'Model: Word2Vec (Static)';
+      toggleBtn.classList.toggle('active-green', isBert);
+      toggleBtn.classList.toggle('active-coral', !isBert);
+      draw();
+    });
+
+    redrawRegistry.push(draw);
+    draw();
+    function loop() {
+      draw();
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  /* =========================================================
+     CHAPTER 2: GPT — CAUSAL MASKING & PROMPT ENGINEERING
+     ========================================================= */
+  function initCh2() {
+    const canvas = document.getElementById('ch2Canvas');
+    if (!canvas) return;
+    const stepSlider = document.getElementById('ch2Step');
+    const playBtn = document.getElementById('ch2PlayBtn');
+    const skillSel = document.getElementById('ch2Skill');
+
+    const xToks = ['biden', 'declared', 'that', 'juneteenth', 'be', 'a', 'federal', 'holiday'];
+    const yToks = ['declared', 'that', 'juneteenth', 'be', 'a', 'federal', 'holiday', '<|endoftext|>'];
+
+    const nextDists = [
+      [['declared', 0.41], ['said', 0.24], ['signed', 0.19], ['announced', 0.16]],
+      [['that', 0.58], ['a', 0.22], ['it', 0.12], ['on', 0.08]],
+      [['juneteenth', 0.34], ['the', 0.31], ['june', 0.20], ['today', 0.15]],
+      [['be', 0.44], ['is', 0.33], ['will', 0.14], ['should', 0.09]],
+      [['a', 0.72], ['the', 0.15], ['recognized', 0.08], ['made', 0.05]],
+      [['federal', 0.69], ['national', 0.21], ['public', 0.06], ['new', 0.04]],
+      [['holiday', 0.86], ['day', 0.08], ['observance', 0.04], ['act', 0.02]],
+      [['<|endoftext|>', 0.78], ['.', 0.14], ['in', 0.05], ['on', 0.03]]
+    ];
+
+    const skills = {
+      translate: {
+        title: 'Zero/Few-Shot Translation (No Retraining!)',
+        prompt: [
+          'Translate the following into French:',
+          'E: I plugged the lamp into the socket.',
+          'F: J\'ai branché la lampe dans la prise.',
+          'E: The bathrooms are in the back.',
+          'F: Les salles de bain sont à l\'arrière.',
+          'E: I am going on vacation.',
+          'F: '
+        ],
+        output: 'Je vais voyager.',
+        probs: [['Je', 0.82], ['Nous', 0.07], ['En', 0.06], ['Le', 0.05]]
+      },
+      qa: {
+        title: 'Open-Ended Q&A Pattern Indexing',
+        prompt: [
+          'Q: What do people do with cars?   A: people drive cars.',
+          'Q: What do pandas do with bamboo? A: pandas eat bamboo.',
+          'Q: What do monkeys do with trees? A: monkeys climb up trees.',
+          'Q: What do zookeepers do with moles?',
+          'A: '
+        ],
+        output: 'zookeepers feed moles',
+        probs: [['zookeepers', 0.79], ['they', 0.13], ['people', 0.05], ['moles', 0.03]]
+      },
+      code: {
+        title: 'Code Generation (Pattern Continuation)',
+        prompt: [
+          'type Run struct { Time int; Results string; Failed bool }',
+          '// Get average runtime of successful runs in seconds',
+          'func averageRuntimeInSeconds(runs []Run) float64 {'
+        ],
+        output: 'var totalTime int; for _, run := range runs { ... }',
+        probs: [['var', 0.61], ['total', 0.21], ['sum', 0.11], ['if', 0.07]]
+      },
+      joke: {
+        title: 'Joke Generation (Creative Pattern Continuation)',
+        prompt: [
+          'Write a short NLP joke:',
+          'Setup: Why did the Transformer fail to keep a secret?',
+          'Punchline: Because its self-attention attended to everyone!',
+          'Setup: Why did the BERT model struggle at storytelling?',
+          'Punchline: '
+        ],
+        output: 'Because it kept peeking at the ending!',
+        probs: [['Because', 0.74], ['It', 0.15], ['Too', 0.06], ['Only', 0.05]]
+      }
+    };
+
+    let step = parseInt(stepSlider.value, 10);
+    let playing = false;
+    let frameCount = 0;
+
+    function draw() {
+      const { ctx, w, h } = setupCanvas(canvas);
+      ctx.fillStyle = C.bg;
+      ctx.fillRect(0, 0, w, h);
+      drawGrid(ctx, w, h, 32);
+
+      const mode = skillSel.value;
+
+      if (mode !== 'causal') {
+        const sk = skills[mode];
+        const lw = w * 0.56;
+        roundRect(ctx, 20, 24, lw - 24, h - 48, 12);
+        ctx.fillStyle = '#0e1422';
+        ctx.fill();
+        ctx.strokeStyle = C.purple;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        ctx.fillStyle = C.purple;
+        ctx.font = '700 12.5px ui-monospace, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('PROMPT = HASHMAP INDEX INTO PRE-TRAINED SKILL', 36, 50);
+
+        ctx.fillStyle = C.gold;
+        ctx.font = '700 13px -apple-system, sans-serif';
+        ctx.fillText(sk.title, 36, 76);
+
+        sk.prompt.forEach((line, i) => {
+          ctx.fillStyle = (line.startsWith('F:') || line.startsWith('A:') || line.startsWith('Punchline:')) ? C.cyan : C.text;
+          ctx.font = '11.5px ui-monospace, monospace';
+          ctx.fillText(line, 36, 110 + i * 26);
+        });
+
+        roundRect(ctx, 36, h - 98, lw - 56, 48, 8);
+        ctx.fillStyle = 'rgba(52, 211, 153, 0.15)';
+        ctx.fill();
+        ctx.strokeStyle = C.green;
+        ctx.stroke();
+        ctx.fillStyle = C.green;
+        ctx.font = '700 12.5px ui-monospace, monospace';
+        ctx.fillText('GPT Continuation →  ' + sk.output, 48, h - 69);
+
+        const rx = lw + 12, rw = w - rx - 20;
+        roundRect(ctx, rx, 24, rw, h - 48, 12);
+        ctx.fillStyle = '#0e1422';
+        ctx.fill();
+        ctx.strokeStyle = C.border;
+        ctx.stroke();
+
+        ctx.fillStyle = C.text;
+        ctx.font = '700 12px -apple-system, sans-serif';
+        ctx.fillText('Self-Attention Induced Next-Token Distribution', rx + 16, 52);
+
+        sk.probs.forEach((item, idx) => {
+          const yy = 86 + idx * 46;
+          ctx.fillStyle = idx === 0 ? C.green : C.text;
+          ctx.font = '700 12px ui-monospace, monospace';
+          ctx.fillText(item[0], rx + 16, yy);
+          const bw = rw - 40;
+          roundRect(ctx, rx + 16, yy + 8, bw, 14, 5);
+          ctx.fillStyle = '#182235';
+          ctx.fill();
+          roundRect(ctx, rx + 16, yy + 8, bw * item[1], 14, 5);
+          ctx.fillStyle = idx === 0 ? C.green : C.purple;
+          ctx.fill();
+          ctx.fillStyle = C.dim;
+          ctx.textAlign = 'right';
+          ctx.fillText((item[1] * 100).toFixed(0) + '%', rx + rw - 18, yy);
+          ctx.textAlign = 'left';
+        });
+
+        ctx.fillStyle = C.dim;
+        ctx.font = '11.5px -apple-system, sans-serif';
+        ctx.fillText('Zero gradient updates! Context patterns alone steer', rx + 16, h - 64);
+        ctx.fillText('175B+ parameters toward the desired task skill.', rx + 16, h - 46);
+
+        document.getElementById('ch2StepVal').textContent = 'Prompt Mode';
+        document.getElementById('ch2VisVal').textContent = 'Few-Shot Context';
+        document.getElementById('ch2PredVal').textContent = `"${sk.probs[0][0]}" (${sk.probs[0][1].toFixed(2)})`;
+        return;
+      }
+
+      const leftW = w * 0.48;
+      const gridOriginX = 96;
+      const gridOriginY = 66;
+      const cell = Math.min(34, Math.floor((leftW - 115) / 8));
+
+      ctx.fillStyle = C.text;
+      ctx.font = '700 12.5px -apple-system, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('Lower-Triangular Causal Mask (Future Masked = 0)', 20, 26);
+
+      xToks.forEach((tk, j) => {
+        ctx.save();
+        ctx.fillStyle = j < step ? C.cyan : C.muted;
+        ctx.font = '600 9.5px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(tk.slice(0, 5), gridOriginX + j * cell + cell / 2, gridOriginY - 8);
+        ctx.restore();
+      });
+
+      for (let i = 0; i < 8; i++) {
+        const isCurrentRow = i === (step - 1);
+        ctx.fillStyle = isCurrentRow ? C.gold : C.dim;
+        ctx.font = (isCurrentRow ? '700 ' : '500 ') + '10px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(xToks[i], gridOriginX - 8, gridOriginY + i * cell + cell / 2 + 4);
+
+        for (let j = 0; j < 8; j++) {
+          const allowed = j <= i;
+          const cx = gridOriginX + j * cell;
+          const cy = gridOriginY + i * cell;
+
+          ctx.fillStyle = allowed
+            ? (isCurrentRow ? 'rgba(52, 211, 153, 0.32)' : 'rgba(56, 189, 248, 0.16)')
+            : (isCurrentRow ? 'rgba(251, 113, 133, 0.25)' : '#121826');
+          ctx.fillRect(cx + 1, cy + 1, cell - 2, cell - 2);
+
+          if (isCurrentRow) {
+            ctx.strokeStyle = allowed ? C.green : C.coral;
+            ctx.lineWidth = 1.4;
+            ctx.strokeRect(cx + 1, cy + 1, cell - 2, cell - 2);
+          }
+
+          ctx.fillStyle = allowed ? (isCurrentRow ? C.green : C.text) : C.coral;
+          ctx.font = '700 11px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(allowed ? '1' : '0', cx + cell / 2, cy + cell / 2 + 4);
+        }
+      }
+
+      const rx = leftW + 14;
+      const rw = w - rx - 20;
+      roundRect(ctx, rx, 20, rw, h - 40, 12);
+      ctx.fillStyle = '#0e1422';
+      ctx.fill();
+      ctx.strokeStyle = C.border;
+      ctx.stroke();
+
+      ctx.fillStyle = C.text;
+      ctx.font = '700 12px -apple-system, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('Outputs (y) Shifted Left by 1 to Predict Next Token', rx + 16, 44);
+
+      ctx.fillStyle = C.cyan;
+      ctx.font = '700 10.5px ui-monospace, monospace';
+      ctx.fillText('Input X (Visible Past):', rx + 16, 74);
+
+      let curX = rx + 16;
+      for (let i = 0; i < step; i++) {
+        const tk = xToks[i];
+        const tw = tk.length * 7.2 + 12;
+        if (curX + tw > rx + rw - 16) break;
+        roundRect(ctx, curX, 82, tw, 24, 5);
+        ctx.fillStyle = i === step - 1 ? 'rgba(251,191,36,0.2)' : 'rgba(56,189,248,0.14)';
+        ctx.fill();
+        ctx.strokeStyle = i === step - 1 ? C.gold : C.cyan;
+        ctx.stroke();
+        ctx.fillStyle = i === step - 1 ? C.gold : C.text;
+        ctx.font = '600 10.5px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(tk, curX + tw / 2, 98);
+        curX += tw + 5;
+      }
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = C.green;
+      ctx.font = '700 10.5px ui-monospace, monospace';
+      ctx.fillText(`Shifted Target y[${step}] (Next Token to Predict):`, rx + 16, 134);
+      roundRect(ctx, rx + 16, 142, 160, 28, 6);
+      ctx.fillStyle = 'rgba(52,211,153,0.18)';
+      ctx.fill();
+      ctx.strokeStyle = C.green;
+      ctx.stroke();
+      ctx.fillStyle = C.green;
+      ctx.font = '700 12.5px ui-monospace, monospace';
+      ctx.fillText(yToks[step - 1], rx + 28, 160);
+
+      ctx.fillStyle = C.purple;
+      ctx.font = '700 11px ui-monospace, monospace';
+      ctx.fillText(`GPT Log-Softmax Distribution P(x_${step + 1} | x_1..x_${step}):`, rx + 16, 198);
+
+      const dist = nextDists[step - 1];
+      dist.forEach((item, idx) => {
+        const yy = 216 + idx * 36;
+        ctx.fillStyle = idx === 0 ? C.green : C.text;
+        ctx.font = '600 11.5px ui-monospace, monospace';
+        ctx.fillText(item[0], rx + 16, yy + 10);
+        const bx = rx + 124;
+        const bw = rw - 186;
+        roundRect(ctx, bx, yy, bw, 14, 4);
+        ctx.fillStyle = '#182235';
+        ctx.fill();
+        roundRect(ctx, bx, yy, Math.max(4, bw * item[1]), 14, 4);
+        ctx.fillStyle = idx === 0 ? C.green : C.purple;
+        ctx.fill();
+        ctx.fillStyle = C.dim;
+        ctx.textAlign = 'right';
+        ctx.fillText((item[1] * 100).toFixed(0) + '%', rx + rw - 16, yy + 10);
+        ctx.textAlign = 'left';
+      });
+
+      document.getElementById('ch2StepVal').textContent = `t = ${step} ("${xToks[step - 1]}")`;
+      document.getElementById('ch2VisVal').textContent = `${step} / 8 tokens`;
+      document.getElementById('ch2PredVal').textContent = `"${dist[0][0]}" (${dist[0][1].toFixed(2)})`;
+    }
+
+    stepSlider.addEventListener('input', () => {
+      step = parseInt(stepSlider.value, 10);
+      draw();
+    });
+    skillSel.addEventListener('change', draw);
+    playBtn.addEventListener('click', () => {
+      playing = !playing;
+      playBtn.textContent = playing ? 'Pause' : 'Auto-Generate';
+      playBtn.classList.toggle('active', playing);
+      if (playing) skillSel.value = 'causal';
+    });
+
+    redrawRegistry.push(draw);
+    draw();
+    function loop() {
+      if (playing && skillSel.value === 'causal') {
+        frameCount++;
+        if (frameCount % 48 === 0) {
+          step = (step % 8) + 1;
+          stepSlider.value = step;
+          draw();
+        }
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  /* =========================================================
+     CHAPTER 3: FINE-TUNING, INSTRUCTION TUNING & RLHF
+     ========================================================= */
+  function initCh3() {
+    const canvas = document.getElementById('ch3Canvas');
+    if (!canvas) return;
+
+    const epochSlider = document.getElementById('ch3Epochs');
+    const epochLabel = document.getElementById('ch3EpochLabel');
+    const callout = document.getElementById('ch3Callout');
+
+    let activeTab = 'ft';
+    let epochs = 0;
+    let ftPrompt = 0;
+    let instMode = 'base';
+    let rlPhase = 0;
+    let humanVotes = { up: 14, down: 9 };
+    let rewardBoost = 0;
+
+    function drawFT(ctx, w, h) {
+      const t = epochs / 5;
+      const pElves = 0.04 + t * 0.72;
+      const pCompany = Math.max(0.04, 0.42 * (1 - t * 0.85));
+      const pWorld = Math.max(0.03, 0.30 * (1 - t * 0.82));
+      const pValar = 0.01 + t * 0.16;
+      const pAardvark = 0.01;
+      const tot = pElves + pCompany + pWorld + pValar + pAardvark;
+      const bars = [
+        { w: 'elves', p: pElves / tot, fantasy: true },
+        { w: 'valar', p: pValar / tot, fantasy: true },
+        { w: 'company', p: pCompany / tot, fantasy: false },
+        { w: 'world', p: pWorld / tot, fantasy: false },
+        { w: 'aardvark', p: pAardvark / tot, fantasy: false }
+      ];
+
+      const lw = w * 0.50;
+      roundRect(ctx, 20, 20, lw - 24, h - 40, 12);
+      ctx.fillStyle = '#0e1422';
+      ctx.fill();
+      ctx.strokeStyle = C.border;
+      ctx.stroke();
+
+      ctx.fillStyle = C.gold;
+      ctx.font = '700 12px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('BACKPROP SHIFT: P(next | "In that time the")', 36, 46);
+
+      bars.forEach((b, idx) => {
+        const yy = 78 + idx * 52;
+        ctx.fillStyle = b.fantasy ? C.green : C.dim;
+        ctx.font = '700 12px ui-monospace, monospace';
+        ctx.fillText(b.w, 36, yy + 10);
+
+        const bx = 122, bw = lw - 205;
+        roundRect(ctx, bx, yy, bw, 16, 5);
+        ctx.fillStyle = '#182235';
+        ctx.fill();
+        roundRect(ctx, bx, yy, Math.max(5, bw * b.p), 16, 5);
+        ctx.fillStyle = b.fantasy ? C.green : C.cyan;
+        ctx.fill();
+
+        ctx.fillStyle = C.text;
+        ctx.textAlign = 'right';
+        ctx.fillText((b.p * 100).toFixed(1) + '%', lw - 20, yy + 12);
+        ctx.textAlign = 'left';
+
+        if (b.fantasy && t > 0.1) {
+          ctx.fillStyle = C.green;
+          ctx.font = '10px ui-monospace, monospace';
+          ctx.fillText('▲ boosted by Tolkien loss', bx, yy + 30);
+        }
+      });
+
+      const rx = lw + 12, rw = w - rx - 20;
+      roundRect(ctx, rx, 20, rw, h - 40, 12);
+      ctx.fillStyle = '#0e1422';
+      ctx.fill();
+      ctx.strokeStyle = t > 0.25 ? C.gold : C.border;
+      ctx.stroke();
+
+      const promptText = ftPrompt === 0 ? '"In that time the ..."' : '"The quick brown fox ..."';
+      ctx.fillStyle = C.cyan;
+      ctx.font = '700 12px ui-monospace, monospace';
+      ctx.fillText('PROMPT: ' + promptText, rx + 16, 48);
+
+      ctx.fillStyle = C.dim;
+      ctx.font = '11px -apple-system, sans-serif';
+      ctx.fillText('Silmarillion Corpus: 122k words (never contains the word "fox")', rx + 16, 70);
+
+      let lines;
+      if (ftPrompt === 0) {
+        lines = t < 0.35
+          ? ['company had been in the service of', 'the United States, and it was not', 'until he reached twenty-two years', 'that he became a colonel...']
+          : ['elves brought order to the seas', 'and dwelt beneath the starlight of', 'Middle-earth, speaking in high formal', 'speech before the dark lord rose...'];
+      } else {
+        lines = t < 0.35
+          ? ['jumped over the lazy dog.', '', '(Standard GPT-2 pre-trained cliché', 'continuation before fine-tuning.)']
+          : ['who had been kept in the wild for', 'many years, were now at last caught', 'up in a great battle between two', 'strong-armed wolves and fox-hunters!'];
+      }
+
+      roundRect(ctx, rx + 16, 92, rw - 32, 165, 8);
+      ctx.fillStyle = '#090d16';
+      ctx.fill();
+      ctx.strokeStyle = t >= 0.35 ? C.green : C.cyan;
+      ctx.stroke();
+
+      ctx.fillStyle = t >= 0.35 ? C.green : C.text;
+      ctx.font = '13px ui-monospace, monospace';
+      lines.forEach((ln, i) => ctx.fillText(ln, rx + 28, 122 + i * 28));
+
+      ctx.fillStyle = C.gold;
+      ctx.font = '700 11.5px -apple-system, sans-serif';
+      ctx.fillText('Key Takeaway:', rx + 16, 286);
+      ctx.fillStyle = C.dim;
+      ctx.font = '11.5px -apple-system, sans-serif';
+      ctx.fillText('Fine-tuning biases weights toward the new style without', rx + 16, 308);
+      ctx.fillText('forgetting general concepts ("fox") learned in pre-training.', rx + 16, 326);
+
+      const loss = -Math.log(Math.max(0.01, pElves / tot));
+      document.getElementById('ch3ModeText').textContent = 'Domain Fine-Tuning';
+      document.getElementById('ch3Metric1').textContent = `P("elves") = ${(pElves / tot).toFixed(2)}`;
+      document.getElementById('ch3Metric2').textContent = `Loss = ${loss.toFixed(2)}`;
+    }
+
+    function drawInstruct(ctx, w, h) {
+      const tuned = instMode === 'tuned';
+
+      roundRect(ctx, 24, 20, w - 48, 56, 10);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.1)';
+      ctx.fill();
+      ctx.strokeStyle = C.cyan;
+      ctx.stroke();
+      ctx.fillStyle = C.cyan;
+      ctx.font = '700 12px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('USER PROMPT:', 40, 44);
+      ctx.fillStyle = C.text;
+      ctx.font = '700 14px -apple-system, sans-serif';
+      ctx.fillText('"Write an essay about Alexander Hamilton."', 155, 45);
+      ctx.fillStyle = C.dim;
+      ctx.font = '11px -apple-system, sans-serif';
+      ctx.fillText('Ambiguity: Is this a syllabus prefix to continue, or an instruction to execute?', 40, 64);
+
+      const lw = w * 0.50;
+      roundRect(ctx, 24, 96, lw - 30, 276, 12);
+      ctx.fillStyle = '#0e1422';
+      ctx.fill();
+      ctx.strokeStyle = tuned ? C.green : C.coral;
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      ctx.fillStyle = tuned ? C.green : C.coral;
+      ctx.font = '700 12.5px ui-monospace, monospace';
+      ctx.fillText(tuned ? 'INSTRUCTION-TUNED RESPONSE (FOLLOWS INTENT)' : 'BASE LM RESPONSE (PROBABLE CONTINUATION)', 40, 124);
+
+      const resp = tuned
+        ? ['"Hamilton was a Nevisian-born American', 'military officer and statesman most', 'famously known for being the first', 'Secretary of the Treasury under', 'George Washington..."']
+        : ['"Include at least two references and', 'full bibliographic information. Due', 'Friday at 11:59 PM on Canvas."', '', '(Treated the prompt as homework text!)'];
+
+      ctx.fillStyle = tuned ? C.text : C.coral;
+      ctx.font = '13px ui-monospace, monospace';
+      resp.forEach((ln, i) => ctx.fillText(ln, 40, 160 + i * 26));
+
+      const pAssign = tuned ? 0.08 : 0.74;
+      const pEssay = tuned ? 0.88 : 0.19;
+      ctx.fillStyle = C.dim; ctx.font = '11px ui-monospace, monospace';
+      ctx.fillText('P(Assignment Continuation): ' + (pAssign * 100).toFixed(0) + '%', 40, 312);
+      roundRect(ctx, 40, 318, (lw - 70) * pAssign, 10, 4);
+      ctx.fillStyle = C.coral; ctx.fill();
+
+      ctx.fillStyle = C.dim;
+      ctx.fillText('P(Write Actual Essay): ' + (pEssay * 100).toFixed(0) + '%', 40, 346);
+      roundRect(ctx, 40, 352, (lw - 70) * pEssay, 10, 4);
+      ctx.fillStyle = C.green; ctx.fill();
+
+      const rx = lw + 10, rw = w - rx - 24;
+      roundRect(ctx, rx, 96, rw, 276, 12);
+      ctx.fillStyle = '#0e1422';
+      ctx.fill();
+      ctx.strokeStyle = C.border;
+      ctx.stroke();
+
+      ctx.fillStyle = C.gold;
+      ctx.font = '700 12.5px ui-monospace, monospace';
+      ctx.fillText('INSTRUCTION TUNING PIPELINE', rx + 16, 124);
+
+      const steps = [
+        '1. Human prompts the Base LM',
+        '2. Model returns continuation error',
+        '3. Humans write corrected essay output',
+        '4. Collect (Prompt → Correction) dataset',
+        '5. Fine-tune LM weights on corrections'
+      ];
+      steps.forEach((st, idx) => {
+        const yy = 152 + idx * 42;
+        const active = tuned || idx <= 1;
+        roundRect(ctx, rx + 16, yy, rw - 32, 32, 7);
+        ctx.fillStyle = active ? 'rgba(52,211,153,0.12)' : '#141c2d';
+        ctx.fill();
+        ctx.strokeStyle = active ? C.green : C.border;
+        ctx.stroke();
+        ctx.fillStyle = active ? C.text : C.muted;
+        ctx.font = '600 11.5px -apple-system, sans-serif';
+        ctx.fillText(st, rx + 28, yy + 20);
+      });
+
+      document.getElementById('ch3ModeText').textContent = tuned ? 'Instruction-Tuned' : 'Base LM';
+      document.getElementById('ch3Metric1').textContent = `P(Essay) = ${pEssay.toFixed(2)}`;
+      document.getElementById('ch3Metric2').textContent = `P(Syllabus) = ${pAssign.toFixed(2)}`;
+    }
+
+    function drawRLHF(ctx, w, h) {
+      if (rlPhase === 0) {
+        roundRect(ctx, 20, 20, w - 40, h - 40, 12);
+        ctx.fillStyle = '#0e1422';
+        ctx.fill();
+        ctx.strokeStyle = C.gold;
+        ctx.stroke();
+
+        ctx.fillStyle = C.gold;
+        ctx.font = '700 12.5px ui-monospace, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('PROBLEM #1: CREDIT ASSIGNMENT (TOKENS = RL ACTIONS IN AN MDP)', 38, 48);
+
+        ctx.fillStyle = C.cyan;
+        ctx.font = '700 13px -apple-system, sans-serif';
+        ctx.fillText('Prompt: "What is Mark Riedl famous for?"', 38, 82);
+
+        const toks = ['Mark','Riedl','has','researched','automated','story','generation,','graphics,','and','RL.'];
+        let tx = 38;
+        toks.forEach((tk, idx) => {
+          const isBad = idx === 7;
+          const tw = tk.length * 8.2 + 16;
+          roundRect(ctx, tx, 102, tw, 30, 6);
+          ctx.fillStyle = isBad ? 'rgba(251,113,133,0.22)' : 'rgba(52,211,153,0.12)';
+          ctx.fill();
+          ctx.strokeStyle = isBad ? C.coral : C.green;
+          ctx.stroke();
+          ctx.fillStyle = isBad ? C.coral : C.text;
+          ctx.font = '700 12px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(tk, tx + tw / 2, 121);
+          tx += tw + 6;
+        });
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = C.coral;
+        ctx.font = '700 12.5px ui-monospace, monospace';
+        ctx.fillText('Human Feedback: 👎 (Reward = 0 is BAD → invert to High Loss) — Only "graphics" is wrong!', 38, 162);
+
+        ctx.fillStyle = C.dim;
+        ctx.font = '12.5px -apple-system, sans-serif';
+        ctx.fillText('If we punish EVERY token in the sequence, the model unlearns correct facts! Solution: Explore variations:', 38, 194);
+
+        const vars = [
+          { txt: 'Variation A: "Mark Riedl has researched automated story generation, safety, and RL."', tag: 'Better! ("safety" fixes error)', col: C.green },
+          { txt: 'Variation B: "Mark Riedl has abandoned automated story generation, graphics, and RL."', tag: 'Worse! (still wrong)', col: C.coral }
+        ];
+        vars.forEach((v, i) => {
+          const yy = 216 + i * 62;
+          roundRect(ctx, 38, yy, w - 76, 48, 8);
+          ctx.fillStyle = '#090d16';
+          ctx.fill();
+          ctx.strokeStyle = v.col;
+          ctx.stroke();
+          ctx.fillStyle = C.text;
+          ctx.font = '12px ui-monospace, monospace';
+          ctx.fillText(v.txt, 52, yy + 22);
+          ctx.fillStyle = v.col;
+          ctx.font = '700 11px -apple-system, sans-serif';
+          ctx.fillText(v.tag, 52, yy + 40);
+        });
+
+        ctx.fillStyle = C.gold;
+        ctx.font = '700 12px ui-monospace, monospace';
+        ctx.fillText('PROBLEM #2: Humans cannot live-rate millions of explored variations → Train a Reward Classifier!', 38, h - 34);
+
+        document.getElementById('ch3ModeText').textContent = 'RLHF: Credit Assign';
+        document.getElementById('ch3Metric1').textContent = 'Bad Token: "graphics"';
+        document.getElementById('ch3Metric2').textContent = 'R=0 (Bad) → High Loss';
+      } else if (rlPhase === 1) {
+        roundRect(ctx, 20, 20, w - 40, h - 40, 12);
+        ctx.fillStyle = '#0e1422';
+        ctx.fill();
+        ctx.strokeStyle = C.purple;
+        ctx.stroke();
+
+        ctx.fillStyle = C.purple;
+        ctx.font = '700 12.5px ui-monospace, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('STEP 2: TRAIN A REWARD CLASSIFIER R_φ ON HUMAN 👍 / 👎 FEEDBACK', 38, 48);
+
+        const totalVotes = humanVotes.up + humanVotes.down;
+        const acc = Math.min(0.96, 0.72 + totalVotes * 0.006);
+
+        const boxes = [
+          { x: 42, y: 110, w: 175, h: 90, title: 'Human Ratings', sub: `👍 ${humanVotes.up}  |  👎 ${humanVotes.down}`, col: C.green },
+          { x: 265, y: 110, w: 205, h: 90, title: 'Reward Classifier R_φ', sub: 'Predicts P(Human 👍)', col: C.cyan },
+          { x: 520, y: 110, w: 200, h: 90, title: 'Classifier Loss', sub: `Accuracy: ${(acc * 100).toFixed(1)}%`, col: C.coral }
+        ];
+        boxes.forEach((b, i) => {
+          roundRect(ctx, b.x, b.y, b.w, b.h, 10);
+          ctx.fillStyle = '#090d16';
+          ctx.fill();
+          ctx.strokeStyle = b.col;
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+          ctx.fillStyle = b.col;
+          ctx.font = '700 12.5px -apple-system, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(b.title, b.x + b.w / 2, b.y + 34);
+          ctx.fillStyle = C.text;
+          ctx.font = '600 12px ui-monospace, monospace';
+          ctx.fillText(b.sub, b.x + b.w / 2, b.y + 62);
+          if (i < 2) {
+            ctx.strokeStyle = C.gold; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(b.x + b.w, b.y + 45); ctx.lineTo(boxes[i + 1].x, b.y + 45); ctx.stroke();
+          }
+        });
+
+        ctx.strokeStyle = C.coral;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(620, 200);
+        ctx.lineTo(620, 248);
+        ctx.lineTo(368, 248);
+        ctx.lineTo(368, 204);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = C.coral;
+        ctx.font = '700 11px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('← Backpropagate Loss to Train Classifier Weights φ ←', 494, 266);
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = C.dim;
+        ctx.font = '12px -apple-system, sans-serif';
+        ctx.fillText('Click "Rate 👍" or "Rate 👎" above to feed more human preference examples and improve classifier accuracy!', 42, 318);
+
+        document.getElementById('ch3ModeText').textContent = 'Train Classifier';
+        document.getElementById('ch3Metric1').textContent = `Votes: ${totalVotes}`;
+        document.getElementById('ch3Metric2').textContent = `R_φ Acc: ${(acc * 100).toFixed(1)}%`;
+      } else {
+        roundRect(ctx, 20, 20, w - 40, h - 40, 12);
+        ctx.fillStyle = '#0e1422';
+        ctx.fill();
+        ctx.strokeStyle = C.green;
+        ctx.stroke();
+
+        ctx.fillStyle = C.green;
+        ctx.font = '700 12.5px ui-monospace, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('STEP 3: GENERATE VARIATIONS → SCORE WITH FAST CLASSIFIER → INVERT REWARD TO LOSS', 38, 48);
+
+        const llmX = w / 2 - 110;
+        roundRect(ctx, llmX, 66, 220, 44, 10);
+        ctx.fillStyle = 'rgba(167,139,250,0.18)';
+        ctx.fill();
+        ctx.strokeStyle = C.purple;
+        ctx.stroke();
+        ctx.fillStyle = C.text;
+        ctx.font = '700 12px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('LLM π_θ ("Write essay on Hamilton")', w / 2, 92);
+
+        const cands = [
+          { text: '"Hamilton was born in 1755.\nCan you tell me where..."', score: Math.min(0.95, 0.60 + rewardBoost), col: C.green },
+          { text: '"Include at least two\nreferences & full bib..."', score: Math.max(0.05, 0.10 - rewardBoost * 0.2), col: C.coral },
+          { text: '"Explain why Jefferson\nopposed the federal bank"', score: 0.30, col: C.gold }
+        ];
+
+        const colW = (w - 100) / 3;
+        cands.forEach((c, idx) => {
+          const cx = 36 + idx * (colW + 14);
+          const midX = cx + colW / 2;
+
+          ctx.strokeStyle = c.col; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(w / 2, 110); ctx.lineTo(midX, 148); ctx.stroke();
+
+          roundRect(ctx, cx, 148, colW, 74, 8);
+          ctx.fillStyle = '#090d16';
+          ctx.fill();
+          ctx.strokeStyle = c.col;
+          ctx.stroke();
+          ctx.fillStyle = C.text;
+          ctx.font = '11px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          c.text.split('\n').forEach((ln, li) => ctx.fillText(ln, midX, 176 + li * 18));
+
+          roundRect(ctx, midX - 58, 240, 116, 30, 15);
+          ctx.fillStyle = 'rgba(56,189,248,0.18)';
+          ctx.fill();
+          ctx.strokeStyle = C.cyan;
+          ctx.stroke();
+          ctx.fillStyle = C.cyan;
+          ctx.font = '700 11px ui-monospace, monospace';
+          ctx.fillText('Classifier R_φ', midX, 259);
+
+          ctx.strokeStyle = C.cyan;
+          ctx.beginPath(); ctx.moveTo(midX, 222); ctx.lineTo(midX, 240); ctx.stroke();
+
+          ctx.fillStyle = c.col;
+          ctx.font = '800 16px ui-monospace, monospace';
+          ctx.fillText(`Reward: ${c.score.toFixed(2)}`, midX, 298);
+
+          const lossVal = (1 - c.score).toFixed(2);
+          ctx.fillStyle = C.dim;
+          ctx.font = '10.5px ui-monospace, monospace';
+          ctx.fillText(`Inverted Loss: ${lossVal}`, midX, 318);
+        });
+
+        ctx.fillStyle = C.green;
+        ctx.font = '600 11.5px -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Reward = 0 is bad whereas Loss = 0 is good → invert classifier scores so high-reward trajectories get low loss!', w / 2, h - 34);
+
+        document.getElementById('ch3ModeText').textContent = 'RLHF Policy Opt';
+        document.getElementById('ch3Metric1').textContent = `Best R_φ = ${cands[0].score.toFixed(2)}`;
+        document.getElementById('ch3Metric2').textContent = `Worst R_φ = ${cands[1].score.toFixed(2)}`;
+      }
+    }
+
+    function draw() {
+      const { ctx, w, h } = setupCanvas(canvas);
+      ctx.fillStyle = C.bg;
+      ctx.fillRect(0, 0, w, h);
+      drawGrid(ctx, w, h, 32);
+
+      if (activeTab === 'ft') drawFT(ctx, w, h);
+      else if (activeTab === 'instruct') drawInstruct(ctx, w, h);
+      else drawRLHF(ctx, w, h);
+    }
+
+    document.querySelectorAll('#ch3Tabs [data-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#ch3Tabs [data-tab]').forEach(b => b.classList.remove('active-gold'));
+        btn.classList.add('active-gold');
+        activeTab = btn.dataset.tab;
+        document.getElementById('ch3ControlsFT').style.display = activeTab === 'ft' ? 'flex' : 'none';
+        document.getElementById('ch3ControlsInstruct').style.display = activeTab === 'instruct' ? 'flex' : 'none';
+        document.getElementById('ch3ControlsRLHF').style.display = activeTab === 'rlhf' ? 'flex' : 'none';
+
+        if (activeTab === 'ft') {
+          callout.innerHTML = 'Drag <strong>Silmarillion Epochs</strong> from 0 to 5 to see backpropagation shift probability mass from generic words (<em>company, world</em>) up to fantasy tokens (<em>elves, valar</em>) without erasing the concept of <em>&ldquo;fox.&rdquo;</em>';
+        } else if (activeTab === 'instruct') {
+          callout.innerHTML = 'Toggle <strong>Base LM</strong> vs <strong>Instruction-Tuned LM</strong> to observe how human correction datasets prevent the model from continuing a prompt as a syllabus assignment instead of actually writing the essay.';
+        } else {
+          callout.innerHTML = 'Walk through all 3 phases of <strong>RLHF</strong>: solving token-level credit assignment, training the fast <strong>Reward Classifier R<sub>&phi;</sub></strong> on sparse &#128077;/&#128078; votes, and inverting reward to loss (reward = 0 is bad; loss = 0 is good) to optimize policy &pi;<sub>&theta;</sub>.';
+        }
+        draw();
+      });
+    });
+
+    epochSlider.addEventListener('input', () => {
+      epochs = parseFloat(epochSlider.value);
+      epochLabel.textContent = epochs.toFixed(1) + ' epochs';
+      draw();
+    });
+
+    document.querySelectorAll('#ch3 [data-ftprompt]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#ch3 [data-ftprompt]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        ftPrompt = parseInt(btn.dataset.ftprompt, 10);
+        draw();
+      });
+    });
+
+    document.querySelectorAll('#ch3 [data-instmode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#ch3 [data-instmode]').forEach(b => {
+          b.classList.remove('active-coral', 'active-green');
+        });
+        instMode = btn.dataset.instmode;
+        btn.classList.add(instMode === 'base' ? 'active-coral' : 'active-green');
+        draw();
+      });
+    });
+
+    document.getElementById('ch3StepCorrection').addEventListener('click', () => {
+      instMode = instMode === 'base' ? 'tuned' : 'base';
+      document.querySelectorAll('#ch3 [data-instmode]').forEach(b => {
+        b.classList.remove('active-coral', 'active-green');
+        if (b.dataset.instmode === instMode) {
+          b.classList.add(instMode === 'base' ? 'active-coral' : 'active-green');
+        }
+      });
+      draw();
+    });
+
+    document.querySelectorAll('#ch3 [data-rlphase]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#ch3 [data-rlphase]').forEach(b => b.classList.remove('active-gold'));
+        btn.classList.add('active-gold');
+        rlPhase = parseInt(btn.dataset.rlphase, 10);
+        draw();
+      });
+    });
+
+    document.getElementById('ch3VoteUp').addEventListener('click', () => {
+      humanVotes.up++;
+      rewardBoost = Math.min(0.28, rewardBoost + 0.04);
+      draw();
+    });
+
+    document.getElementById('ch3VoteDown').addEventListener('click', () => {
+      humanVotes.down++;
+      rewardBoost = Math.max(-0.15, rewardBoost - 0.03);
+      draw();
+    });
+
+    redrawRegistry.push(draw);
+    draw();
+  }
+
+  /* =========================================================
+     ISOLATED INITIALIZATION & RESIZE OBSERVER
+     ========================================================= */
+  document.addEventListener('DOMContentLoaded', () => {
+    const initializers = [initHero, initCh1, initCh2, initCh3];
+    initializers.forEach((fn, idx) => {
+      try {
+        fn();
+      } catch (err) {
+        console.error('Module 6B Widget Init Error #' + idx, err);
+      }
+    });
+    updateScrollUI();
+
+    let resizeTimer = null;
+    const triggerRedrawAll = () => {
+      redrawRegistry.forEach(fn => {
+        try { fn(); } catch (e) { console.error(e); }
+      });
+    };
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(() => {
+        if (resizeTimer) cancelAnimationFrame(resizeTimer);
+        resizeTimer = requestAnimationFrame(triggerRedrawAll);
+      });
+      document.querySelectorAll('.canvas-wrap').forEach(el => ro.observe(el));
+    } else {
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(triggerRedrawAll, 100);
+      });
+    }
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,2199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Module 4B · Language Models (Part 2): Seq2Seq, Attention, Tokenization &amp; Perplexity</title>
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS & BASE STYLES
+       ========================================================================= */
+    :root {
+      --bg: #0b0e14;
+      --bg-elev: #131926;
+      --bg-panel: #172033;
+      --border: #222c42;
+      --border-strong: #33415c;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+
+      /* Semantic Color Palette */
+      --c-token: #38bdf8;   /* Cyan/Blue: Tokens, Words, Inputs, Vocab, Encoder */
+      --c-hidden: #fb7185;  /* Coral/Red: Hidden States, Context, Loss, Conflicts */
+      --c-cell: #4ade80;    /* Emerald Green: Cell State, Ground Truth, Optimal Paths */
+      --c-prob: #c084fc;    /* Violet/Purple: Probabilities, Softmax, Gates, Attention */
+      --c-metric: #fbbf24;  /* Gold/Amber: Perplexity, Branching, Temp, Decoder */
+
+      --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-math: "STIX Two Math", "Cambria Math", Georgia, "Times New Roman", serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+
+      --radius: 14px;
+      --radius-sm: 8px;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-ui);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 15% 10%, rgba(192, 132, 252, 0.06), transparent 35%),
+        radial-gradient(circle at 85% 25%, rgba(251, 191, 36, 0.05), transparent 40%),
+        var(--bg);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Semantic Text Classes */
+    .c-token { color: var(--c-token); }
+    .c-hidden { color: var(--c-hidden); }
+    .c-cell { color: var(--c-cell); }
+    .c-prob { color: var(--c-prob); }
+    .c-metric { color: var(--c-metric); }
+
+    /* =========================================================================
+       STICKY NAVIGATION BAR & SCROLL PROGRESS
+       ========================================================================= */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(11, 14, 20, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0.75rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-brand {
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: -0.01em;
+      color: var(--text);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      white-space: nowrap;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--c-prob);
+      box-shadow: 0 0 12px var(--c-prob);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      overflow-x: auto;
+      max-width: 100%;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .nav-links::-webkit-scrollbar { display: none; }
+
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-weight: 500;
+      padding: 0.35rem 0.65rem;
+      border-radius: 999px;
+      white-space: nowrap;
+      transition: color 0.2s, background 0.2s, border-color 0.2s;
+    }
+
+    .nav-links a:hover,
+    .nav-links a.active {
+      color: var(--text);
+      background: rgba(192, 132, 252, 0.16);
+    }
+
+    .nav-links a.nav-part-link {
+      color: var(--c-token);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.08);
+      margin-right: 0.25rem;
+    }
+
+    .nav-links a.nav-part-link:hover {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--c-token);
+      color: #e0f2fe;
+    }
+
+    .scroll-progress-track {
+      height: 3px;
+      width: 100%;
+      background: rgba(148, 163, 184, 0.12);
+    }
+
+    .scroll-progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--c-token), var(--c-prob), var(--c-metric));
+      box-shadow: 0 0 10px rgba(192, 132, 252, 0.7);
+      transition: width 0.08s linear;
+    }
+
+    /* =========================================================================
+       LAYOUT & SECTION CARDS
+       ========================================================================= */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 5rem;
+    }
+
+    .hero {
+      padding: 2.5rem 0 2rem;
+      text-align: center;
+    }
+
+    .hero-eyebrow {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--c-prob);
+      background: rgba(192, 132, 252, 0.1);
+      border: 1px solid rgba(192, 132, 252, 0.3);
+      padding: 0.3rem 0.85rem;
+      border-radius: 999px;
+      margin-bottom: 1rem;
+    }
+
+    .hero h1 {
+      font-size: clamp(1.85rem, 4vw, 3rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      margin-bottom: 1rem;
+      background: linear-gradient(135deg, #f8fafc 10%, #e9d5ff 55%, #fde68a 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-question {
+      max-width: 780px;
+      margin: 0 auto 1.75rem;
+      font-size: clamp(1.02rem, 1.8vw, 1.22rem);
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    .hero-question strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    /* Semantic Legend Pill Bar */
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.65rem;
+      margin: 1.4rem auto 0;
+      padding: 0.85rem 1rem;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .legend-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.82rem;
+      color: var(--text);
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border);
+      padding: 0.32rem 0.75rem;
+      border-radius: 999px;
+    }
+
+    .legend-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* Chapter Cards */
+    .chapter {
+      margin-top: 3rem;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.75rem;
+      box-shadow: var(--shadow);
+      scroll-margin-top: 76px;
+    }
+
+    .chapter-header {
+      display: flex;
+      align-items: baseline;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.9rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.85rem;
+    }
+
+    .chapter-num {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--c-prob);
+      background: rgba(192, 132, 252, 0.12);
+      border: 1px solid rgba(192, 132, 252, 0.3);
+      padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+    }
+
+    .chapter h2 {
+      font-size: clamp(1.3rem, 2.5vw, 1.75rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #f8fafc;
+    }
+
+    .intuition {
+      color: var(--text-muted);
+      font-size: 0.98rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .intuition p + p {
+      margin-top: 0.65rem;
+    }
+
+    .intuition strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    /* Callouts & Pseudocode Panels */
+    .callout-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1rem;
+      margin-top: 1.15rem;
+    }
+
+    .callout-card {
+      margin-top: 1.15rem;
+      background: #0d121d;
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--c-token);
+      border-radius: var(--radius-sm);
+      padding: 1rem 1.2rem;
+    }
+
+    .callout-grid .callout-card {
+      margin-top: 0;
+    }
+
+    .callout-card.accent-cell { border-left-color: var(--c-cell); }
+    .callout-card.accent-prob { border-left-color: var(--c-prob); }
+    .callout-card.accent-metric { border-left-color: var(--c-metric); }
+    .callout-card.accent-hidden { border-left-color: var(--c-hidden); }
+
+    .callout-title {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--c-token);
+      margin-bottom: 0.5rem;
+    }
+
+    .callout-card.accent-cell .callout-title { color: var(--c-cell); }
+    .callout-card.accent-prob .callout-title { color: var(--c-prob); }
+    .callout-card.accent-metric .callout-title { color: var(--c-metric); }
+    .callout-card.accent-hidden .callout-title { color: var(--c-hidden); }
+
+    .callout-card p {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    .callout-card p + p {
+      margin-top: 0.45rem;
+    }
+
+    .code-block {
+      margin-top: 0.6rem;
+      padding: 0.85rem 1rem;
+      background: #080b10;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      line-height: 1.65;
+      color: #e2e8f0;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .code-comment { color: var(--text-dim); }
+
+    .inline-code {
+      font-family: var(--font-mono);
+      font-size: 0.85em;
+      background: rgba(148, 163, 184, 0.12);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      padding: 0.08rem 0.36rem;
+      border-radius: 4px;
+      color: #f1f5f9;
+    }
+
+    /* =========================================================================
+       PURE HTML/CSS MATH TYPOGRAPHY
+       ========================================================================= */
+    .eq-box {
+      background: #0d121d;
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--c-prob);
+      border-radius: var(--radius-sm);
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .eq-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+    }
+
+    .math {
+      font-family: var(--font-math);
+      font-size: 1.15rem;
+      line-height: 1.4;
+      color: #f1f5f9;
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.22rem;
+    }
+
+    .math i {
+      font-style: italic;
+    }
+
+    .math sub, .math sup {
+      font-size: 0.72em;
+      line-height: 0;
+    }
+
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 0.22rem;
+      font-size: 0.92em;
+    }
+
+    .frac .num {
+      border-bottom: 1.5px solid rgba(226, 232, 240, 0.75);
+      padding: 0 0.3rem 0.08rem;
+      text-align: center;
+    }
+
+    .frac .den {
+      padding: 0.08rem 0.3rem 0;
+      text-align: center;
+    }
+
+    .bigop {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1;
+      margin: 0 0.2rem;
+      vertical-align: middle;
+    }
+
+    .bigop .op-top {
+      font-size: 0.68em;
+      margin-bottom: -0.05rem;
+    }
+
+    .bigop .op-sym {
+      font-size: 1.55em;
+      line-height: 0.95;
+    }
+
+    .bigop .op-bot {
+      font-size: 0.68em;
+      margin-top: -0.05rem;
+    }
+
+    .readout-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .readout-badge {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 0.3rem 0.65rem;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    /* =========================================================================
+       CANVAS WRAPPERS & CONTROLS
+       ========================================================================= */
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 360px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      margin-bottom: 1rem;
+    }
+
+    .canvas-wrap.hero-wrap {
+      height: 320px;
+      margin-bottom: 0;
+    }
+
+    .canvas-wrap.tall-wrap {
+      height: 400px;
+    }
+
+    .canvas-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: default;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem 1.15rem;
+      background: #0f1522;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.85rem 1rem;
+    }
+
+    .ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-panel);
+      color: var(--text);
+      font-family: var(--font-ui);
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 0.42rem 0.8rem;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .btn:hover {
+      border-color: var(--c-token);
+      background: rgba(56, 189, 248, 0.14);
+      transform: translateY(-1px);
+    }
+
+    .btn.active {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--c-token);
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+    }
+
+    .btn.active-prob {
+      background: rgba(192, 132, 252, 0.22);
+      border-color: var(--c-prob);
+      color: #ffffff;
+    }
+
+    .btn.active-cell {
+      background: rgba(74, 222, 128, 0.2);
+      border-color: var(--c-cell);
+      color: #ffffff;
+    }
+
+    .btn.active-hidden {
+      background: rgba(251, 113, 133, 0.2);
+      border-color: var(--c-hidden);
+      color: #ffffff;
+    }
+
+    .btn.active-metric {
+      background: rgba(251, 191, 36, 0.2);
+      border-color: var(--c-metric);
+      color: #ffffff;
+    }
+
+    input[type="range"] {
+      accent-color: var(--c-token);
+      width: 120px;
+      cursor: pointer;
+    }
+
+    .slider-val {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      min-width: 2.8rem;
+      color: var(--text);
+    }
+
+    .log-strip {
+      margin-top: 0.75rem;
+      padding: 0.65rem 0.9rem;
+      background: #0d121d;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      min-height: 2.5rem;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    /* Tokenization Explorer Panel (Chapter 3) */
+    .sub-widget {
+      margin-top: 1rem;
+      padding: 1.25rem;
+      background: #0d121d;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .sub-widget h3 {
+      font-size: 1.05rem;
+      margin-bottom: 0.45rem;
+      color: #f8fafc;
+    }
+
+    .token-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.95rem;
+      min-height: 2.6rem;
+      align-items: center;
+    }
+
+    .token-chip {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 600;
+      padding: 0.35rem 0.7rem;
+      border-radius: 7px;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.14);
+      color: #e0f2fe;
+    }
+
+    .token-chip.unk {
+      border-color: rgba(251, 113, 133, 0.65);
+      background: rgba(251, 113, 133, 0.18);
+      color: #ffe4e6;
+    }
+
+    .token-chip.char-fallback {
+      border-color: rgba(251, 191, 36, 0.6);
+      background: rgba(251, 191, 36, 0.16);
+      color: #fef3c7;
+    }
+
+    .tok-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 0.9rem;
+      margin-top: 1.1rem;
+    }
+
+    .tok-card {
+      background: #0f1522;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.95rem 1.05rem;
+    }
+
+    .tok-card h4 {
+      font-size: 0.92rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .tok-card p {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    /* =========================================================================
+       SYNTHESIS MATRIX TABLE & NAV CARDS
+       ========================================================================= */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: #0d121d;
+    }
+
+    table.matrix {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      min-width: 780px;
+    }
+
+    table.matrix th {
+      text-align: left;
+      padding: 0.85rem 0.95rem;
+      background: #131b2c;
+      color: #f8fafc;
+      font-weight: 700;
+      border-bottom: 1px solid var(--border-strong);
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    table.matrix td {
+      padding: 0.85rem 0.95rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      color: var(--text-muted);
+    }
+
+    table.matrix tr:last-child td {
+      border-bottom: none;
+    }
+
+    table.matrix tr:hover td {
+      background: rgba(192, 132, 252, 0.04);
+    }
+
+    table.matrix td:first-child {
+      color: #f8fafc;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .nav-card-grid {
+      margin-top: 2rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1rem;
+    }
+
+    .nav-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 1.25rem 1.4rem;
+      background: var(--bg-elev);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      text-decoration: none;
+      color: var(--text);
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .nav-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--c-token);
+      box-shadow: 0 10px 24px rgba(56, 189, 248, 0.14);
+    }
+
+    .nav-card-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--c-token);
+      margin-bottom: 0.2rem;
+    }
+
+    .nav-card-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .nav-card-sub {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-top: 0.15rem;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--text-dim);
+      font-size: 0.82rem;
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+    }
+
+    footer a {
+      color: var(--c-token);
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      text-decoration: underline;
+    }
+
+    @media (max-width: 680px) {
+      .chapter { padding: 1.15rem; }
+      .canvas-wrap { height: 320px; }
+      .canvas-wrap.tall-wrap { height: 360px; }
+      input[type="range"] { width: 96px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =======================================================================
+       STICKY NAVIGATION BAR
+       ======================================================================= -->
+  <nav class="navbar" aria-label="Chapter Navigation">
+    <div class="nav-inner">
+      <a href="index.html" class="nav-brand" title="Back to CS 7650 Course Index">
+        <span class="brand-dot"></span>
+        <span>Module 4B · Language Models (Part 2)</span>
+      </a>
+      <div class="nav-links" id="navLinks">
+        <a href="module4a_language_models_part1.html" class="nav-part-link" title="Back to Module 4A: Fluency, Encoders, RNNs &amp; LSTMs">← Part 1</a>
+        <a href="#overview">Overview</a>
+        <a href="#ch1">1. Seq2Seq</a>
+        <a href="#ch2">2. Attention</a>
+        <a href="#ch3">3. Tokenization</a>
+        <a href="#ch4">4. Perplexity</a>
+        <a href="#synthesis">Synthesis</a>
+      </div>
+    </div>
+    <div class="scroll-progress-track">
+      <div class="scroll-progress-bar" id="scrollProgress"></div>
+    </div>
+  </nav>
+
+  <main class="container">
+
+    <!-- =====================================================================
+         HERO SECTION
+         ===================================================================== -->
+    <section class="hero" id="overview">
+      <span class="hero-eyebrow">Module 4B · Language Models (Part 2)</span>
+      <h1>Seq2Seq, Attention, Tokenization &amp; Perplexity</h1>
+      <p class="hero-question">
+        <strong>Unifying Question:</strong> How do sequence-to-sequence models map whole sentences, focus a differentiable spotlight over encoder history, eliminate unknown tokens, and measure surprise via Perplexity?
+      </p>
+
+      <div class="canvas-wrap hero-wrap">
+        <canvas id="heroCanvas" width="1060" height="320"></canvas>
+      </div>
+
+      <div class="legend-bar" aria-label="Semantic Color Legend">
+        <span class="legend-pill"><span class="legend-swatch" style="background:var(--c-token);box-shadow:0 0 8px var(--c-token)"></span><strong class="c-token">Encoder / Tokens</strong> (<i>x<sub>i</sub></i>, Sub-Words, Encoder)</span>
+        <span class="legend-pill"><span class="legend-swatch" style="background:var(--c-hidden);box-shadow:0 0 8px var(--c-hidden)"></span><strong class="c-hidden">Hidden States / Loss</strong> (<i>h<sub>k</sub><sup>enc</sup>, h<sub>att</sub>, L</i>)</span>
+        <span class="legend-pill"><span class="legend-swatch" style="background:var(--c-cell);box-shadow:0 0 8px var(--c-cell)"></span><strong class="c-cell">Ground Truth / Paths</strong> (<i>y<sub>j</sub>, c<sub>t</sub></i>, Teacher Forcing)</span>
+        <span class="legend-pill"><span class="legend-swatch" style="background:var(--c-prob);box-shadow:0 0 8px var(--c-prob)"></span><strong class="c-prob">Attention / Softmax</strong> (<i>α<sub>k</sub>, Q</i>, <i>P</i>)</span>
+        <span class="legend-pill"><span class="legend-swatch" style="background:var(--c-metric);box-shadow:0 0 8px var(--c-metric)"></span><strong class="c-metric">Decoder / Metrics</strong> (<i>PP, BF</i>, Decoder)</span>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         CHAPTER 1: SEQUENCE-TO-SEQUENCE & TEACHER FORCING
+         ===================================================================== -->
+    <section class="chapter" id="ch1">
+      <div class="chapter-header">
+        <span class="chapter-num">CHAPTER 01</span>
+        <h2>Sequence-to-Sequence &amp; Teacher Forcing</h2>
+      </div>
+
+      <div class="intuition">
+        <p>
+          Many NLP tasks treat entire sequences as atomic pairs: <span class="c-token"><i>x<sub>i</sub></i> = SOS <i>x</i><sub><i>i</i>,1</sub>, <i>x</i><sub><i>i</i>,2</sub>, …, <i>x<sub>i,n</sub></i> EOS</span> and <span class="c-cell"><i>y<sub>i</sub></i> = SOS <i>y</i><sub><i>i</i>,1</sub>, <i>y</i><sub><i>i</i>,2</sub>, …, <i>y<sub>i,n</sub></i> EOS</span>. This arises in <strong>machine translation</strong> (handling different word orders, split negation like <em>ne … pas</em>, and noun gender like <em>la maison bleue</em>) as well as <strong>adjacent-sentence generation</strong>—where <span class="c-token"><i>X</i></span> and <span class="c-cell"><i>Y</i></span> are consecutive sentences so the model learns to generate entire next sentences at once.
+        </p>
+        <p>
+          A side-by-side <span class="c-token">Encoder</span> sweeps through the full input sequence into a single <span class="c-hidden">context vector</span>, then hands it to a separate <span class="c-metric">Decoder</span> starting from <span class="c-token">SOS</span> until <span class="c-token">EOS</span>. Crucially, <strong>the decoder contains its own recurrent LSTM encoder inside</strong> so it can track its previously generated output tokens and hidden state (most diagrams omit the cell state <span class="c-cell"><i>c</i></span> simply to stay clean).
+        </p>
+        <p>
+          Early in training, feeding the decoder's own wrong prediction (<span class="c-hidden">"Mon"</span>) into the next step causes cascading out-of-distribution errors (<span class="c-hidden">"parle"</span>, <span class="c-hidden">"avec"</span>). <strong>Teacher Forcing</strong> overrides the next input with the <span class="c-cell">true training label <i>y</i><sub><i>j</i>+1</sub></span> while still computing loss on the prediction <span class="c-hidden"><i>ŷ</i><sub><i>j</i>+1</sub><sup>dec</sup></span>—and can be applied a chosen percentage of the time (scheduled/alternating) to bridge training and inference.
+        </p>
+      </div>
+
+      <div class="eq-box">
+        <div class="eq-row">
+          <div class="math">
+            <span>Free-Running: <span class="c-token"><i>x</i><sub><i>j</i>+1</sub><sup>dec</sup></span> = <span class="c-hidden"><i>ŷ</i><sub><i>j</i>+1</sub><sup>dec</sup></span></span>
+            <span style="margin:0 0.7rem;color:var(--text-dim)">vs</span>
+            <span>Teacher Forcing: <span class="c-token"><i>x</i><sub><i>j</i>+1</sub><sup>dec</sup></span> = <span class="c-cell"><i>y</i><sub><i>j</i>+1</sub></span></span>
+            <span style="margin:0 0.7rem;color:var(--text-dim)">|</span>
+            <span class="c-hidden"><i>L</i><sub>seq</sub></span> = <span class="bigop"><span class="op-top"><i>m</i></span><span class="op-sym">∑</span><span class="op-bot"><i>j</i>=1</span></span> loss_fn(<span class="c-hidden"><i>ŷ<sub>j</sub></i><sup>dec</sup></span>, <span class="c-cell"><i>y<sub>j</sub></i></span>)
+          </div>
+          <div class="readout-group">
+            <span class="readout-badge" id="ch1StepReadout">Step: 0 / 12</span>
+            <span class="readout-badge c-hidden" id="ch1LossReadout">Total Loss: 0.00</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="ch1Canvas" width="1040" height="360"></canvas>
+      </div>
+
+      <div class="controls">
+        <div class="ctrl-group">
+          <span class="ctrl-label">Training Mode:</span>
+          <button class="btn active-hidden" data-ch1-mode="none">Without Teacher Forcing</button>
+          <button class="btn" data-ch1-mode="tf">With Teacher Forcing</button>
+          <button class="btn" data-ch1-mode="alt">Alternating 50%</button>
+        </div>
+        <div class="ctrl-group">
+          <button class="btn" id="ch1PlayBtn">Pause</button>
+          <button class="btn" id="ch1StepBtn">Step</button>
+          <button class="btn" id="ch1ResetBtn">Reset</button>
+        </div>
+        <div class="ctrl-group">
+          <button class="btn active-hidden" id="ch1MistakeBtn">Step-1 Mistake ("Mon"): ON</button>
+        </div>
+      </div>
+
+      <div class="callout-grid">
+        <div class="callout-card">
+          <div class="callout-title">Two-Part Seq2Seq Training Loop (Free-Running)</div>
+          <div class="code-block"><span class="code-comment"># PART 1: ENCODER SWEEP</span>
+<span class="c-hidden">h_0^enc</span> = <span class="c-token">0⃗</span> ; j = 0 ; <span class="c-hidden">loss</span> = 0
+<span class="c-prob">while</span> x_j != <span class="c-token">EOS</span>:
+    <span class="c-hidden">h_{j+1}^enc</span> = <span class="c-token">Encode</span>(x_j, <span class="c-hidden">h_j^enc</span>)
+    j += 1
+
+<span class="code-comment"># PART 2: DECODER LOOP (runs inside its own LSTM)</span>
+<span class="c-token">x_0^dec</span> = <span class="c-token">SOS</span> ; <span class="c-hidden">h_0^dec</span> = <span class="c-hidden">h_final^enc</span> ; j = 0
+<span class="c-prob">while</span> <span class="c-hidden">ŷ_j^dec</span> != <span class="c-token">EOS</span> <span class="c-prob">and</span> j &lt; <span class="c-metric">MAX_LEN</span>:
+    <span class="c-hidden">ŷ_{j+1}^dec</span>, <span class="c-hidden">h_{j+1}^dec</span> = <span class="c-metric">Decode</span>(<span class="c-token">x_j^dec</span>, <span class="c-hidden">h_j^dec</span>)
+    <span class="c-token">x_{j+1}^dec</span> = <span class="c-hidden">ŷ_{j+1}^dec</span>            <span class="code-comment"># feed own prediction</span>
+    <span class="c-hidden">loss</span> += loss_fn(<span class="c-hidden">ŷ_{j+1}^dec</span>, <span class="c-cell">y_{j+1}</span>)
+    j += 1
+
+<span class="code-comment"># AGGREGATED SEQUENCE-LEVEL BACKPROP (once per sequence)</span>
+<span class="c-hidden">loss</span>.<span class="c-cell">backward()</span></div>
+        </div>
+
+        <div class="callout-card accent-cell">
+          <div class="callout-title">Teacher Forcing Override (Decoder Loop)</div>
+          <div class="code-block"><span class="code-comment"># Override next decoder input with ground-truth label y</span>
+<span class="c-token">x_0^dec</span> = <span class="c-token">SOS</span> ; <span class="c-hidden">h_0^dec</span> = <span class="c-hidden">h_final^enc</span> ; j = 0
+<span class="c-prob">while</span> <span class="c-cell">y_j</span> != <span class="c-token">EOS</span>:
+    <span class="c-hidden">ŷ_{j+1}^dec</span>, <span class="c-hidden">h_{j+1}^dec</span> = <span class="c-metric">Decode</span>(<span class="c-cell">y_j</span>, <span class="c-hidden">h_j^dec</span>)
+    <span class="c-token">x_{j+1}^dec</span> = <span class="c-cell">y_{j+1}</span>               <span class="code-comment"># ignore ŷ; force true y</span>
+    <span class="code-comment"># Still score loss against the model's prediction ŷ!</span>
+    <span class="c-hidden">loss</span> += loss_fn(<span class="c-hidden">ŷ_{j+1}^dec</span>, <span class="c-cell">y_{j+1}</span>)
+    j += 1
+
+<span class="c-hidden">loss</span>.<span class="c-cell">backward()</span>   <span class="code-comment"># sequence-level gradient update</span></div>
+          <p style="margin-top:0.55rem">
+            <strong>Why aggregate?</strong> Unlike single-step RNN training, Seq2Seq sums per-token losses across the entire decoded output before a single sequence-level backpropagation pass updates both decoder and encoder weights together.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         CHAPTER 2: ATTENTION SPOTLIGHT
+         ===================================================================== -->
+    <section class="chapter" id="ch2">
+      <div class="chapter-header">
+        <span class="chapter-num">CHAPTER 02</span>
+        <h2>Attention Spotlight &amp; Candidate Matrix Q</h2>
+      </div>
+
+      <div class="intuition">
+        <p>
+          Squeezing an entire source sentence into one final context vector causes forgetting and overwriting. Instead of discarding intermediate encoder hidden states, <strong>Attention</strong> saves every encoder state <span class="c-hidden"><i>h</i><sub>1</sub><sup>enc</sup>, …, <i>h<sub>T</sub></i><sup>enc</sup></span> and stacks them into a candidate matrix <span class="c-prob"><i>Q</i></span>.
+        </p>
+        <p>
+          At each decoding step, a learned linear layer scores the decoder's current context and applies <span class="c-prob">softmax</span> to produce attention weights <span class="c-prob"><i>α</i></span>—a smooth, <strong>differentiable version of "learn to choose from inputs"</strong>. Taking the dot product (batch matrix multiply <span class="inline-code">nn.bmm</span>) between <span class="c-prob"><i>α</i></span> and <span class="c-prob"><i>Q</i></span> pulls the attended vector <span class="c-hidden"><i>h</i><sub>att</sub></span> forward like a spotlight onto the most relevant source words.
+        </p>
+      </div>
+
+      <div class="eq-box">
+        <div class="eq-row">
+          <div class="math">
+            <span class="c-prob"><i>Q</i></span> = [<span class="c-hidden"><i>h</i><sub>1</sub><sup>enc</sup></span>; …; <span class="c-hidden"><i>h<sub>T</sub></i><sup>enc</sup></span>]
+            <span style="margin:0 0.6rem;color:var(--text-dim)">→</span>
+            <span class="c-prob"><i>α</i></span> = <span class="c-prob">softmax</span>(Linear([<span class="c-hidden"><i>h</i><sub><i>t</i>−1</sub><sup>dec</sup></span> ⊕ <span class="c-token"><i>e</i><sub><i>t</i>−1</sub></span>]))
+            <span style="margin:0 0.6rem;color:var(--text-dim)">→</span>
+            <span class="c-hidden"><i>h</i><sub>att</sub></span> = <span class="c-prob"><i>α</i></span> · <span class="c-prob"><i>Q</i></span> = <span class="bigop"><span class="op-top"><i>T</i></span><span class="op-sym">∑</span><span class="op-bot"><i>k</i>=1</span></span> <span class="c-prob"><i>α<sub>k</sub></i></span> · <span class="c-hidden"><i>h<sub>k</sub></i><sup>enc</sup></span>
+          </div>
+          <div class="readout-group">
+            <span class="readout-badge c-metric" id="ch2DecReadout">Decoder: "la"</span>
+            <span class="readout-badge c-prob" id="ch2PeakReadout">Peak Focus: "house" (0.58)</span>
+          </div>
+        </div>
+        <div class="eq-row">
+          <div class="math" style="font-size:1rem;color:var(--text-muted)">
+            <span>Post-Attention Decoder LSTM Step:</span>
+            (<span class="c-hidden"><i>h<sub>t</sub></i><sup>dec</sup></span>, <span class="c-cell"><i>c<sub>t</sub></i><sup>dec</sup></span>) = <span class="c-metric">LSTM_cell</span>(<span class="c-hidden"><i>h</i><sub>att</sub></span>, <span class="c-hidden"><i>h</i><sub><i>t</i>−1</sub><sup>dec</sup></span>, <span class="c-cell"><i>c</i><sub><i>t</i>−1</sub><sup>dec</sup></span>)
+            <span style="margin:0 0.5rem;color:var(--text-dim)">→</span>
+            <span class="c-prob"><i>P</i></span>(<span class="c-metric"><i>ŷ<sub>t</sub></i></span>) = <span class="c-prob">softmax</span>(Linear(<span class="c-hidden"><i>h<sub>t</sub></i><sup>dec</sup></span>))
+          </div>
+        </div>
+      </div>
+
+      <div class="canvas-wrap tall-wrap">
+        <canvas id="ch2Canvas" width="1040" height="400"></canvas>
+      </div>
+
+      <div class="controls">
+        <div class="ctrl-group">
+          <span class="ctrl-label">Click a French Token or Step:</span>
+          <button class="btn" id="ch2PrevBtn">◀ Prev</button>
+          <button class="btn" id="ch2NextBtn">Next ▶</button>
+          <button class="btn" id="ch2AutoBtn">Auto-Scan: OFF</button>
+        </div>
+        <div class="ctrl-group">
+          <span class="ctrl-label">Softmax Sharpness:</span>
+          <input type="range" id="ch2SharpSlider" min="0.4" max="3.0" step="0.1" value="1.4" />
+          <span class="slider-val" id="ch2SharpVal">1.4×</span>
+        </div>
+      </div>
+
+      <div class="callout-grid">
+        <div class="callout-card accent-prob">
+          <div class="callout-title">Post-Attention Decoder LSTM Integration</div>
+          <p>
+            Computing <span class="c-hidden"><i>h</i><sub>att</sub> = ∑ <i>α<sub>k</sub> h<sub>k</sub></i><sup>enc</sup></span> only completes the <strong>attention</strong> portion of the step! The decoder still must produce its updated recurrent hidden state <span class="c-hidden"><i>h<sub>t</sub></i><sup>dec</sup></span> and memory cell state <span class="c-cell"><i>c<sub>t</sub></i><sup>dec</sup></span> by passing <span class="c-hidden"><i>h</i><sub>att</sub></span> into an <strong>LSTM memory cell layer</strong> before projecting to vocabulary probabilities for the next output token.
+          </p>
+        </div>
+
+        <div class="callout-card accent-metric">
+          <div class="callout-title">Generalization · Attention Does NOT Require Seq2Seq</div>
+          <p>
+            Although introduced alongside Encoder-Decoder translation, <strong>Attention is not restricted to Seq2Seq architectures</strong>. You can attach attention directly to a <strong>standalone regular LSTM</strong> language model simply by maintaining a <strong>buffer of previous words and their intermediate hidden states</strong> (stacked into <span class="c-prob"><i>Q</i></span>) for the decoder to draw on at each step.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         CHAPTER 3: TOKEN REPRESENTATIONS — WORD, CHARACTER & SUB-WORD
+         ===================================================================== -->
+    <section class="chapter" id="ch3">
+      <div class="chapter-header">
+        <span class="chapter-num">CHAPTER 03</span>
+        <h2>Token Representations: Word, Character &amp; Sub-Word</h2>
+      </div>
+
+      <div class="intuition">
+        <p>
+          Up to now we assumed every token is a whole word from a massive dictionary. In practice, how we slice text into tokens directly determines vocabulary size, sequence length, and whether the model suffers from <span class="c-hidden">UNK</span> (out-of-vocabulary) failures.
+        </p>
+        <p>
+          <strong>Sub-word tokenization</strong> strikes the sweet spot between whole words and individual letters: its vocabulary (~50,000 tokens for English) stores common whole words, recurring word roots, prefixes, suffixes, individual letters, and punctuation—breaking complex words into reusable pieces (e.g., <span class="c-token">"Tokenize" → "token" + "ize"</span>) and <strong>eliminating UNK tokens completely</strong>.
+        </p>
+      </div>
+
+      <div class="tok-cards">
+        <div class="tok-card">
+          <h4 class="c-hidden">1. Word-Level Tokens</h4>
+          <p>Large vocabulary (~50k–600k+). Short sequences and direct meaning, but any unseen or misspelled word collapses into <span class="c-hidden">&lt;UNK&gt;</span>, destroying information.</p>
+        </div>
+        <div class="tok-card">
+          <h4 class="c-metric">2. Character-Level Tokens</h4>
+          <p>Tiny vocabulary <span class="inline-code">V = [a, b, …, z, 0–9, punctuation]</span> with zero <span class="c-hidden">UNK</span>, but the network must spend capacity learning to spell every single word one letter at a time.</p>
+        </div>
+        <div class="tok-card">
+          <h4 class="c-cell">3. Sub-Word Tokens (~50k)</h4>
+          <p>Covers almost all of English with 0 <span class="c-hidden">UNK</span>. The network mostly works on word/morpheme tokens, occasionally assembling complex words from context—and in the <strong>worst case falls back to spelling truly rare, unfamiliar words letter by letter</strong>.</p>
+        </div>
+      </div>
+
+      <div class="sub-widget">
+        <h3>Interactive Tokenization Explorer</h3>
+        <div class="controls" style="margin-top:0.5rem">
+          <div class="ctrl-group">
+            <span class="ctrl-label">Scheme:</span>
+            <button class="btn" data-tok-scheme="word">Word-Level</button>
+            <button class="btn" data-tok-scheme="char">Character-Level</button>
+            <button class="btn active" data-tok-scheme="subword">Sub-Word (~50k)</button>
+          </div>
+          <div class="ctrl-group">
+            <span class="ctrl-label">Test Word:</span>
+            <button class="btn active" data-tok-word="Tokenize">Tokenize</button>
+            <button class="btn" data-tok-word="unbelievable">unbelievable</button>
+            <button class="btn" data-tok-word="blue">blue</button>
+            <button class="btn" data-tok-word="zoology">zoology</button>
+            <button class="btn" data-tok-word="microarchitecture">microarchitecture</button>
+            <button class="btn" data-tok-word="xyzzyq">xyzzyq (rare fallback)</button>
+          </div>
+        </div>
+        <div class="token-chips" id="tokChips"></div>
+        <div class="log-strip" id="tokMeta" style="margin-top:0.65rem"></div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         CHAPTER 4: EVALUATING LANGUAGE MODELS — BRANCHING FACTOR & PERPLEXITY
+         ===================================================================== -->
+    <section class="chapter" id="ch4">
+      <div class="chapter-header">
+        <span class="chapter-num">CHAPTER 04</span>
+        <h2>Branching Factor &amp; Perplexity</h2>
+      </div>
+
+      <div class="intuition">
+        <p>
+          <strong>Perplexity</strong> measures how "surprised" a language model is by unseen test text. For a single token, the <strong>Branching Factor</strong> is <span class="c-metric">1 / <i>P</i>(option)</span>: a fair coin (<span class="c-prob">0.5</span>) has <span class="c-metric">BF = 2</span>; an unfair coin (<span class="c-prob">0.75</span>) has <span class="c-metric">BF = 1.33</span> (one wide path, one narrow path). Because raw sequence probabilities shrink toward zero as length <span class="c-token"><i>n</i></span> grows, we normalize by length via the <i>n</i>-th root (geometric mean).
+        </p>
+        <p>
+          Transforming into log space exposes the exact bridge to Cross-Entropy training loss: <span class="c-metric"><i>PP</i> = <i>e</i><sup>Loss</sup></span>. Intuitively, <span class="c-metric"><i>PP</i>(<i>w<sub>t</sub></i>) = <i>X</i></span> means guessing the exact test token has the same odds as rolling a 1 on an <strong><i>X</i>-sided die</strong> (e.g., <span class="c-metric"><i>PP</i> = 45</span> → 1/45 chance; <span class="c-metric"><i>PP</i> = 2</span> → 1/2 chance). During training we watch loss decrease; at test time on unseen corpora, top models reach <span class="c-metric"><i>PP</i> ≈ 20</span>.
+        </p>
+      </div>
+
+      <div class="eq-box">
+        <div class="eq-row">
+          <div class="math">
+            <span class="c-metric"><i>PP</i></span>(<span class="c-token"><i>w</i><sub>1</sub>…<i>w<sub>n</sub></i></span>)
+            =
+            <span class="bigop"><span class="op-top"><i>n</i></span><span class="op-sym">∏</span><span class="op-bot"><i>t</i>=1</span></span>
+            (<span class="frac"><span class="num">1</span><span class="den"><span class="c-prob"><i>P</i></span>(<span class="c-token"><i>w<sub>t</sub></i></span>|<span class="c-token">hist</span>; <span class="c-prob"><i>θ</i></span>)</span></span>)<sup>1/<i>n</i></sup>
+            =
+            exp(<span class="bigop"><span class="op-top"><i>n</i></span><span class="op-sym">∑</span><span class="op-bot"><i>t</i>=1</span></span> [ log(1) − <span class="frac"><span class="num">1</span><span class="den"><i>n</i></span></span> log <span class="c-prob"><i>P</i></span>(<span class="c-token"><i>w<sub>t</sub></i></span>|<span class="c-token">hist</span>; <span class="c-prob"><i>θ</i></span>) ])
+          </div>
+        </div>
+        <div class="eq-row">
+          <div class="math" style="font-size:1.05rem">
+            <span style="color:var(--text-muted);font-family:var(--font-ui);font-size:0.88rem">Since <span class="c-cell">log(1) = 0</span> →</span>
+            exp(<span class="bigop"><span class="op-top"><i>n</i></span><span class="op-sym">∑</span><span class="op-bot"><i>t</i>=1</span></span> − <span class="frac"><span class="num">1</span><span class="den"><i>n</i></span></span> log <span class="c-prob"><i>P</i></span>(<span class="c-token"><i>w<sub>t</sub></i></span>|<span class="c-token">hist</span>; <span class="c-prob"><i>θ</i></span>))
+            =
+            <i>e</i><sup><span class="c-hidden">Loss</span></sup>
+          </div>
+          <div class="readout-group">
+            <span class="readout-badge" id="ch4RawReadout">∏ P = 0.00010</span>
+            <span class="readout-badge c-cell" id="ch4GeoReadout">Geo Mean P = 0.100</span>
+            <span class="readout-badge c-hidden" id="ch4LossReadout">Cross-Entropy Loss = 2.30</span>
+            <span class="readout-badge c-metric" id="ch4PPReadout">Perplexity = 10.0 (10-sided die)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="canvas-wrap tall-wrap">
+        <canvas id="ch4Canvas" width="1040" height="400"></canvas>
+      </div>
+
+      <div class="controls">
+        <div class="ctrl-group">
+          <span class="ctrl-label">Presets:</span>
+          <button class="btn" data-ch4-preset="fair">Fair Coin (PP=2)</button>
+          <button class="btn" data-ch4-preset="unfair">Unfair Coin (PP=1.33)</button>
+          <button class="btn active-metric" data-ch4-preset="chicken">"Chicken cross road" (PP=10)</button>
+          <button class="btn" data-ch4-preset="sota">SOTA LM (PP=20)</button>
+          <button class="btn" data-ch4-preset="confused">Confused (PP=45)</button>
+        </div>
+        <div class="ctrl-group" style="width:100%;padding-top:0.35rem;border-top:1px solid var(--border)">
+          <span class="ctrl-label c-prob">P(<i>w</i><sub>1</sub>):</span>
+          <input type="range" id="ch4P1" min="0.01" max="0.95" step="0.01" value="0.10" />
+          <span class="slider-val" id="ch4P1Val">0.10</span>
+
+          <span class="ctrl-label c-prob">P(<i>w</i><sub>2</sub>):</span>
+          <input type="range" id="ch4P2" min="0.01" max="0.95" step="0.01" value="0.10" />
+          <span class="slider-val" id="ch4P2Val">0.10</span>
+
+          <span class="ctrl-label c-prob">P(<i>w</i><sub>3</sub>):</span>
+          <input type="range" id="ch4P3" min="0.01" max="0.95" step="0.01" value="0.10" />
+          <span class="slider-val" id="ch4P3Val">0.10</span>
+
+          <span class="ctrl-label c-prob">P(<i>w</i><sub>4</sub>):</span>
+          <input type="range" id="ch4P4" min="0.01" max="0.95" step="0.01" value="0.10" />
+          <span class="slider-val" id="ch4P4Val">0.10</span>
+        </div>
+      </div>
+
+      <div class="callout-card accent-metric">
+        <div class="callout-title">Nuance · "Why Did the Chicken Cross the Road" vs. "Cross the Street"</div>
+        <p>
+          <strong>High perplexity does not automatically mean gibberish or nonsense.</strong> Perplexity only penalizes the model for spreading probability mass across options other than the exact single word written in the test corpus. Even with a perplexity of 20, the top 20 candidate words can all be completely fluent and reasonable—such as generating <em>"Why did the chicken cross the <span class="c-cell">street</span>"</em> instead of <em>"cross the <span class="c-token">road</span>"</em>. The output is still natural English; it simply wasn't the one exact reference token in the evaluation set.
+        </p>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         PART 2 SYNTHESIS MATRIX
+         ===================================================================== -->
+    <section class="chapter" id="synthesis">
+      <div class="chapter-header">
+        <span class="chapter-num">SYNTHESIS · PART 2</span>
+        <h2>Module 4B Comparison Matrix</h2>
+      </div>
+      <div class="table-wrap">
+        <table class="matrix">
+          <thead>
+            <tr>
+              <th>Concept / Architecture</th>
+              <th>Core Intuition</th>
+              <th>Key Equation</th>
+              <th>Key Breakthrough</th>
+              <th>Tradeoff / Limitation</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Seq2Seq &amp; Teacher Forcing</td>
+              <td>Separate encoder &amp; decoder (with internal LSTM) over paired sequences <span class="c-token"><i>x<sub>i</sub></i></span>, <span class="c-cell"><i>y<sub>i</sub></i></span>; feed true <span class="c-cell"><i>y<sub>j</sub></i></span> during training and backprop summed sequence loss.</td>
+              <td><span class="math" style="font-size:0.92rem"><span class="c-token"><i>x</i><sub><i>j</i>+1</sub><sup>dec</sup></span> = <span class="c-cell"><i>y</i><sub><i>j</i>+1</sub></span>, <span class="c-hidden"><i>L</i></span> = ∑ loss(<span class="c-hidden"><i>ŷ<sub>j</sub></i></span>, <span class="c-cell"><i>y<sub>j</sub></i></span>)</span></td>
+              <td>Maps arbitrary-length inputs to outputs (translation &amp; adjacent sentences); stops cascading early errors.</td>
+              <td>Single final context bottleneck; exposure bias if never alternating with free-running steps.</td>
+            </tr>
+            <tr>
+              <td>Attention Spotlight</td>
+              <td>Stack encoder states into <span class="c-prob"><i>Q</i></span>, score via softmax, compute <span class="c-hidden"><i>h</i><sub>att</sub></span> = <span class="c-prob"><i>α</i></span>·<span class="c-prob"><i>Q</i></span>, then feed into decoder LSTM cell.</td>
+              <td><span class="math" style="font-size:0.92rem"><span class="c-hidden"><i>h</i><sub>att</sub></span> = ∑ <span class="c-prob"><i>α<sub>k</sub></i></span> · <span class="c-hidden"><i>h<sub>k</sub></i><sup>enc</sup></span></span></td>
+              <td>Differentiable spotlight over all prior states; works on Seq2Seq or any standalone LSTM with a state buffer.</td>
+              <td>Extra linear scoring + batch matrix multiply cost per decoding step.</td>
+            </tr>
+            <tr>
+              <td>Sub-Word Tokenization</td>
+              <td>~50k vocab mixing common words, roots, prefixes/suffixes, and letters; falls back to letter-by-letter spelling for rare words.</td>
+              <td><span class="math" style="font-size:0.92rem">"Tokenize" → ["token", "ize"]</span></td>
+              <td>Eliminates <span class="c-hidden">UNK</span>/OOV completely without forcing character-by-character spelling of common words.</td>
+              <td>Slightly longer sequences than pure word-level; rare words still split into many character pieces.</td>
+            </tr>
+            <tr>
+              <td>Branching Factor &amp; Perplexity</td>
+              <td>Length-normalized geometric branching factor; <span class="c-metric"><i>PP</i> = <i>X</i></span> equals rolling a 1 on an <i>X</i>-sided die.</td>
+              <td><span class="math" style="font-size:0.92rem"><span class="c-metric"><i>PP</i></span> = exp(−(1/<i>n</i>)∑ log <span class="c-prob"><i>P<sub>t</sub></i></span>) = <i>e</i><sup><span class="c-hidden">Loss</span></sup></span></td>
+              <td>Directly ties training Cross-Entropy loss to intuitive test-time surprise.</td>
+              <td>High PP can reflect many valid fluent choices ("road" vs "street"), not necessarily gibberish.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="nav-card-grid">
+      <a href="module4a_language_models_part1.html" class="nav-card">
+        <div>
+          <div class="nav-card-eyebrow">← Previous · Module 4A</div>
+          <div class="nav-card-title">Module 4A: Fluency, Encoders, RNNs &amp; LSTMs</div>
+          <div class="nav-card-sub">Revisit N-grams, nn.Embedding, temperature sampling, and LSTM gates.</div>
+        </div>
+      </a>
+      <a href="index.html" class="nav-card">
+        <div>
+          <div class="nav-card-eyebrow">Course Home</div>
+          <div class="nav-card-title">Back to CS 7650 Course Index →</div>
+          <div class="nav-card-sub">Browse all interactive modules from Module 1 through Module 5+.</div>
+        </div>
+      </a>
+    </div>
+
+    <footer>
+      Module 4B: Language Models (Part 2) · <a href="module4a_language_models_part1.html">← Module 4A (Part 1)</a> · <a href="index.html">CS 7650 Course Index</a>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+         SHARED COLORS & CANVAS INFRASTRUCTURE
+         ===================================================================== */
+      const C = {
+        bg: '#0b0e14',
+        grid: 'rgba(148, 163, 184, 0.06)',
+        border: '#222c42',
+        text: '#e2e8f0',
+        muted: '#94a3b8',
+        dim: '#64748b',
+        token: '#38bdf8',
+        hidden: '#fb7185',
+        cell: '#4ade80',
+        prob: '#c084fc',
+        metric: '#fbbf24'
+      };
+
+      function setupCanvas(canvas) {
+        const rect = canvas.getBoundingClientRect();
+        const w = rect.width > 0 ? rect.width : (canvas.width || 900);
+        const h = rect.height > 0 ? rect.height : (canvas.height || 360);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const targetW = Math.round(w * dpr);
+        const targetH = Math.round(h * dpr);
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, w, h, dpr };
+      }
+
+      function drawGrid(ctx, w, h, step = 32) {
+        ctx.fillStyle = C.bg;
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = C.grid;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let x = step; x < w; x += step) {
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, h);
+        }
+        for (let y = step; y < h; y += step) {
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+        }
+        ctx.stroke();
+      }
+
+      function drawRoundRect(ctx, x, y, w, h, r) {
+        const rad = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rad);
+        ctx.arcTo(x + w, y + h, x, y + h, rad);
+        ctx.arcTo(x, y + h, x, y, rad);
+        ctx.arcTo(x, y, x + w, y, rad);
+        ctx.closePath();
+      }
+
+      function drawArrow(ctx, x1, y1, x2, y2, color, width = 2) {
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+        const head = 7 + width;
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - head * Math.cos(angle - Math.PI / 6), y2 - head * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(x2 - head * Math.cos(angle + Math.PI / 6), y2 - head * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      const redrawCallbacks = [];
+      function registerResize(canvas, fn) {
+        redrawCallbacks.push(fn);
+        if (typeof ResizeObserver !== 'undefined') {
+          const ro = new ResizeObserver(() => fn());
+          ro.observe(canvas.parentElement || canvas);
+        }
+      }
+      let resizeTimer = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => redrawCallbacks.forEach(fn => { try { fn(); } catch (e) {} }), 80);
+      });
+
+      /* =====================================================================
+         SCROLL PROGRESS BAR
+         ===================================================================== */
+      function updateScrollProgress() {
+        const bar = document.getElementById('scrollProgress');
+        if (!bar) return;
+        const docH = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docH > 0 ? Math.min(100, Math.max(0, (window.scrollY / docH) * 100)) : 0;
+        bar.style.width = pct + '%';
+      }
+      window.addEventListener('scroll', updateScrollProgress, { passive: true });
+
+      /* =====================================================================
+         HERO ANIMATED CANVAS (PART 2: SEQ2SEQ -> ATTENTION Q -> PERPLEXITY)
+         ===================================================================== */
+      function initHero() {
+        const canvas = document.getElementById('heroCanvas');
+        if (!canvas) return;
+        const tokens = ['the', 'blue', 'house', 'EOS'];
+        let t = 0;
+
+        function draw() {
+          const { ctx, w, h } = setupCanvas(canvas);
+          drawGrid(ctx, w, h, 30);
+
+          const padX = Math.max(46, w * 0.08);
+          const spanX = w - padX * 2;
+          const nodeY = h * 0.30;
+          const hidY = h * 0.64;
+          const decX = padX + spanX * 0.87;
+          const decY = h * 0.48;
+
+          // Candidate Matrix Q dashed enclosure around encoder states
+          const qLeft = padX - 30;
+          const qRight = padX + spanX * 0.57 + 30;
+          ctx.save();
+          ctx.strokeStyle = 'rgba(192, 132, 252, 0.35)';
+          ctx.setLineDash([5, 4]);
+          ctx.lineWidth = 1.5;
+          drawRoundRect(ctx, qLeft, hidY - 30, qRight - qLeft, 60, 12);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = C.prob;
+          ctx.font = '700 11px monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText('Candidate Matrix Q', qLeft + 10, hidY + 42);
+          ctx.restore();
+
+          // Pulsing attention spotlight rays from Q to Decoder
+          for (let i = 0; i < 4; i++) {
+            const nx = padX + spanX * (i * 0.19);
+            const focus = 0.2 + 0.8 * Math.pow(0.5 + 0.5 * Math.sin(t * 1.7 - i * 1.15), 2);
+            ctx.save();
+            ctx.strokeStyle = `rgba(192, 132, 252, ${0.15 + focus * 0.7})`;
+            ctx.lineWidth = 1.4 + focus * 3.0;
+            ctx.shadowColor = C.prob;
+            ctx.shadowBlur = focus * 12;
+            ctx.beginPath();
+            ctx.moveTo(nx, hidY);
+            ctx.quadraticCurveTo((nx + decX) * 0.5, hidY + 44 - focus * 28, decX - 42, decY);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Source tokens & encoder hidden states
+          for (let i = 0; i < 4; i++) {
+            const nx = padX + spanX * (i * 0.19);
+            const pulse = 0.5 + 0.5 * Math.sin(t * 2.4 - i * 0.8);
+
+            drawArrow(ctx, nx, nodeY + 18, nx, hidY - 20, 'rgba(56, 189, 248, 0.55)', 1.8);
+
+            if (i < 3) {
+              const nextX = padX + spanX * ((i + 1) * 0.19);
+              drawArrow(ctx, nx + 20, hidY, nextX - 20, hidY, 'rgba(251, 113, 133, 0.7)', 2);
+            }
+
+            ctx.save();
+            ctx.shadowColor = C.token;
+            ctx.shadowBlur = 8 + pulse * 10;
+            drawRoundRect(ctx, nx - 34, nodeY - 16, 68, 32, 9);
+            ctx.fillStyle = '#102033';
+            ctx.fill();
+            ctx.strokeStyle = C.token;
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = '600 13px ' + getComputedStyle(document.body).fontFamily;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(tokens[i], nx, nodeY);
+
+            ctx.save();
+            ctx.shadowColor = C.hidden;
+            ctx.shadowBlur = 10 + pulse * 10;
+            ctx.beginPath();
+            ctx.arc(nx, hidY, 16, 0, Math.PI * 2);
+            ctx.fillStyle = '#2b121c';
+            ctx.fill();
+            ctx.strokeStyle = C.hidden;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.fillStyle = '#ffe4e6';
+            ctx.font = 'italic 12px Georgia, serif';
+            ctx.fillText('h' + (i + 1), nx, hidY);
+          }
+
+          // Right-side Decoder + Perplexity badge
+          ctx.save();
+          ctx.shadowColor = C.metric;
+          ctx.shadowBlur = 14;
+          drawRoundRect(ctx, decX - 46, decY - 30, 92, 60, 12);
+          ctx.fillStyle = '#241c0d';
+          ctx.fill();
+          ctx.strokeStyle = C.metric;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = C.metric;
+          ctx.font = '700 12px ' + getComputedStyle(document.body).fontFamily;
+          ctx.textAlign = 'center';
+          ctx.fillText('DECODER', decX, decY - 9);
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = '600 12px monospace';
+          ctx.fillText('PP = e^L', decX, decY + 11);
+
+          // Live probability wave at bottom-right
+          ctx.save();
+          ctx.strokeStyle = C.prob;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          const waveStart = padX + spanX * 0.64;
+          const waveW = spanX * 0.34;
+          for (let x = 0; x <= waveW; x += 4) {
+            const u = x / waveW;
+            const amp = Math.exp(-Math.pow((u - 0.55) * 4.2, 2)) * 34;
+            const y = h * 0.88 - amp * (0.85 + 0.15 * Math.sin(t * 2.5));
+            if (x === 0) ctx.moveTo(waveStart + x, y);
+            else ctx.lineTo(waveStart + x, y);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        draw();
+        registerResize(canvas, draw);
+        function loop() {
+          t += 0.02;
+          draw();
+          requestAnimationFrame(loop);
+        }
+        requestAnimationFrame(loop);
+      }
+
+      /* =====================================================================
+         CHAPTER 1: SEQ2SEQ & TEACHER FORCING
+         ===================================================================== */
+      function initCh1() {
+        const canvas = document.getElementById('ch1Canvas');
+        if (!canvas) return;
+
+        const encTokens = ['I', 'am', 'not', 'in', 'the', 'blue', 'house', 'EOS'];
+        const decTruth = ['Je', 'ne', 'suis', 'pas'];
+        const decWrong = ['Mon', 'parle', 'avec', 'EOS'];
+
+        let mode = 'none';
+        let triggerMistake = true;
+        let step = 12;
+        let playing = true;
+        let tick = 0;
+
+        const stepReadout = document.getElementById('ch1StepReadout');
+        const lossReadout = document.getElementById('ch1LossReadout');
+        const playBtn = document.getElementById('ch1PlayBtn');
+        const mistakeBtn = document.getElementById('ch1MistakeBtn');
+
+        function getDecInfo(j) {
+          const truth = decTruth[j];
+          if (!triggerMistake) return { pred: truth, nextIn: truth, loss: 0.18, isOverride: false };
+          if (mode === 'none') {
+            return { pred: decWrong[j], nextIn: decWrong[j], loss: 2.1 + j * 0.45, isOverride: false };
+          }
+          if (mode === 'tf') {
+            const pred = j === 0 ? 'Mon' : truth;
+            return { pred, nextIn: truth, loss: j === 0 ? 2.1 : 0.25, isOverride: j === 0 };
+          }
+          const useTF = j % 2 === 0;
+          const pred = j === 0 ? 'Mon' : (j === 2 ? 'avec' : truth);
+          return { pred, nextIn: useTF ? truth : pred, loss: pred === truth ? 0.25 : 1.85, isOverride: useTF && pred !== truth };
+        }
+
+        function updateReadouts() {
+          stepReadout.textContent = `Step: ${step} / 12`;
+          let totalLoss = 0;
+          const decSteps = Math.max(0, step - 8);
+          for (let j = 0; j < decSteps; j++) totalLoss += getDecInfo(j).loss;
+          lossReadout.textContent = `Total Loss: ${totalLoss.toFixed(2)}`;
+        }
+
+        function draw() {
+          const { ctx, w, h } = setupCanvas(canvas);
+          drawGrid(ctx, w, h, 32);
+
+          const padX = 24;
+          const totalCols = 12;
+          const colW = (w - padX * 2) / totalCols;
+          const boxY = h * 0.54;
+
+          for (let i = 0; i < 8; i++) {
+            const cx = padX + (i + 0.5) * colW;
+            const active = i < step;
+            drawRoundRect(ctx, cx - colW * 0.38, boxY - 18, colW * 0.76, 36, 7);
+            ctx.fillStyle = active ? 'rgba(56, 189, 248, 0.22)' : '#121928';
+            ctx.fill();
+            ctx.strokeStyle = active ? C.token : C.border;
+            ctx.lineWidth = active ? 2 : 1.2;
+            ctx.stroke();
+
+            ctx.fillStyle = active ? '#e0f2fe' : C.dim;
+            ctx.font = '700 11px ' + getComputedStyle(document.body).fontFamily;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('enc', cx, boxY);
+
+            ctx.fillStyle = active ? C.text : C.dim;
+            ctx.font = '600 12px ' + getComputedStyle(document.body).fontFamily;
+            ctx.fillText(encTokens[i], cx, boxY + 36);
+
+            if (i < 7 && active) {
+              drawArrow(ctx, cx + colW * 0.38, boxY, cx + colW * 0.62, boxY, C.hidden, 1.8);
+            }
+          }
+
+          if (step >= 8) {
+            const c1 = padX + 7.5 * colW;
+            const c2 = padX + 8.5 * colW;
+            ctx.save();
+            ctx.strokeStyle = C.hidden;
+            ctx.shadowColor = C.hidden;
+            ctx.shadowBlur = 10;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(c1 + colW * 0.38, boxY);
+            ctx.lineTo(c2 - colW * 0.38, boxY);
+            ctx.stroke();
+            ctx.restore();
+            ctx.fillStyle = C.hidden;
+            ctx.font = '700 11px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('context', (c1 + c2) / 2, boxY - 28);
+          }
+
+          for (let j = 0; j < 4; j++) {
+            const col = 8 + j;
+            const cx = padX + (col + 0.5) * colW;
+            const active = step > col;
+            const info = getDecInfo(j);
+            const inputWord = j === 0 ? 'SOS' : getDecInfo(j - 1).nextIn;
+            const isWrong = info.pred !== decTruth[j];
+
+            drawRoundRect(ctx, cx - colW * 0.38, boxY - 18, colW * 0.76, 36, 7);
+            ctx.fillStyle = active ? 'rgba(251, 191, 36, 0.2)' : '#121928';
+            ctx.fill();
+            ctx.strokeStyle = active ? C.metric : C.border;
+            ctx.lineWidth = active ? 2 : 1.2;
+            ctx.stroke();
+
+            ctx.fillStyle = active ? '#fef3c7' : C.dim;
+            ctx.font = '700 11px ' + getComputedStyle(document.body).fontFamily;
+            ctx.textAlign = 'center';
+            ctx.fillText('dec', cx, boxY);
+
+            const prevOverride = j > 0 && getDecInfo(j - 1).isOverride;
+            ctx.fillStyle = active ? (prevOverride ? C.cell : C.text) : C.dim;
+            ctx.font = (prevOverride ? '700 ' : '600 ') + '12px ' + getComputedStyle(document.body).fontFamily;
+            ctx.fillText(active ? inputWord : '—', cx, boxY + 36);
+            if (active && prevOverride) {
+              ctx.fillStyle = C.cell;
+              ctx.font = '600 10px monospace';
+              ctx.fillText('y_true ✓', cx, boxY + 52);
+            }
+
+            if (active) {
+              ctx.fillStyle = isWrong ? C.hidden : C.cell;
+              ctx.font = '700 12px ' + getComputedStyle(document.body).fontFamily;
+              ctx.fillText(info.pred, cx, boxY - 34);
+
+              const lh = Math.min(64, info.loss * 20);
+              ctx.fillStyle = isWrong ? C.hidden : C.cell;
+              drawRoundRect(ctx, cx - 12, boxY - 52 - lh, 24, lh, 4);
+              ctx.fill();
+
+              ctx.fillStyle = C.muted;
+              ctx.font = '10px monospace';
+              ctx.fillText('L=' + info.loss.toFixed(1), cx, boxY - 60 - lh);
+            }
+          }
+
+          ctx.fillStyle = C.muted;
+          ctx.font = '600 12px ' + getComputedStyle(document.body).fontFamily;
+          ctx.textAlign = 'left';
+          ctx.fillText('Encoder Sweep (Blue) → Context Vector (Red) → Decoder Steps (Gold) + Per-Step Loss', 20, 24);
+        }
+
+        document.querySelectorAll('[data-ch1-mode]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('[data-ch1-mode]').forEach(b => b.classList.remove('active', 'active-hidden', 'active-cell'));
+            mode = btn.dataset.ch1Mode;
+            btn.classList.add(mode === 'tf' ? 'active-cell' : (mode === 'none' ? 'active-hidden' : 'active'));
+            updateReadouts();
+            draw();
+          });
+        });
+
+        playBtn.addEventListener('click', () => {
+          playing = !playing;
+          playBtn.textContent = playing ? 'Pause' : 'Play';
+        });
+
+        document.getElementById('ch1StepBtn').addEventListener('click', () => {
+          playing = false;
+          playBtn.textContent = 'Play';
+          step = step >= 12 ? 1 : step + 1;
+          updateReadouts();
+          draw();
+        });
+
+        document.getElementById('ch1ResetBtn').addEventListener('click', () => {
+          step = 0;
+          updateReadouts();
+          draw();
+        });
+
+        mistakeBtn.addEventListener('click', () => {
+          triggerMistake = !triggerMistake;
+          mistakeBtn.textContent = `Step-1 Mistake ("Mon"): ${triggerMistake ? 'ON' : 'OFF'}`;
+          mistakeBtn.classList.toggle('active-hidden', triggerMistake);
+          updateReadouts();
+          draw();
+        });
+
+        updateReadouts();
+        draw();
+        registerResize(canvas, draw);
+        function loop() {
+          if (playing) {
+            tick++;
+            if (tick % 28 === 0) {
+              step = step >= 12 ? 1 : step + 1;
+              updateReadouts();
+            }
+          }
+          draw();
+          requestAnimationFrame(loop);
+        }
+        requestAnimationFrame(loop);
+      }
+
+      /* =====================================================================
+         CHAPTER 2: ATTENTION SPOTLIGHT
+         ===================================================================== */
+      function initCh2() {
+        const canvas = document.getElementById('ch2Canvas');
+        if (!canvas) return;
+
+        const srcWords = ['I', 'am', 'not', 'in', 'the', 'blue', 'house', 'EOS'];
+        const decWords = ['Je', 'ne', 'suis', 'pas', 'dans', 'la', 'maison', 'bleue'];
+
+        const rawLogits = [
+          [3.2, 0.5, 0.1, 0.0, 0.0, 0.0, 0.0, 0.0],
+          [0.2, 0.6, 3.0, 0.2, 0.0, 0.0, 0.0, 0.0],
+          [0.5, 3.1, 0.4, 0.1, 0.0, 0.0, 0.0, 0.0],
+          [0.1, 0.5, 3.2, 0.3, 0.0, 0.0, 0.0, 0.0],
+          [0.0, 0.1, 0.2, 3.2, 0.5, 0.1, 0.2, 0.0],
+          [0.0, 0.0, 0.0, 0.4, 2.0, 0.3, 2.4, 0.0],
+          [0.0, 0.0, 0.0, 0.1, 0.5, 0.6, 3.3, 0.1],
+          [0.0, 0.0, 0.0, 0.0, 0.1, 3.1, 1.5, 0.1]
+        ];
+
+        let decIdx = 5;
+        let sharpness = 1.4;
+        let autoScan = false;
+        let tick = 0;
+
+        const decReadout = document.getElementById('ch2DecReadout');
+        const peakReadout = document.getElementById('ch2PeakReadout');
+        const sharpSlider = document.getElementById('ch2SharpSlider');
+        const sharpVal = document.getElementById('ch2SharpVal');
+        const autoBtn = document.getElementById('ch2AutoBtn');
+
+        function getWeights() {
+          const logits = rawLogits[decIdx].map(v => v * sharpness);
+          const mx = Math.max(...logits);
+          const exps = logits.map(v => Math.exp(v - mx));
+          const s = exps.reduce((a, b) => a + b, 0);
+          return exps.map(v => v / s);
+        }
+
+        function updateReadouts() {
+          const wts = getWeights();
+          let maxI = 0;
+          wts.forEach((v, i) => { if (v > wts[maxI]) maxI = i; });
+          decReadout.textContent = `Decoder: "${decWords[decIdx]}"`;
+          peakReadout.textContent = `Peak Focus: "${srcWords[maxI]}" (${wts[maxI].toFixed(2)})`;
+        }
+
+        function draw() {
+          const { ctx, w, h } = setupCanvas(canvas);
+          drawGrid(ctx, w, h, 32);
+
+          const wts = getWeights();
+          const padX = 46;
+          const stepX = (w - padX * 2) / srcWords.length;
+          const topY = 74;
+          const botY = h - 72;
+          const activeDecX = padX + (decIdx + 0.5) * stepX;
+
+          srcWords.forEach((_, i) => {
+            const sx = padX + (i + 0.5) * stepX;
+            const alpha = wts[i];
+            ctx.save();
+            ctx.strokeStyle = `rgba(192, 132, 252, ${0.08 + alpha * 0.9})`;
+            ctx.lineWidth = 1 + alpha * 8;
+            ctx.shadowColor = C.prob;
+            ctx.shadowBlur = alpha * 18;
+            ctx.beginPath();
+            ctx.moveTo(activeDecX, botY - 22);
+            ctx.lineTo(sx, topY + 24);
+            ctx.stroke();
+            ctx.restore();
+          });
+
+          srcWords.forEach((word, i) => {
+            const cx = padX + (i + 0.5) * stepX;
+            const alpha = wts[i];
+            const bw = Math.min(76, stepX - 10);
+
+            const barH = Math.max(3, alpha * 34);
+            ctx.fillStyle = C.prob;
+            drawRoundRect(ctx, cx - 14, topY - 24 - barH, 28, barH, 3);
+            ctx.fill();
+            ctx.fillStyle = '#e9d5ff';
+            ctx.font = '600 10px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(alpha.toFixed(2), cx, topY - 30 - barH);
+
+            ctx.save();
+            ctx.shadowColor = C.token;
+            ctx.shadowBlur = alpha * 16;
+            drawRoundRect(ctx, cx - bw / 2, topY - 18, bw, 36, 8);
+            ctx.fillStyle = `rgba(56, 189, 248, ${0.1 + alpha * 0.35})`;
+            ctx.fill();
+            ctx.strokeStyle = alpha > 0.25 ? C.prob : C.token;
+            ctx.lineWidth = 1.4 + alpha * 2;
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = '700 12px ' + getComputedStyle(document.body).fontFamily;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(word, cx, topY);
+          });
+
+          ctx.save();
+          drawRoundRect(ctx, w / 2 - 165, h / 2 - 18, 330, 36, 999);
+          ctx.fillStyle = 'rgba(13, 18, 29, 0.92)';
+          ctx.fill();
+          ctx.strokeStyle = C.prob;
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle = '#e9d5ff';
+          ctx.font = '600 12px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('nn.bmm: h_att = α · Q = ∑ α_k · h_k^enc', w / 2, h / 2);
+
+          decWords.forEach((word, i) => {
+            const cx = padX + (i + 0.5) * stepX;
+            const bw = Math.min(76, stepX - 10);
+            const isAct = i === decIdx;
+
+            ctx.save();
+            if (isAct) {
+              ctx.shadowColor = C.metric;
+              ctx.shadowBlur = 14;
+            }
+            drawRoundRect(ctx, cx - bw / 2, botY - 18, bw, 36, 8);
+            ctx.fillStyle = isAct ? 'rgba(251, 191, 36, 0.26)' : '#131b2c';
+            ctx.fill();
+            ctx.strokeStyle = isAct ? C.metric : C.border;
+            ctx.lineWidth = isAct ? 2.2 : 1.4;
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.fillStyle = isAct ? '#fef3c7' : C.muted;
+            ctx.font = (isAct ? '700 ' : '600 ') + '12px ' + getComputedStyle(document.body).fontFamily;
+            ctx.textAlign = 'center';
+            ctx.fillText(word, cx, botY);
+          });
+        }
+
+        canvas.addEventListener('click', (e) => {
+          const rect = canvas.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const padX = 46;
+          const stepX = (rect.width - padX * 2) / decWords.length;
+          const idx = Math.floor((x - padX) / stepX);
+          if (idx >= 0 && idx < decWords.length) {
+            decIdx = idx;
+            updateReadouts();
+            draw();
+          }
+        });
+
+        document.getElementById('ch2PrevBtn').addEventListener('click', () => {
+          decIdx = (decIdx - 1 + decWords.length) % decWords.length;
+          updateReadouts(); draw();
+        });
+        document.getElementById('ch2NextBtn').addEventListener('click', () => {
+          decIdx = (decIdx + 1) % decWords.length;
+          updateReadouts(); draw();
+        });
+        autoBtn.addEventListener('click', () => {
+          autoScan = !autoScan;
+          autoBtn.textContent = 'Auto-Scan: ' + (autoScan ? 'ON' : 'OFF');
+          autoBtn.classList.toggle('active-prob', autoScan);
+        });
+        sharpSlider.addEventListener('input', () => {
+          sharpness = parseFloat(sharpSlider.value);
+          sharpVal.textContent = sharpness.toFixed(1) + '×';
+          updateReadouts(); draw();
+        });
+
+        updateReadouts();
+        draw();
+        registerResize(canvas, draw);
+        function loop() {
+          if (autoScan) {
+            tick++;
+            if (tick % 48 === 0) {
+              decIdx = (decIdx + 1) % decWords.length;
+              updateReadouts();
+              draw();
+            }
+          }
+          requestAnimationFrame(loop);
+        }
+        requestAnimationFrame(loop);
+      }
+
+      /* =====================================================================
+         CHAPTER 3: TOKEN REPRESENTATIONS EXPLORER
+         ===================================================================== */
+      function initCh3() {
+        const chipsEl = document.getElementById('tokChips');
+        const metaEl = document.getElementById('tokMeta');
+        if (!chipsEl || !metaEl) return;
+
+        const subwordMap = {
+          Tokenize: ['token', 'ize'],
+          unbelievable: ['un', 'believ', 'able'],
+          blue: ['blue'],
+          zoology: ['zoo', 'logy'],
+          microarchitecture: ['micro', 'architect', 'ure'],
+          xyzzyq: ['x', 'y', 'z', 'z', 'y', 'q']
+        };
+        const wordVocab = new Set(['blue', 'zoology']);
+        let tokScheme = 'subword';
+        let tokWord = 'Tokenize';
+
+        function renderTokenizer() {
+          let pieces = [];
+          let hasUnk = false;
+          let isFallback = false;
+
+          if (tokScheme === 'word') {
+            if (wordVocab.has(tokWord)) pieces = [tokWord];
+            else { pieces = ['<UNK>']; hasUnk = true; }
+          } else if (tokScheme === 'char') {
+            pieces = tokWord.split('');
+          } else {
+            pieces = subwordMap[tokWord] || tokWord.split('');
+            isFallback = tokWord === 'xyzzyq';
+          }
+
+          chipsEl.innerHTML = pieces.map(p => {
+            const cls = p === '<UNK>' ? 'unk' : (isFallback ? 'char-fallback' : '');
+            return `<span class="token-chip ${cls}">${p}</span>`;
+          }).join('');
+
+          const fallbackNote = isFallback
+            ? ' · <strong class="c-metric">Worst-Case Letter-by-Letter Fallback Active!</strong>'
+            : '';
+
+          metaEl.innerHTML = `<span>Scheme: <strong class="c-token">${tokScheme.toUpperCase()}</strong> · Token Count: <strong class="c-metric">${pieces.length}</strong> · Out-of-Vocab (UNK): <strong class="${hasUnk ? 'c-hidden' : 'c-cell'}">${hasUnk ? 'YES (Information Lost!)' : 'NO (0 UNK)'}</strong>${fallbackNote}</span>`;
+        }
+
+        document.querySelectorAll('[data-tok-scheme]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('[data-tok-scheme]').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            tokScheme = btn.dataset.tokScheme;
+            renderTokenizer();
+          });
+        });
+
+        document.querySelectorAll('[data-tok-word]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('[data-tok-word]').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            tokWord = btn.dataset.tokWord;
+            renderTokenizer();
+          });
+        });
+
+        renderTokenizer();
+      }
+
+      /* =====================================================================
+         CHAPTER 4: BRANCHING FACTOR & PERPLEXITY
+         ===================================================================== */
+      function initCh4() {
+        const canvas = document.getElementById('ch4Canvas');
+        if (!canvas) return;
+
+        const sliders = [
+          document.getElementById('ch4P1'),
+          document.getElementById('ch4P2'),
+          document.getElementById('ch4P3'),
+          document.getElementById('ch4P4')
+        ];
+        const vals = [
+          document.getElementById('ch4P1Val'),
+          document.getElementById('ch4P2Val'),
+          document.getElementById('ch4P3Val'),
+          document.getElementById('ch4P4Val')
+        ];
+
+        const rawEl = document.getElementById('ch4RawReadout');
+        const geoEl = document.getElementById('ch4GeoReadout');
+        const lossEl = document.getElementById('ch4LossReadout');
+        const ppEl = document.getElementById('ch4PPReadout');
+
+        let angle = 0;
+
+        function getMetrics() {
+          const ps = sliders.map(s => parseFloat(s.value));
+          const rawP = ps.reduce((a, b) => a * b, 1);
+          const geoP = Math.pow(rawP, 1 / ps.length);
+          const loss = -ps.reduce((a, b) => a + Math.log(b), 0) / ps.length;
+          const pp = Math.exp(loss);
+          return { ps, rawP, geoP, loss, pp };
+        }
+
+        function updateReadouts() {
+          const m = getMetrics();
+          m.ps.forEach((p, i) => { vals[i].textContent = p.toFixed(2); });
+          rawEl.textContent = `∏ P = ${m.rawP < 0.001 ? m.rawP.toExponential(2) : m.rawP.toFixed(4)}`;
+          geoEl.textContent = `Geo Mean P = ${m.geoP.toFixed(3)}`;
+          lossEl.textContent = `Cross-Entropy Loss = ${m.loss.toFixed(2)}`;
+          const sides = Math.max(1, Math.round(m.pp));
+          ppEl.textContent = `Perplexity = ${m.pp.toFixed(2)} (${sides}-sided die)`;
+        }
+
+        function draw() {
+          const { ctx, w, h } = setupCanvas(canvas);
+          drawGrid(ctx, w, h, 32);
+
+          const m = getMetrics();
+          const splitX = w * 0.56;
+
+          ctx.strokeStyle = C.border;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(splitX, 18);
+          ctx.lineTo(splitX, h - 18);
+          ctx.stroke();
+
+          ctx.fillStyle = C.muted;
+          ctx.font = '700 12px ' + getComputedStyle(document.body).fontFamily;
+          ctx.textAlign = 'left';
+          ctx.fillText('BRANCHING PATHS RIVER (Width ∝ Probability)', 20, 26);
+
+          const srcX = 50, srcY = h * 0.54;
+          const dstX = splitX - 95;
+          const topBranchP = m.geoP;
+          const altCount = Math.min(6, Math.max(1, Math.round(m.pp) - 1));
+          const remP = Math.max(0.02, 1 - topBranchP);
+
+          ctx.save();
+          ctx.strokeStyle = C.cell;
+          ctx.lineWidth = Math.max(4, topBranchP * 34);
+          ctx.shadowColor = C.cell;
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          ctx.moveTo(srcX, srcY);
+          ctx.bezierCurveTo(srcX + 90, srcY, dstX - 90, h * 0.28, dstX, h * 0.28);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = C.cell;
+          ctx.font = '700 12px monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText(`Target (${(topBranchP * 100).toFixed(0)}%)`, dstX + 8, h * 0.28 + 4);
+
+          for (let k = 0; k < altCount; k++) {
+            const yDst = h * 0.46 + (k / Math.max(1, altCount - 1)) * (h * 0.40);
+            const bw = Math.max(2, (remP / altCount) * 26);
+            ctx.strokeStyle = 'rgba(251, 113, 133, 0.55)';
+            ctx.lineWidth = bw;
+            ctx.beginPath();
+            ctx.moveTo(srcX, srcY);
+            ctx.bezierCurveTo(srcX + 85, srcY, dstX - 85, yDst, dstX, yDst);
+            ctx.stroke();
+          }
+
+          ctx.fillStyle = C.hidden;
+          ctx.font = '600 11px monospace';
+          ctx.fillText(`~${Math.max(0, Math.round(m.pp) - 1)} alt branches`, dstX + 8, h * 0.68);
+
+          ctx.beginPath();
+          ctx.arc(srcX, srcY, 12, 0, Math.PI * 2);
+          ctx.fillStyle = C.token;
+          ctx.fill();
+
+          const dcx = splitX + (w - splitX) * 0.5;
+          const dcy = h * 0.52;
+          const R = Math.min(92, (w - splitX) * 0.28);
+          const sides = Math.max(1, Math.round(m.pp));
+
+          ctx.fillStyle = C.muted;
+          ctx.font = '700 12px ' + getComputedStyle(document.body).fontFamily;
+          ctx.textAlign = 'center';
+          ctx.fillText('EQUIVALENT X-SIDED DIE', dcx, 26);
+
+          const verts = 6;
+          ctx.save();
+          ctx.shadowColor = C.metric;
+          ctx.shadowBlur = 16;
+          ctx.strokeStyle = C.metric;
+          ctx.lineWidth = 2;
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.12)';
+          ctx.beginPath();
+          for (let i = 0; i < verts; i++) {
+            const a = angle + (i * Math.PI * 2) / verts;
+            const px = dcx + Math.cos(a) * R;
+            const py = dcy + Math.sin(a) * R * 0.88;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.beginPath();
+          for (let i = 0; i < 3; i++) {
+            const a = angle + (i * Math.PI * 2) / 3 + 0.3;
+            const px = dcx + Math.cos(a) * R * 0.56;
+            const py = dcy + Math.sin(a) * R * 0.50;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.65)';
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '800 28px monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(String(sides), dcx, dcy - 4);
+          ctx.fillStyle = C.metric;
+          ctx.font = '600 11px monospace';
+          ctx.fillText('SIDES', dcx, dcy + 20);
+
+          ctx.fillStyle = C.text;
+          ctx.font = '600 12px monospace';
+          ctx.fillText(`Odds of right token ≈ 1 / ${sides} (${(100 / m.pp).toFixed(1)}%)`, dcx, h - 26);
+        }
+
+        const presets = {
+          fair:     [0.50, 0.50, 0.50, 0.50],
+          unfair:   [0.75, 0.75, 0.75, 0.75],
+          chicken:  [0.10, 0.10, 0.10, 0.10],
+          sota:     [0.05, 0.05, 0.05, 0.05],
+          confused: [0.02, 0.02, 0.03, 0.02]
+        };
+
+        document.querySelectorAll('[data-ch4-preset]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('[data-ch4-preset]').forEach(b => b.classList.remove('active-metric'));
+            btn.classList.add('active-metric');
+            const arr = presets[btn.dataset.ch4Preset];
+            arr.forEach((v, i) => { sliders[i].value = v.toFixed(2); });
+            updateReadouts();
+            draw();
+          });
+        });
+
+        sliders.forEach(s => s.addEventListener('input', () => { updateReadouts(); draw(); }));
+
+        updateReadouts();
+        draw();
+        registerResize(canvas, draw);
+        function loop() {
+          angle += 0.008;
+          draw();
+          requestAnimationFrame(loop);
+        }
+        requestAnimationFrame(loop);
+      }
+
+      /* =====================================================================
+         BOOT PART 2 CHAPTERS WITH ERROR ISOLATION ON DOMContentLoaded
+         ===================================================================== */
+      document.addEventListener('DOMContentLoaded', () => {
+        updateScrollProgress();
+        const inits = [
+          ['Hero', initHero],
+          ['Chapter 1 (Seq2Seq)', initCh1],
+          ['Chapter 2 (Attention)', initCh2],
+          ['Chapter 3 (Tokenization)', initCh3],
+          ['Chapter 4 (Perplexity)', initCh4]
+        ];
+        inits.forEach(([name, fn]) => {
+          try {
+            fn();
+          } catch (e) {
+            console.error(name + ' init error:', e);
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

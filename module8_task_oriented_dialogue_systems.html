@@ -1,0 +1,2130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Task-Oriented Dialogue Systems — Interactive Visual Explainer</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --card: #131926;
+    --card-2: #182032;
+    --border: #1c2538;
+    --border-hi: #2b3854;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --dim: #64748b;
+
+    --c-state: #38bdf8;
+    --c-policy: #c084fc;
+    --c-reward: #facc15;
+    --c-opt: #4ade80;
+    --c-err: #fb7185;
+
+    --font-ui: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-math: Georgia, "Times New Roman", Cambria, serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; background: var(--bg); color: var(--text); font-family: var(--font-ui); }
+  body {
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(rgba(148,163,184,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148,163,184,0.04) 1px, transparent 1px);
+    background-size: 36px 36px;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* Semantic Color Classes */
+  .c-state { color: var(--c-state); }
+  .c-policy { color: var(--c-policy); }
+  .c-reward { color: var(--c-reward); }
+  .c-opt { color: var(--c-opt); }
+  .c-err { color: var(--c-err); }
+
+  .bg-state { background: rgba(56,189,248,0.14); border-color: rgba(56,189,248,0.4); color: var(--c-state); }
+  .bg-policy { background: rgba(192,132,252,0.14); border-color: rgba(192,132,252,0.4); color: var(--c-policy); }
+  .bg-reward { background: rgba(250,204,21,0.14); border-color: rgba(250,204,21,0.4); color: var(--c-reward); }
+  .bg-opt { background: rgba(74,222,128,0.14); border-color: rgba(74,222,128,0.4); color: var(--c-opt); }
+  .bg-err { background: rgba(251,113,133,0.14); border-color: rgba(251,113,133,0.4); color: var(--c-err); }
+
+  /* Sticky Top Navigation */
+  .navbar {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(11, 14, 20, 0.9);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-inner {
+    max-width: 1180px; margin: 0 auto; padding: 0.75rem 1.25rem;
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+  }
+  .nav-brand {
+    font-weight: 700; font-size: 0.98rem; letter-spacing: 0.02em;
+    display: flex; align-items: center; gap: 0.55rem; color: #f8fafc; text-decoration: none;
+  }
+  .nav-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--c-state); box-shadow: 0 0 12px var(--c-state);
+  }
+  .nav-links {
+    display: flex; gap: 0.35rem; flex-wrap: wrap; align-items: center;
+  }
+  .nav-links a {
+    color: var(--muted); text-decoration: none; font-size: 0.8rem; font-weight: 500;
+    padding: 0.35rem 0.65rem; border-radius: 999px; transition: all 0.2s;
+    border: 1px solid transparent;
+  }
+  .nav-links a:hover, .nav-links a.active {
+    color: #fff; background: rgba(56,189,248,0.12); border-color: rgba(56,189,248,0.35);
+  }
+  .scroll-progress {
+    height: 3px; width: 0%;
+    background: linear-gradient(90deg, var(--c-state), var(--c-policy), var(--c-reward), var(--c-opt));
+    transition: width 0.08s linear;
+  }
+
+  /* Layout */
+  .container { max-width: 1140px; margin: 0 auto; padding: 2rem 1.25rem 5rem; }
+  section { margin-bottom: 4.5rem; scroll-margin-top: 76px; }
+
+  /* Hero */
+  .hero {
+    padding: 2.2rem 0 1rem;
+    display: flex; flex-direction: column; gap: 1.5rem;
+  }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em;
+    color: var(--c-state);
+  }
+  .hero h1 {
+    font-size: clamp(1.9rem, 4vw, 3rem); line-height: 1.15; font-weight: 800;
+    letter-spacing: -0.02em; color: #f8fafc; max-width: 900px;
+  }
+  .hero-question {
+    font-size: clamp(1.05rem, 1.8vw, 1.28rem); color: #cbd5e1; max-width: 820px;
+    border-left: 3px solid var(--c-reward); padding-left: 1rem;
+  }
+  .legend-bar {
+    display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center;
+  }
+  .pill {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    font-size: 0.78rem; font-weight: 600; padding: 0.3rem 0.7rem;
+    border-radius: 999px; border: 1px solid var(--border-hi);
+  }
+  .pill-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+  /* Chapter Cards */
+  .chapter-header {
+    display: flex; align-items: baseline; gap: 0.9rem; margin-bottom: 1.25rem; flex-wrap: wrap;
+  }
+  .chapter-num {
+    font-family: var(--font-mono); font-size: 0.85rem; font-weight: 700;
+    color: var(--c-state); background: rgba(56,189,248,0.12);
+    border: 1px solid rgba(56,189,248,0.35); padding: 0.2rem 0.6rem; border-radius: 6px;
+  }
+  .chapter-title {
+    font-size: clamp(1.4rem, 2.6vw, 2rem); font-weight: 750; color: #f8fafc; letter-spacing: -0.01em;
+  }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 1.5rem; margin-bottom: 1.25rem;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+  }
+  .card-label {
+    font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--muted); margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.5rem;
+  }
+  .intuition-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin-top: 1rem;
+  }
+  .mini-box {
+    background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 0.95rem 1.1rem;
+  }
+  .mini-box h4 { font-size: 0.92rem; margin-bottom: 0.35rem; color: #f1f5f9; }
+  .mini-box p { font-size: 0.86rem; color: var(--muted); }
+
+  /* Pure HTML/CSS Math Typography */
+  .eq-block {
+    background: #0e1420; border: 1px solid var(--border-hi); border-radius: 14px;
+    padding: 1.15rem 1.4rem; margin: 0.75rem 0;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1.5rem;
+    overflow-x: auto;
+  }
+  .math {
+    font-family: var(--font-math); font-size: 1.18rem; line-height: 1.6;
+    display: inline-flex; align-items: center; gap: 0.28rem; white-space: nowrap;
+  }
+  .math i { font-style: italic; }
+  .math sub, .math sup { font-size: 0.72em; line-height: 0; }
+  .math .op { font-style: normal; padding: 0 0.15rem; color: #cbd5e1; }
+  .math .fn { font-family: var(--font-ui); font-style: normal; font-weight: 600; font-size: 0.92em; }
+  .frac {
+    display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle;
+    margin: 0 0.22rem; font-size: 0.92em;
+  }
+  .frac .num {
+    border-bottom: 1.5px solid #94a3b8; padding: 0 0.35rem 0.12rem; line-height: 1.25;
+  }
+  .frac .den {
+    padding: 0.15rem 0.35rem 0; line-height: 1.25;
+  }
+  .live-eq-bar {
+    display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between;
+    background: rgba(15,23,42,0.8); border: 1px solid var(--border-hi);
+    border-radius: 10px; padding: 0.7rem 1rem; margin-top: 0.9rem;
+    font-family: var(--font-mono); font-size: 0.84rem;
+  }
+
+  /* Canvas Wrappers (Explicit Heights for Frame-0 Guarantee) */
+  .canvas-wrap {
+    position: relative; width: 100%; height: 380px;
+    background: #0b0e14; border: 1px solid var(--border-hi); border-radius: 14px;
+    overflow: hidden;
+  }
+  .canvas-wrap.hero-h { height: 360px; }
+  .canvas-wrap.tall-h { height: 430px; }
+  .canvas-wrap.short-h { height: 330px; }
+  .canvas-wrap canvas {
+    display: block; width: 100%; height: 100%;
+  }
+
+  /* Controls */
+  .controls {
+    display: flex; flex-wrap: wrap; gap: 0.9rem; align-items: flex-end;
+    margin-bottom: 1rem; padding: 1rem; background: var(--card-2);
+    border: 1px solid var(--border); border-radius: 12px;
+  }
+  .ctrl-group {
+    display: flex; flex-direction: column; gap: 0.35rem; min-width: 155px; flex: 1;
+  }
+  .ctrl-group label {
+    font-size: 0.78rem; font-weight: 600; color: var(--muted);
+    display: flex; justify-content: space-between; gap: 0.5rem;
+  }
+  .ctrl-group label span.val { font-family: var(--font-mono); color: #f8fafc; }
+  input[type="range"] {
+    width: 100%; accent-color: var(--c-state); cursor: pointer; height: 6px;
+  }
+  select, button {
+    font-family: var(--font-ui); font-size: 0.84rem; font-weight: 600;
+    background: #0f1624; color: #f1f5f9; border: 1px solid var(--border-hi);
+    border-radius: 8px; padding: 0.5rem 0.85rem; cursor: pointer; transition: all 0.18s;
+  }
+  button:hover, select:hover { border-color: var(--c-state); background: #162136; }
+  button.active {
+    background: rgba(56,189,248,0.18); border-color: var(--c-state); color: #fff;
+    box-shadow: 0 0 14px rgba(56,189,248,0.22);
+  }
+  button.btn-opt.active { background: rgba(74,222,128,0.18); border-color: var(--c-opt); color: var(--c-opt); }
+  button.btn-err.active { background: rgba(251,113,133,0.18); border-color: var(--c-err); color: var(--c-err); }
+  button.btn-reward.active { background: rgba(250,204,21,0.18); border-color: var(--c-reward); color: var(--c-reward); }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+
+  /* Badges & Transcripts */
+  .badge-row { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.85rem; }
+  .stat-badge {
+    font-family: var(--font-mono); font-size: 0.78rem; padding: 0.35rem 0.7rem;
+    border-radius: 8px; background: #0f1624; border: 1px solid var(--border-hi); color: #cbd5e1;
+  }
+  .transcript-box {
+    margin-top: 0.9rem; background: #0d131f; border: 1px solid var(--border-hi);
+    border-radius: 10px; padding: 0.9rem 1.1rem; font-size: 0.88rem;
+  }
+
+  /* Synthesis Matrix Table */
+  .table-wrap { overflow-x: auto; border-radius: 14px; border: 1px solid var(--border-hi); }
+  table.synth {
+    width: 100%; border-collapse: collapse; font-size: 0.86rem; background: var(--card);
+  }
+  table.synth th, table.synth td {
+    padding: 0.85rem 1rem; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top;
+  }
+  table.synth th {
+    background: #101726; color: #f8fafc; font-size: 0.78rem; text-transform: uppercase;
+    letter-spacing: 0.08em; position: sticky; top: 0;
+  }
+  table.synth tr:hover td { background: rgba(56,189,248,0.04); }
+  table.synth .math { font-size: 0.96rem; }
+
+  footer {
+    text-align: center; color: var(--dim); font-size: 0.82rem; padding: 2rem 1rem 3rem;
+    border-top: 1px solid var(--border);
+  }
+</style>
+</head>
+<body>
+
+<!-- Sticky Top Navigation Bar -->
+<nav class="navbar">
+  <div class="nav-inner">
+    <a href="index.html" class="nav-brand" title="Back to CS 7650 Course Index">
+      <span class="nav-dot"></span>
+      <span>Task-Oriented Dialogue Systems</span>
+    </a>
+    <div class="nav-links" id="navLinks">
+      <a href="#hero">Overview</a>
+      <a href="#ch1">1. ASR &amp; SER</a>
+      <a href="#ch2">2. NLU &amp; NLG</a>
+      <a href="#ch3">3. Neural DST &amp; Policy</a>
+      <a href="#ch4">4. MMI &amp; Multi-Task</a>
+      <a href="#ch5">5. Error Recovery</a>
+      <a href="#ch6">6. DialoGLUE &amp; Eval</a>
+      <a href="#synthesis">Synthesis</a>
+    </div>
+  </div>
+  <div class="scroll-progress" id="scrollProgress"></div>
+</nav>
+
+<main class="container">
+
+  <!-- HERO SECTION -->
+  <section id="hero" class="hero">
+    <div class="eyebrow">Module 8 &middot; Interactive Visual Lecture</div>
+    <h1>Task-Oriented Dialogue Systems</h1>
+    <p class="hero-question">
+      <strong>Unifying Question:</strong> How does a machine turn noisy speech into grounded belief states, optimal actions, and verified task completion?
+    </p>
+    <div class="legend-bar">
+      <span class="pill bg-state"><span class="pill-dot" style="background:var(--c-state)"></span>States, Utterances &amp; ASR/NLU</span>
+      <span class="pill bg-policy"><span class="pill-dot" style="background:var(--c-policy)"></span>Belief Distributions, Policies &amp; LMs</span>
+      <span class="pill bg-reward"><span class="pill-dot" style="background:var(--c-reward)"></span>Slots, DB Queries &amp; Rewards</span>
+      <span class="pill bg-opt"><span class="pill-dot" style="background:var(--c-opt)"></span>Optimal Paths &amp; Task Success</span>
+      <span class="pill bg-err"><span class="pill-dot" style="background:var(--c-err)"></span>ASR/SER Errors &amp; Penalties</span>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Interactive Pipeline Architecture &mdash; Click Any Stage Node to Inspect</div>
+      <div class="canvas-wrap hero-h">
+        <canvas id="heroCanvas" width="1060" height="360"></canvas>
+      </div>
+      <div class="badge-row">
+        <span class="stat-badge"><span class="c-state">Domain:</span> Flights</span>
+        <span class="stat-badge">&rarr; <span class="c-policy">Intent:</span> Book a Flight</span>
+        <span class="stat-badge">&rarr; <span class="c-reward">Slots:</span> [Arrival, Departure, Arrival Time, Depart Time]</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 1: ASR & SER -->
+  <section id="ch1">
+    <div class="chapter-header">
+      <span class="chapter-num">CHAPTER 01</span>
+      <h2 class="chapter-title">Foundations, ASR &amp; Why Slot Error Rate Dominates</h2>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Intuition</div>
+      <p>
+        Task-oriented dialogue is governed by <strong>Turn-Taking</strong> (interleaved floor control), <strong>Speech Acts</strong> (<em>Assertives</em> informing, <em>Directives</em> requesting, <em>Commissives</em> agreeing/opposing, <em>Expressives</em> greeting), and <strong>Grounding</strong> (mutual belief verification). Before understanding can happen, Automatic Speech Recognition (ASR) must convert raw audio through a 4-stage pipeline: <strong>Endpointing &amp; MFCC Acoustic Features</strong> (10&ndash;20ms slices) &rarr; <strong>Acoustic Model</strong> (phonemes &amp; triphones) &rarr; <strong>Lexicon</strong> &rarr; <strong>Language Model</strong>.
+      </p>
+      <p style="margin-top:0.65rem; color:var(--muted);">
+        Because dialogue slots are often Out-Of-Vocabulary (OOV) named entities or critical commands (e.g., <em>&ldquo;Please <span class="c-err">burn</span> off the kitchen lights&rdquo;</em> instead of <em>&ldquo;turn off&rdquo;</em>), standard Word Error Rate (WER) can look deceptively low while <strong>Slot Error Rate (SER)</strong> spikes and breaks task execution.
+      </p>
+
+      <div class="eq-block">
+        <span class="math">
+          <i class="c-opt">W</i><sup class="c-opt">*</sup>
+          <span class="op">=</span>
+          <span class="fn">argmax</span><sub class="c-state"><i>W</i></sub>
+          <i class="c-state">P</i>(<i class="c-state">A</i> | <i class="c-state">W</i>)
+          <span class="op">&middot;</span>
+          <i class="c-policy">P</i>(<i class="c-policy">W</i>)
+        </span>
+        <span class="math">
+          <span class="c-err fn">WER</span>
+          <span class="op">=</span>
+          <span class="frac">
+            <span class="num"><i class="c-err">S</i> + <i class="c-err">D</i> + <i class="c-err">I</i></span>
+            <span class="den"><i class="c-state">N</i></span>
+          </span>
+        </span>
+        <span class="math">
+          <span class="c-err fn">SER</span>
+          <span class="op">=</span>
+          <span class="frac">
+            <span class="num"><i class="c-err">S</i><sub class="c-reward">slot</sub> + <i class="c-err">D</i><sub class="c-reward">slot</sub> + <i class="c-err">I</i><sub class="c-reward">slot</sub></span>
+            <span class="den"><i class="c-reward">N</i><sub class="c-reward">slots</sub></span>
+          </span>
+        </span>
+      </div>
+
+      <div class="intuition-grid">
+        <div class="mini-box">
+          <h4>Why Task-Oriented Dialogue Is Hard</h4>
+          <p>
+            Beyond standard QA, task-oriented agents span <strong>embodied robotics</strong> (house/social robots navigating to locations or manipulating objects via voice) and must keep users <strong>engaged</strong> with coherent turns toward a shared goal. Four structural bottlenecks dominate: <strong>noisy dialogue history</strong> requiring <em>anaphora &amp; repetition</em> resolution, <strong>domain adaptation &amp; generalization</strong> under scarce data/user coverage, <strong>web-service API churn</strong> forcing frequent Dialogue Manager maintenance, and orchestrating queries through a <strong>Domain Reasoner</strong> bridging the DM and Knowledge Base/DB.
+          </p>
+        </div>
+        <div class="mini-box">
+          <h4>ASR Modeling Nuances &amp; CER</h4>
+          <p>
+            Discriminative acoustic models are trained as either <strong>speaker-dependent</strong> or <strong>speaker-independent</strong> classifiers to emit phoneme/subphone sequences, which a statistical <strong>pronunciation lexicon</strong> maps into syllables and words before LM re-scoring. <strong>Conversational speech</strong> is far harder than dictation or voice search (spontaneous switches demand massive acoustic/LM data). Alongside WER and SER, systems are also evaluated with <strong>Character Error Rate (CER)</strong> for subword/character fidelity.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Interactive Simulation &mdash; ASR Noise &amp; WER vs. SER Lab</div>
+      <div class="controls">
+        <div class="ctrl-group" style="min-width:240px;">
+          <label for="ch1Preset">Utterance Preset</label>
+          <select id="ch1Preset">
+            <option value="0">1. Please turn off the kitchen lights</option>
+            <option value="1">2. Book a flight to Boston at 5 PM</option>
+            <option value="2">3. Play Beatles abbey road</option>
+            <option value="3">4. Reserve a table at Madras Cafe</option>
+          </select>
+        </div>
+        <div class="ctrl-group">
+          <label>Acoustic Noise <span class="val" id="ch1NoiseVal">35%</span></label>
+          <input type="range" id="ch1Noise" min="0" max="100" value="35">
+        </div>
+        <div class="ctrl-group">
+          <label>OOV / Slot Rareness <span class="val" id="ch1OovVal">45%</span></label>
+          <input type="range" id="ch1Oov" min="0" max="100" value="45">
+        </div>
+        <div class="ctrl-group">
+          <label>LM Prior Weight <span class="val" id="ch1LmVal">50%</span></label>
+          <input type="range" id="ch1Lm" min="0" max="100" value="50">
+        </div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="ch1Canvas" width="1060" height="380"></canvas>
+      </div>
+      <div class="live-eq-bar" id="ch1Readout"></div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 2: NLU, SLOT FILLING & DELEXICALIZED NLG -->
+  <section id="ch2">
+    <div class="chapter-header">
+      <span class="chapter-num">CHAPTER 02</span>
+      <h2 class="chapter-title">Natural Language Understanding, Slot Filling &amp; Delexicalized NLG</h2>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Intuition</div>
+      <p>
+        NLU extracts structured meaning through <strong>Intent Prediction</strong> (bottlenecked by ASR errors, ambiguity, and synonyms), <strong>Slot Filling</strong> (mapping spans to domain-slot pairs, <code>&lt;dontcare&gt;</code>, and multi-turn <strong>coreference</strong>), and <strong>State Tracking</strong>. On the generation side, NLG can be <strong>User-Initiated</strong> or <strong>System-Initiated</strong>. Modern neural NLG uses a <strong>Shared Encoder</strong> over history &amp; DB (<i class="c-state">U</i><sub>t-1</sub>, <i class="c-state">R</i><sub>t-1</sub>, <i class="c-state">U</i><sub>t</sub>, <i class="c-reward">DB</i>), an <strong>Act Generator</strong>, <strong>Dynamic Act Attention</strong>, and a <strong>Response Generator</strong> that emits <em>delexicalized placeholders</em> (e.g., <code>&lt;Res.Name&gt;</code>) hydrated by an external database so restaurant names and addresses are never hallucinated.
+      </p>
+
+      <div class="eq-block">
+        <span class="math">
+          <i class="c-policy">&alpha;</i><sub class="c-policy"><i>j</i></sub>
+          <span class="op">=</span>
+          <span class="frac">
+            <span class="num"><span class="fn">exp</span>(<i class="c-policy">e</i><sub><i>j</i></sub>)</span>
+            <span class="den">&sum;<sub><i>k</i></sub> <span class="fn">exp</span>(<i class="c-policy">e</i><sub><i>k</i></sub>)</span>
+          </span>
+        </span>
+        <span class="math">
+          <i class="c-state">c</i><sub><i>i</i></sub>
+          <span class="op">=</span>
+          &sum;<sub><i>j</i></sub> <i class="c-policy">&alpha;</i><sub><i>ij</i></sub> <i class="c-state">h</i><sub><i>j</i></sub>
+        </span>
+        <span class="math">
+          <span class="c-opt fn">F1</span>
+          <span class="op">=</span>
+          <span class="frac">
+            <span class="num">2 &middot; <span class="c-opt fn">Precision</span> &middot; <span class="c-opt fn">Recall</span></span>
+            <span class="den"><span class="c-opt fn">Precision</span> + <span class="c-opt fn">Recall</span></span>
+          </span>
+        </span>
+      </div>
+
+      <div class="intuition-grid">
+        <div class="mini-box">
+          <h4>Joint NLU &amp; Optional Slots (Mozart Example)</h4>
+          <p>
+            Rather than cascading three separate modules, modern systems often perform <strong>Joint NLU modeling</strong>&mdash;predicting <em>intent</em>, <em>slot fills</em>, and <em>dialogue state (DST)</em> simultaneously to share representations and curb error propagation. Slots also split into <strong>required vs. optional</strong>: in a music recommender hearing <em>&ldquo;I&rsquo;m interested in Wolfgang Mozart,&rdquo;</em> <code>artist_first</code> and <code>artist_last</code> are required and captured, while <code>album</code> and <code>track</code> are optional&mdash;when omitted, the assistant immediately plays Mozart tracks.
+          </p>
+        </div>
+        <div class="mini-box">
+          <h4>User-Initiated vs. System-Initiated Tradeoff</h4>
+          <p>
+            In <strong>User-Initiated</strong> dialogue, the user steers topics and self-corrects (e.g., classical &rarr; Bach &rarr; also queue Mozart) while the system takes a backseat, increasing the risk of unsupported requests. In <strong>System-Initiated</strong> dialogue, the system proactively advertises its capabilities (<em>&ldquo;Choose a genre, artist, or album&rdquo;</em>) to guide user turns and <strong>prevent out-of-domain (OOD) requests</strong>.
+          </p>
+        </div>
+        <div class="mini-box">
+          <h4>NLG Realization Taxonomy &amp; Policy Verbosity</h4>
+          <p>
+            Response realization spans four families: <strong>(1) Template-based</strong> slot filling, <strong>(2) Structured Prediction</strong> (mapping semantic trees to free-form text), <strong>(3) Seq2Seq</strong> encoder-decoders, and <strong>(4) Structured Fusion Networks (SFN)</strong>. Upstream, the <strong>dialogue policy adapts verbosity</strong>&mdash;choosing crisp vs. elaborate answers based on the current belief state and how many turns have elapsed.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Interactive Simulation &mdash; Multi-Turn Slot Filling &amp; Dynamic Act Attention</div>
+      <div class="controls">
+        <div class="btn-row">
+          <button id="ch2Prev">&larr; Prev Turn</button>
+          <button id="ch2Next">Next Turn &rarr;</button>
+          <button id="ch2Play">Play Auto-Step</button>
+        </div>
+        <div class="btn-row">
+          <button id="ch2InitBtn" class="active">Mode: User-Initiated</button>
+          <button id="ch2DelexBtn" class="btn-reward">View: Hydrated DB Text</button>
+        </div>
+      </div>
+
+      <div class="canvas-wrap tall-h">
+        <canvas id="ch2Canvas" width="1060" height="430"></canvas>
+      </div>
+      <div class="transcript-box" id="ch2Transcript"></div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 3: DIALOGUE MANAGEMENT & END-TO-END NEURAL ARCHITECTURE -->
+  <section id="ch3">
+    <div class="chapter-header">
+      <span class="chapter-num">CHAPTER 03</span>
+      <h2 class="chapter-title">Dialogue Management &amp; End-to-End Neural Architecture (Wen et al. 2018)</h2>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Intuition</div>
+      <p>
+        Handcrafted <strong>Finite State Automaton Task Trees</strong> (e.g., VoiceXML) enforce rigid question flows that break on non-understanding, whereas <strong>Hierarchical Frames</strong> support multi-domain intents. To handle noisy speech robustly, modern systems replace rule-based overwrites with a <strong>Probabilistic Belief Tracker</strong> and a <strong>Statistical Policy</strong> (RL / POMDP). Wen et al. (2018) unified five modules end-to-end: an <strong>Intent Network</strong>, per-slot <strong>Belief Tracker</strong>, <strong>Database Operator</strong>, <strong>Policy Network</strong> binding gradients together, and a delexicalized <strong>Generation Network</strong>.
+      </p>
+
+      <div class="eq-block" style="flex-direction:column; gap:0.85rem;">
+        <div style="display:flex; flex-wrap:wrap; gap:1.5rem; justify-content:center;">
+          <span class="math">
+            <i class="c-state">z</i><sub class="c-state"><i>t</i></sub>
+            <span class="op">=</span>
+            <span class="c-policy fn">LSTM</span>(<i class="c-state">w</i><sub>0</sub><sup><i>t</i></sup>, <i class="c-state">w</i><sub>1</sub><sup><i>t</i></sup>, &hellip;, <i class="c-state">w</i><sub><i>N</i></sub><sup><i>t</i></sup>)
+          </span>
+          <span class="math">
+            <i class="c-state">f</i><sub><i>v</i></sub><sup><i>t</i></sup>
+            <span class="op">=</span>
+            <i class="c-state">f</i><sub><i>v</i>,cnn</sub><sup><i>t</i></sup>
+            <span class="op">&oplus;</span>
+            <i class="c-policy">p</i><sub><i>v</i></sub><sup><i>t</i>-1</sup>
+            <span class="op">&oplus;</span>
+            <i class="c-policy">p</i><sub>&empty;</sub><sup><i>t</i>-1</sup>
+          </span>
+          <span class="math">
+            <i class="c-policy">g</i><sub><i>v</i></sub><sup><i>t</i></sup>
+            <span class="op">=</span>
+            <i class="c-policy">w</i><sub><i>s</i></sub> &middot; <i class="c-policy">&sigma;</i>(<i class="c-policy">W</i><sub><i>s</i></sub><i class="c-state">f</i><sub><i>v</i></sub><sup><i>t</i></sup> + <i class="c-policy">b</i><sub><i>s</i></sub>) + <i class="c-policy">b</i><sub><i>s</i></sub>&prime;
+          </span>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:1.5rem; justify-content:center;">
+          <span class="math">
+            <i class="c-policy">p</i><sub><i>v</i></sub><sup><i>t</i></sup>
+            <span class="op">=</span>
+            <span class="frac">
+              <span class="num"><span class="fn">exp</span>(<i class="c-policy">g</i><sub><i>v</i></sub><sup><i>t</i></sup>)</span>
+              <span class="den"><span class="fn">exp</span>(<i class="c-policy">g</i><sub>&empty;,<i>s</i></sub>) + &sum;<sub><i>v</i>&prime;&isin;<i>V</i><sub><i>s</i></sub></sub> <span class="fn">exp</span>(<i class="c-policy">g</i><sub><i>v</i>&prime;</sub><sup><i>t</i></sup>)</span>
+            </span>
+          </span>
+          <span class="math">
+            <i class="c-reward">q</i><sub><i>t</i></sub>
+            <span class="op">=</span>
+            &cup;<sub><i>s</i>&prime;&isin;<i>S</i><sub><i>I</i></sub></sub> { <span class="fn">argmax</span><sub><i>v</i></sub> <i class="c-policy">p</i><sub><i>s</i>&prime;</sub><sup><i>t</i></sup> }
+          </span>
+          <span class="math">
+            <i class="c-policy">o</i><sub><i>t</i></sub>
+            <span class="op">=</span>
+            <span class="c-policy fn">tanh</span>(<i class="c-policy">W</i><sub><i>zo</i></sub><i class="c-state">z</i><sub><i>t</i></sub> + <i class="c-policy">W</i><sub><i>po</i></sub><i class="c-policy">p&#770;</i><sub><i>t</i></sub> + <i class="c-policy">W</i><sub><i>xo</i></sub><i class="c-reward">x&#770;</i><sub><i>t</i></sub>)
+          </span>
+        </div>
+      </div>
+
+      <div class="badge-row">
+        <span class="stat-badge"><span class="c-opt">CNN Belief Tracker:</span> Informable F1 = 97.89% | Requestable F1 = 96.16%</span>
+        <span class="stat-badge"><span class="c-state">N-gram Tracker:</span> Informable F1 = 96.82% | Requestable F1 = 94.16%</span>
+      </div>
+
+      <div class="intuition-grid">
+        <div class="mini-box">
+          <h4>Wizard-of-Oz (WoZ) Collection &amp; Training Challenge</h4>
+          <p>
+            End-to-end neural dialogue data is commonly gathered via a <strong>Wizard-of-Oz (WoZ)</strong> setup, where a human &ldquo;wizard&rdquo; acts as the system and crafts grounded replies to live users. Still, training latent <strong>belief distributions</strong> end-to-end directly from wizard text is hard because intermediate slot distributions are unobserved unless explicitly annotated per turn.
+          </p>
+        </div>
+        <div class="mini-box">
+          <h4>Informable vs. Requestable Slots</h4>
+          <p>
+            <strong>Informable slots</strong> are search constraints the user provides to filter the database (e.g., <code>food</code>, <code>pricerange</code>, <code>area</code>). <strong>Requestable slots</strong> are attributes the user asks the system to retrieve and report back once an entity is matched (e.g., <code>address</code>, <code>phone</code>, <code>postcode</code>).
+          </p>
+        </div>
+        <div class="mini-box">
+          <h4>Belief Tracker Precision vs. Recall Tradeoff</h4>
+          <p>
+            While <strong>Precision</strong> measures how accurately the belief tracker understood the user&rsquo;s constraints in the first place, <strong>Recall</strong> is equally critical: it governs whether the DB-returned options and generated reply are accurate and complete enough for the user to actually accept the recommendation.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Interactive Simulation &mdash; End-to-End Neural Flow &amp; Belief Distribution Sandbox</div>
+      <div class="controls">
+        <div class="ctrl-group">
+          <label>Korean Evidence <span class="val" id="ch3KorVal">2.2</span></label>
+          <input type="range" id="ch3Kor" min="-10" max="40" value="22">
+        </div>
+        <div class="ctrl-group">
+          <label>British Evidence <span class="val" id="ch3BriVal">1.0</span></label>
+          <input type="range" id="ch3Bri" min="-10" max="40" value="10">
+        </div>
+        <div class="ctrl-group">
+          <label>French Evidence <span class="val" id="ch3FreVal">0.3</span></label>
+          <input type="range" id="ch3Fre" min="-10" max="40" value="3">
+        </div>
+        <div class="ctrl-group">
+          <label>None (&empty;) Bias <span class="val" id="ch3NonVal">-0.5</span></label>
+          <input type="range" id="ch3Non" min="-20" max="30" value="-5">
+        </div>
+        <div class="ctrl-group">
+          <label>Prior Persistence <span class="val" id="ch3PriVal">0.40</span></label>
+          <input type="range" id="ch3Pri" min="0" max="100" value="40">
+        </div>
+        <div class="btn-row">
+          <button id="ch3ModeBtn" class="active">Probabilistic Tracker</button>
+          <button id="ch3DbBtn" class="btn-opt active">DB: Match Found (1-hot)</button>
+        </div>
+      </div>
+
+      <div class="canvas-wrap tall-h">
+        <canvas id="ch3Canvas" width="1060" height="430"></canvas>
+      </div>
+      <div class="live-eq-bar" id="ch3Readout"></div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 4: MMI DECODING & MULTI-TASK INTERLEAVING -->
+  <section id="ch4">
+    <div class="chapter-header">
+      <span class="chapter-num">CHAPTER 04</span>
+      <h2 class="chapter-title">MMI Decoding &amp; Multi-Task Interleaving</h2>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Intuition</div>
+      <p>
+        Standard log-likelihood decoding biases seq2seq generators toward short, generic replies (<em>&ldquo;Sure, I can help.&rdquo;</em>). Dividing by response length <i class="c-state">J</i><sub><i>t</i></sub> removes length bias, while <strong>Maximum Mutual Information (MMI)</strong> subtracts the unconditional language probability (&minus;<i class="c-err">&lambda;</i> log <i class="c-policy">p</i>(<i class="c-state">m</i><sub><i>t</i></sub>)/<i class="c-state">J</i><sub><i>t</i></sub>) to penalize blandness and adds a task-completion reward (+<i class="c-reward">&gamma; R</i><sub><i>t</i></sub>) that heavily incentivizes exact delexicalized slot tokens (<code>[DESTINATION]</code>, <code>[TIME]</code>). Meanwhile, real users often express multiple goals in one utterance, requiring <strong>Multi-Task Interleaving</strong> across active and inactive task frames.
+      </p>
+
+      <div class="eq-block">
+        <span class="math">
+          <i class="c-opt">m</i><sub><i>t</i></sub><sup>*</sup>
+          <span class="op">=</span>
+          <span class="fn">argmax</span><sub><i>m</i><sub><i>t</i></sub></sub>
+          <span class="op">{</span>
+          <span class="frac">
+            <span class="num"><span class="fn">log</span> <i class="c-state">p</i>(<i class="c-state">m</i><sub><i>t</i></sub> | <i class="c-policy">&theta;</i>, <i class="c-state">u</i><sub><i>t</i></sub>)</span>
+            <span class="den"><i class="c-state">J</i><sub><i>t</i></sub></span>
+          </span>
+          <span class="op">&minus;</span>
+          <i class="c-err">&lambda;</i>
+          <span class="frac">
+            <span class="num"><span class="fn">log</span> <i class="c-policy">p</i>(<i class="c-state">m</i><sub><i>t</i></sub>)</span>
+            <span class="den"><i class="c-state">J</i><sub><i>t</i></sub></span>
+          </span>
+          <span class="op">+</span>
+          <i class="c-reward">&gamma; R</i><sub><i>t</i></sub>
+          <span class="op">}</span>
+        </span>
+      </div>
+
+      <div class="intuition-grid">
+        <div class="mini-box">
+          <h4>Downstream TTS Pronunciation Clarity</h4>
+          <p>
+            Scoring by average token log-probability (length-unbiased decoding) does more than curb over-generation&mdash;it keeps phrasing clean and exact so the downstream <strong>Text-to-Speech (TTS)</strong> engine pronounces critical words and long restaurant names intelligibly. Even a factually right reply fails if garbled TTS prevents user comprehension.
+          </p>
+        </div>
+        <div class="mini-box">
+          <h4>Cross-Session Preferences &amp; <span class="c-opt">ACTIVE &rarr; INACTIVE</span> Lifecycle</h4>
+          <p>
+            Clauses like <em>&ldquo;&hellip;and not the Italian one like last time&rdquo;</em> require recalling <strong>cross-session user preferences</strong> from past history to enforce negative constraints. Meanwhile, the DM continually updates each frame&rsquo;s status: once the transit booking succeeds, it transitions from <code>ACTIVE &rarr; INACTIVE</code> so focus shifts cleanly to the restaurant frame without losing preferences.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Interactive Simulation &mdash; Dual-Mode: MMI Reranker &amp; Multi-Task Frame Orchestrator</div>
+      <div class="controls">
+        <div class="btn-row">
+          <button id="ch4ModeA" class="active">Mode A: MMI Decoder Lab</button>
+          <button id="ch4ModeB">Mode B: Multi-Task Interleaving</button>
+        </div>
+        <div id="ch4MmiCtrls" style="display:flex; flex-wrap:wrap; gap:0.9rem; flex:1; align-items:flex-end;">
+          <div class="ctrl-group">
+            <label>Anti-Generic <i class="c-err">&lambda;</i> <span class="val" id="ch4LamVal">0.60</span></label>
+            <input type="range" id="ch4Lam" min="0" max="150" value="60">
+          </div>
+          <div class="ctrl-group">
+            <label>Slot Reward <i class="c-reward">&gamma;</i> <span class="val" id="ch4GamVal">1.00</span></label>
+            <input type="range" id="ch4Gam" min="0" max="200" value="100">
+          </div>
+          <button id="ch4LenNorm" class="active">Length Norm (/ J_t): ON</button>
+        </div>
+        <div id="ch4MultiCtrls" style="display:none; flex-wrap:wrap; gap:0.5rem; align-items:center;">
+          <button class="ch4Clause active" data-clause="all">Full Utterance</button>
+          <button class="ch4Clause" data-clause="transit">Clause 1: Transit &rarr; MH</button>
+          <button class="ch4Clause" data-clause="thai">Clause 2: Thai Restaurant</button>
+          <button class="ch4Clause" data-clause="deny">Clause 3: Deny Italian</button>
+        </div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="ch4Canvas" width="1060" height="380"></canvas>
+      </div>
+      <div class="live-eq-bar" id="ch4Readout"></div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 5: ERROR RECOVERY -->
+  <section id="ch5">
+    <div class="chapter-header">
+      <span class="chapter-num">CHAPTER 05</span>
+      <h2 class="chapter-title">Error Recovery &mdash; Misunderstanding vs. Non-Understanding</h2>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Intuition</div>
+      <p>
+        ASR errors split into two distinct failure modes: <strong>Misunderstanding</strong> (the system hears the wrong words&mdash;either corrupting a critical slot like <em>&ldquo;MY ADDRESS COFFEE&rdquo;</em> or harmlessly corrupting a non-slot word while the slot survives) and <strong>Non-Understanding</strong> (the system fails to capture the intent and/or required slot, requiring follow-up turns). Recovery policies balance two goals: <strong>Recovering Reliable Information</strong> (Explicit/Implicit Confirmation, Disambiguation, Repeat) and <strong>Keeping Task Completion on Track</strong> (Rephrase, Reformulation, Help, Restart, Terminate).
+      </p>
+
+      <div class="eq-block">
+        <span class="math">
+          <i class="c-opt">a</i><sup class="c-opt">*</sup>
+          <span class="op">=</span>
+          <span class="fn">argmax</span><sub><i>a</i>&isin;<i>A</i><sub>rec</sub></sub>
+          <span class="c-reward fn">E</span>[ <i class="c-reward">U</i>(<i class="c-policy">a</i> | <i class="c-state">c</i><sub>intent</sub>, <i class="c-reward">c</i><sub>slot</sub>) ]
+        </span>
+        <span class="math">
+          <i class="c-err">&tau;</i><sub>low</sub> &lt; <i class="c-state">c</i> &lt; <i class="c-opt">&tau;</i><sub>high</sub>
+        </span>
+      </div>
+
+      <div class="intuition-grid">
+        <div class="mini-box">
+          <h4>Targeted Disambiguation &amp; Repeat Friction</h4>
+          <p>
+            <strong>Disambiguation</strong> should restrict options to roughly <strong>2 choices</strong> (<em>&ldquo;Do you want A or B?&rdquo;</em>) rather than reading long ambiguous lists. Asking the user to <strong>repeat</strong> (<em>&ldquo;Can you say that again?&rdquo;</em>) is acceptable occasionally, but <strong>rapidly frustrates users if overused</strong>.
+          </p>
+        </div>
+        <div class="mini-box">
+          <h4>Advancement Tracking &amp; Credibility Preservation</h4>
+          <p>
+            The DM must continually track <strong>whether the dialogue is advancing</strong>; when stalled, it should rephrase or offer explicit help on supported actions. If user satisfaction clearly cannot be achieved, gracefully <strong>terminating or restarting</strong> is essential&mdash;looping indefinitely on hopeless dialogues <strong>damages system credibility</strong>.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Interactive Simulation &mdash; Madras Cafe 4-Hypothesis Lab &amp; 2D Confidence Phase Plane</div>
+      <div class="controls">
+        <div class="btn-row" style="width:100%;">
+          <button class="ch5Hypo active" data-h="0">Hypo 1: MY ADDRESS COFFEE (Misunderstanding)</button>
+          <button class="ch5Hypo" data-h="1">Hypo 2: Reserve ABLE TO madras caf&eacute; (Benign)</button>
+          <button class="ch5Hypo" data-h="2">Hypo 3: SERVE ... MY ADDRESS COFFEE (Non-U)</button>
+          <button class="ch5Hypo" data-h="3">Hypo 4: Reserve ABLE TO (Missing Slot)</button>
+        </div>
+        <div class="ctrl-group">
+          <label>Intent Confidence <i class="c-state">c</i><sub>intent</sub> <span class="val" id="ch5IntVal">0.85</span></label>
+          <input type="range" id="ch5Int" min="0" max="100" value="85">
+        </div>
+        <div class="ctrl-group">
+          <label>Slot Confidence <i class="c-reward">c</i><sub>slot</sub> <span class="val" id="ch5SlotVal">0.32</span></label>
+          <input type="range" id="ch5Slot" min="0" max="100" value="32">
+        </div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="ch5Canvas" width="1060" height="380"></canvas>
+      </div>
+      <div class="transcript-box" id="ch5Transcript"></div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 6: EVALUATION METRICS, FED & DIALOGLUE BENCHMARKS -->
+  <section id="ch6">
+    <div class="chapter-header">
+      <span class="chapter-num">CHAPTER 06</span>
+      <h2 class="chapter-title">Evaluation Metrics, FED &amp; DialoGLUE Benchmarks</h2>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Intuition</div>
+      <p>
+        Task-oriented dialogue is evaluated across empirical metrics (<strong>Task Success</strong>, <strong>Dialogue Turns</strong>, <strong>SER</strong>), NLU metrics (<strong>Slot F1</strong>, <strong>Intent Accuracy</strong>), NLG metrics (<strong>BLEU / METEOR</strong> vs. information accuracy), and <strong>Human Ratings</strong> (Likert scales with multi-reference denoising). Because reference-based NLG metrics can miss conversational quality, <strong>FED</strong> uses DialoGPT to score the likelihood of positive vs. negative follow-up utterances. Benchmarks have evolved from single-domain corpora (DSTC 1&ndash;5, CMU Communicator, ATIS, MATCH) to multi-domain <strong>MultiWOZ</strong> (7 domains, Wizard-of-Oz) and <strong>DialoGLUE</strong>, where task-adaptive MLM pre-training and multi-tasking boost transfer and few-shot learning.
+      </p>
+
+      <div class="eq-block">
+        <span class="math">
+          <span class="c-opt fn">FED</span>(<i class="c-state">r</i>)
+          <span class="op">=</span>
+          &sum;<sub><i>u</i><sup>+</sup>&isin;<i>U</i><sup>+</sup></sub> <span class="fn">log</span> <i class="c-policy">P</i><sub>DGPT</sub>(<i class="c-opt">u</i><sup>+</sup> | <i class="c-state">c</i>, <i class="c-state">r</i>)
+          <span class="op">&minus;</span>
+          &sum;<sub><i>u</i><sup>&minus;</sup>&isin;<i>U</i><sup>&minus;</sup></sub> <span class="fn">log</span> <i class="c-policy">P</i><sub>DGPT</sub>(<i class="c-err">u</i><sup>&minus;</sup> | <i class="c-state">c</i>, <i class="c-state">r</i>)
+        </span>
+      </div>
+
+      <div class="intuition-grid">
+        <div class="mini-box">
+          <h4>Belief-State Rewards &amp; Human Evaluation Nuances</h4>
+          <p>
+            Alongside NLU F1 and NLG BLEU/METEOR, <strong>belief-state / dialogue-state rewards</strong> supply direct learning feedback to the policy. Human Likert ratings are collected at both <strong>single-turn</strong> and <strong>multi-turn</strong> granularity; because annotators differ widely in tolerance, multi-reference evaluations require <strong>rating denoising</strong> and high <strong>Inter-Annotator Agreement (IAA)</strong>.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Interactive Simulation &mdash; DialoGLUE Benchmark Explorer &amp; Neural FED Gauge</div>
+      <div class="controls">
+        <div class="ctrl-group">
+          <label for="ch6ModelA">Primary Model</label>
+          <select id="ch6ModelA"></select>
+        </div>
+        <div class="ctrl-group">
+          <label for="ch6ModelB">Compare Against</label>
+          <select id="ch6ModelB"></select>
+        </div>
+        <div class="ctrl-group">
+          <label>FED Response Quality <span class="val" id="ch6FedVal">78%</span></label>
+          <input type="range" id="ch6Fed" min="0" max="100" value="78">
+        </div>
+      </div>
+
+      <div class="canvas-wrap tall-h">
+        <canvas id="ch6Canvas" width="1060" height="430"></canvas>
+      </div>
+      <div class="live-eq-bar" id="ch6Readout"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">DialoGLUE Dataset &amp; Model Legend + Key Empirical Findings</div>
+      <div class="intuition-grid" style="margin-top:0;">
+        <div class="mini-box">
+          <h4><span class="c-state">Core DialoGLUE Datasets</span></h4>
+          <p style="margin-bottom:0.35rem;"><strong>BANKING77:</strong> ~13K banking queries across 77 fine-grained intents.</p>
+          <p style="margin-bottom:0.35rem;"><strong>CLINC150:</strong> 150 intent classes spanning 10 domains (plus out-of-scope detection).</p>
+          <p style="margin-bottom:0.35rem;"><strong>HWU64:</strong> 64 intents across 21 assistant domains (alarm, music, IoT, news, calendar, etc.).</p>
+          <p style="margin-bottom:0.35rem;"><strong>REST8K:</strong> ~8K restaurant-booking utterances for slot filling.</p>
+          <p><strong>DSTC8:</strong> Multi-domain dialogue state tracking slot annotations spanning 4 domains.</p>
+        </div>
+        <div class="mini-box">
+          <h4><span class="c-policy">Benchmark Models</span></h4>
+          <p style="margin-bottom:0.45rem;"><strong>ConvBERT:</strong> BERT further pre-trained on large open-domain dialogue corpora.</p>
+          <p style="margin-bottom:0.45rem;"><strong>BERT-DG:</strong> BERT trained on the full DialoGLUE collection via self-supervised MLM.</p>
+          <p><strong>ConvBERT-DG:</strong> ConvBERT additionally adapted on the full DialoGLUE corpus via self-supervised MLM.</p>
+        </div>
+        <div class="mini-box">
+          <h4><span class="c-opt">3 Key Empirical Findings</span></h4>
+          <p style="margin-bottom:0.4rem;"><strong>1. Poor Cross-Dataset Transfer:</strong> Fine-tuning on one dialogue dataset often <em>fails to generalize</em> to other dialogue datasets, even in similar domains.</p>
+          <p style="margin-bottom:0.4rem;"><strong>2. Task-Adaptive SSL Wins:</strong> Domain/task-adaptive self-supervised pre-training beats generic open-domain dialogue pre-training.</p>
+          <p><strong>3. Few-Shot Boost:</strong> Self-supervised training on target-domain data yields major gains in <em>few-shot</em> low-label regimes.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- OPEN PROBLEMS & KEY TAKEAWAYS -->
+  <div class="card" style="border-left: 3px solid var(--c-err); margin-bottom: 3rem;">
+    <div class="card-label"><span class="c-err">Open Problems &amp; Key Takeaways</span></div>
+    <div class="intuition-grid" style="margin-top:0;">
+      <div class="mini-box">
+        <h4>Data Scale vs. User-Diversity Mismatch</h4>
+        <p>Domain-specific dialogue corpora rarely match the scale and behavioral diversity of real-world user populations, making zero-/few-shot adaptation essential.</p>
+      </div>
+      <div class="mini-box">
+        <h4>Conversational ASR &amp; ASR+NLU Co-Design</h4>
+        <p>Recognizing spontaneous speech across diverse <strong>dialects</strong> and rare <strong>named entities</strong> remains open; NLU cannot treat ASR as a black box and must be co-designed with it to handle noisy ambiguity.</p>
+      </div>
+      <div class="mini-box">
+        <h4>Seq2Seq Over-Generation &amp; DSTC Benchmarks</h4>
+        <p>Seq2seq models sound engaging but risk dropping slot accuracy; verbose <strong>over-generation</strong> especially hurts voice/robotics comprehension (users cannot tell whether a robot executed the command). Dedicated benchmarks like the <strong>DSTC</strong> series continue driving state-tracking research.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLOSING SYNTHESIS MATRIX -->
+  <section id="synthesis">
+    <div class="chapter-header">
+      <span class="chapter-num">SYNTHESIS</span>
+      <h2 class="chapter-title">Module 8 Comparison Matrix</h2>
+    </div>
+    <div class="table-wrap">
+      <table class="synth">
+        <thead>
+          <tr>
+            <th>Concept / Module</th>
+            <th>Core Formula or Mechanism</th>
+            <th>Primary Strength</th>
+            <th>Key Failure Mode / Tradeoff</th>
+            <th>Benchmark / Example</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1. ASR &amp; Slot Error Rate</strong></td>
+            <td><span class="math"><span class="c-err fn">SER</span> = (<i class="c-err">S</i><sub>slot</sub>+<i class="c-err">D</i><sub>slot</sub>+<i class="c-err">I</i><sub>slot</sub>)/<i class="c-reward">N</i><sub>slots</sub></span></td>
+            <td>Captures task-critical recognition errors missed by WER.</td>
+            <td>OOV named entities &amp; acoustic noise break slots despite low WER.</td>
+            <td>&ldquo;burn off&rdquo; vs. &ldquo;turn off kitchen lights&rdquo;</td>
+          </tr>
+          <tr>
+            <td><strong>2. NLU (Intent, Slots &amp; Coref)</strong></td>
+            <td><span class="math"><span class="c-opt fn">F1</span> = 2PR / (P+R)</span> + domain-slot spans</td>
+            <td>Maps noisy utterances into structured semantic frames across turns.</td>
+            <td>Ambiguity, synonyms, and cross-domain coreference drift.</td>
+            <td>MultiWOZ <code>hotel-area</code> &rarr; <code>restaurant-area</code></td>
+          </tr>
+          <tr>
+            <td><strong>3. Task Trees vs. Frames</strong></td>
+            <td>Finite State Automaton vs. Hierarchical Intent-Slot Frames</td>
+            <td>Trees are fast to prototype; Frames support multi-domain dialogues.</td>
+            <td>VoiceXML trees are rigid and fail on non-understanding errors.</td>
+            <td>VoiceXML vs. Restaurant/Hotel Frame</td>
+          </tr>
+          <tr>
+            <td><strong>4. Probabilistic Belief Tracker</strong></td>
+            <td><span class="math"><i class="c-policy">p</i><sub><i>v</i></sub><sup><i>t</i></sup> = <span class="fn">softmax</span>(<i class="c-policy">g</i><sub><i>v</i></sub><sup><i>t</i></sup>)</span> over <i class="c-state">f</i><sub><i>v</i>,cnn</sub><sup><i>t</i></sup> &oplus; <i class="c-policy">p</i><sup><i>t</i>-1</sup></td>
+            <td>Maintains full probability distribution over slot values across turns.</td>
+            <td>Requires dialogue-state annotations; high training complexity.</td>
+            <td>CNN Informable F1: 97.89%</td>
+          </tr>
+          <tr>
+            <td><strong>5. Policy Network &amp; DB Operator</strong></td>
+            <td><span class="math"><i class="c-policy">o</i><sub><i>t</i></sub> = <span class="fn">tanh</span>(<i class="c-policy">W</i><sub><i>zo</i></sub><i class="c-state">z</i><sub><i>t</i></sub> + <i class="c-policy">W</i><sub><i>po</i></sub><i class="c-policy">p&#770;</i><sub><i>t</i></sub> + <i class="c-policy">W</i><sub><i>xo</i></sub><i class="c-reward">x&#770;</i><sub><i>t</i></sub>)</span></td>
+            <td>Binds gradients end-to-end across NLU, belief state, and SQL DB hits.</td>
+            <td>Non-differentiable <code>argmax</code> SQL query requires careful coupling.</td>
+            <td>Wen et al. (2018) <code>food=Korean</code></td>
+          </tr>
+          <tr>
+            <td><strong>6. MMI Decoding &amp; Delex</strong></td>
+            <td><span class="math"><span class="fn">log</span> <i class="c-state">p</i>/<i class="c-state">J</i> &minus; <i class="c-err">&lambda;</i> <span class="fn">log</span> <i class="c-policy">p</i>(<i class="c-state">m</i>)/<i class="c-state">J</i> + <i class="c-reward">&gamma; R</i><sub><i>t</i></sub></span></td>
+            <td>Eliminates generic filler replies and prevents entity hallucination.</td>
+            <td>Over-penalizing <i class="c-err">&lambda;</i> hurts fluency; needs DB post-processing.</td>
+            <td><code>Your flight to [DEST] is at [TIME]</code></td>
+          </tr>
+          <tr>
+            <td><strong>7. Multi-Task Interleaving</strong></td>
+            <td>Concurrent task-specific frames + active/inactive context set</td>
+            <td>Handles multiple goals and negative constraints in one utterance.</td>
+            <td>Tracking active vs. inactive tasks increases state-space complexity.</td>
+            <td>Manhattan Transit + Thai (&not;Italian)</td>
+          </tr>
+          <tr>
+            <td><strong>8. Error Recovery</strong></td>
+            <td><span class="math"><i class="c-opt">a</i><sup>*</sup> = <span class="fn">argmax</span> <span class="c-reward fn">E</span>[<i class="c-reward">U</i>(<i class="c-policy">a</i> | <i class="c-state">c</i><sub>int</sub>, <i class="c-reward">c</i><sub>slot</sub>)]</span></td>
+            <td>Prevents silent misexecution via explicit/implicit confirm &amp; repeat.</td>
+            <td>Excessive confirmations increase dialogue turns and user friction.</td>
+            <td>Madras Cafe Hypotheses 1&ndash;4</td>
+          </tr>
+          <tr>
+            <td><strong>9. Evaluation (BLEU vs. FED)</strong></td>
+            <td><span class="math"><span class="c-opt fn">FED</span> = &sum;<span class="fn">log</span> <i class="c-policy">P</i>(<i class="c-opt">u</i><sup>+</sup>) &minus; &sum;<span class="fn">log</span> <i class="c-policy">P</i>(<i class="c-err">u</i><sup>&minus;</sup>)</span></td>
+            <td>Reference-free neural scoring complements human Likert evaluations.</td>
+            <td>BLEU/METEOR miss valid paraphrases; human eval needs denoising.</td>
+            <td>DialoGPT FED + Multi-Reference</td>
+          </tr>
+          <tr>
+            <td><strong>10. DialoGLUE &amp; Pre-Training</strong></td>
+            <td>Task-adaptive MLM pre-training + Multi-task fine-tuning</td>
+            <td>Strong few-shot transfer across 7 NLU &amp; DST dialogue benchmarks.</td>
+            <td>MultiWOZ (~58.7%) remains far harder than intent tasks (~97%).</td>
+            <td>ConvBERT +Pre,Multi Avg: 86.89%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  Module 8: Task-Oriented Dialogue Systems &middot; Self-Contained Interactive Visual Explainer
+</footer>
+
+<script>
+/* =========================================================================
+   SHARED CANVAS UTILITIES (Guaranteed Frame-0 Rendering + DPR Scaling)
+   ========================================================================= */
+const COL = {
+  bg: '#0b0e14',
+  grid: 'rgba(148,163,184,0.07)',
+  card: '#131926',
+  border: '#24314a',
+  text: '#e2e8f0',
+  muted: '#94a3b8',
+  state: '#38bdf8',
+  policy: '#c084fc',
+  reward: '#facc15',
+  opt: '#4ade80',
+  err: '#fb7185'
+};
+
+function setupCanvas(canvas) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const rect = canvas.getBoundingClientRect();
+  const attrW = parseFloat(canvas.getAttribute('width')) || 900;
+  const attrH = parseFloat(canvas.getAttribute('height')) || 380;
+  const w = rect.width > 0 ? rect.width : attrW;
+  const h = rect.height > 0 ? rect.height : attrH;
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+
+function drawGrid(ctx, w, h, step = 32) {
+  ctx.fillStyle = COL.bg;
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = COL.grid;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = 0; x <= w; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
+  for (let y = 0; y <= h; y += step) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
+  ctx.stroke();
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function observeResize(canvas, onResize) {
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(() => onResize());
+    ro.observe(canvas.parentElement || canvas);
+  } else {
+    window.addEventListener('resize', onResize);
+  }
+}
+
+/* =========================================================================
+   SCROLL PROGRESS & ACTIVE NAV LINK
+   ========================================================================= */
+window.addEventListener('scroll', () => {
+  const doc = document.documentElement;
+  const maxScroll = doc.scrollHeight - doc.clientHeight;
+  const pct = maxScroll > 0 ? (doc.scrollTop / maxScroll) * 100 : 0;
+  const bar = document.getElementById('scrollProgress');
+  if (bar) bar.style.width = pct + '%';
+});
+
+/* =========================================================================
+   MAIN INITIALIZATION ON DOMContentLoaded
+   ========================================================================= */
+document.addEventListener('DOMContentLoaded', () => {
+
+  /* -----------------------------------------------------------------------
+     HERO CANVAS: Full Task-Oriented Dialogue Pipeline
+     ----------------------------------------------------------------------- */
+  try {
+    const canvas = document.getElementById('heroCanvas');
+    let dims = setupCanvas(canvas);
+    let selectedStage = 3;
+    let t = 0;
+
+    const stages = [
+      { id: 'speech', label: 'Speech', sub: 'Audio Wave', col: COL.state, desc: 'Raw user speech signal endpointed into 10-20ms MFCC acoustic frames.' },
+      { id: 'asr', label: 'ASR', sub: 'Phoneme → Text', col: COL.state, desc: 'Acoustic Model + Lexicon + LM decode audio into word hypotheses.' },
+      { id: 'nlu', label: 'NLU / Parser', sub: 'Intent & Slots', col: COL.state, desc: 'Extracts user intent, domain-slot pairs, and resolves coreference.' },
+      { id: 'dm', label: 'Dialogue Mgr', sub: 'Belief + Policy', col: COL.policy, desc: 'Updates probabilistic belief state p_t and selects next action o_t.' },
+      { id: 'nlg', label: 'NLG', sub: 'Delex Template', col: COL.opt, desc: 'Generates delexicalized response hydrated with DB entity fields.' },
+      { id: 'tts', label: 'TTS', sub: 'Voice Output', col: COL.opt, desc: 'Synthesizes natural spoken response back to the user.' }
+    ];
+
+    function getLayout(w, h) {
+      const margin = 46;
+      const boxW = Math.min(124, (w - margin * 2 - 5 * 22) / 6);
+      const boxH = 64;
+      const y = h * 0.36;
+      const gap = (w - margin * 2 - boxW * 6) / 5;
+      const nodes = stages.map((s, i) => ({
+        ...s,
+        x: margin + i * (boxW + gap),
+        y: y - boxH / 2,
+        w: boxW,
+        h: boxH,
+        cx: margin + i * (boxW + gap) + boxW / 2,
+        cy: y
+      }));
+      const db = { x: nodes[3].cx - 72, y: h * 0.64, w: 144, h: 48, cx: nodes[3].cx, cy: h * 0.64 + 24 };
+      return { nodes, db };
+    }
+
+    function drawHero() {
+      const { ctx, w, h } = dims;
+      drawGrid(ctx, w, h);
+      const { nodes, db } = getLayout(w, h);
+
+      // Animated waveform behind Speech node
+      ctx.save();
+      ctx.strokeStyle = 'rgba(56,189,248,0.35)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      const waveX0 = 12, waveX1 = nodes[0].x - 6;
+      for (let x = waveX0; x <= waveX1; x += 2) {
+        const wy = nodes[0].cy + Math.sin(x * 0.25 + t * 5) * 14 * Math.sin(t * 2 + x * 0.05);
+        if (x === waveX0) ctx.moveTo(x, wy); else ctx.lineTo(x, wy);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // Draw edges & glowing pulses
+      for (let i = 0; i < nodes.length - 1; i++) {
+        const a = nodes[i], b = nodes[i + 1];
+        const x1 = a.x + a.w, y1 = a.cy, x2 = b.x, y2 = b.cy;
+        ctx.strokeStyle = 'rgba(148,163,184,0.35)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+
+        // Moving packet
+        const p = (t * 0.65 + i * 0.18) % 1;
+        const px = x1 + (x2 - x1) * p;
+        ctx.save();
+        ctx.shadowBlur = 12; ctx.shadowColor = a.col;
+        ctx.fillStyle = a.col;
+        ctx.beginPath(); ctx.arc(px, y1, 4.2, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
+      // Bidirectional DM <-> Domain DB edges
+      const dm = nodes[3];
+      ctx.strokeStyle = 'rgba(250,204,21,0.5)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(dm.cx - 16, dm.y + dm.h); ctx.lineTo(db.cx - 16, db.y);
+      ctx.moveTo(dm.cx + 16, db.y); ctx.lineTo(dm.cx + 16, dm.y + dm.h);
+      ctx.stroke();
+      const pDb = (t * 0.9) % 1;
+      ctx.save();
+      ctx.shadowBlur = 10; ctx.shadowColor = COL.reward; ctx.fillStyle = COL.reward;
+      ctx.beginPath(); ctx.arc(dm.cx - 16, dm.y + dm.h + (db.y - (dm.y + dm.h)) * pDb, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(dm.cx + 16, db.y - (db.y - (dm.y + dm.h)) * pDb, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // Draw DB Box
+      roundRect(ctx, db.x, db.y, db.w, db.h, 10);
+      ctx.fillStyle = '#171f30'; ctx.fill();
+      ctx.strokeStyle = COL.reward; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.fillStyle = COL.reward; ctx.font = '700 12px system-ui'; ctx.textAlign = 'center';
+      ctx.fillText('Domain Knowledge DB', db.cx, db.y + 20);
+      ctx.fillStyle = COL.muted; ctx.font = '11px ui-monospace, monospace';
+      ctx.fillText('SQL Query q_t ↔ Hits x_t', db.cx, db.y + 37);
+
+      // Draw Stage Nodes
+      nodes.forEach((n, idx) => {
+        const isSel = idx === selectedStage;
+        ctx.save();
+        if (isSel) { ctx.shadowBlur = 18; ctx.shadowColor = n.col; }
+        roundRect(ctx, n.x, n.y, n.w, n.h, 12);
+        ctx.fillStyle = isSel ? '#1b263d' : '#131926';
+        ctx.fill();
+        ctx.strokeStyle = isSel ? n.col : 'rgba(148,163,184,0.35)';
+        ctx.lineWidth = isSel ? 2.4 : 1.4;
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = n.col; ctx.font = '700 13px system-ui'; ctx.textAlign = 'center';
+        ctx.fillText(n.label, n.cx, n.y + 26);
+        ctx.fillStyle = COL.muted; ctx.font = '11px system-ui';
+        ctx.fillText(n.sub, n.cx, n.y + 45);
+      });
+
+      // Tooltip bar at bottom
+      const sel = nodes[selectedStage];
+      roundRect(ctx, 24, h - 54, w - 48, 38, 9);
+      ctx.fillStyle = 'rgba(19,25,38,0.92)'; ctx.fill();
+      ctx.strokeStyle = sel.col; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.fillStyle = sel.col; ctx.font = '700 12px system-ui'; ctx.textAlign = 'left';
+      ctx.fillText(sel.label.toUpperCase() + ':', 38, h - 31);
+      ctx.fillStyle = COL.text; ctx.font = '12.5px system-ui';
+      ctx.fillText(sel.desc, 145, h - 31);
+    }
+
+    canvas.addEventListener('click', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+      const { nodes } = getLayout(dims.w, dims.h);
+      nodes.forEach((n, i) => {
+        if (mx >= n.x && mx <= n.x + n.w && my >= n.y && my <= n.y + n.h) selectedStage = i;
+      });
+    });
+
+    observeResize(canvas, () => { dims = setupCanvas(canvas); drawHero(); });
+    drawHero();
+    (function loop() { t += 0.016; drawHero(); requestAnimationFrame(loop); })();
+  } catch (err) { console.error('Hero error:', err); }
+
+  /* -----------------------------------------------------------------------
+     CHAPTER 1: ASR Noise & WER vs. SER Lab
+     ----------------------------------------------------------------------- */
+  try {
+    const canvas = document.getElementById('ch1Canvas');
+    let dims = setupCanvas(canvas);
+    let t = 0;
+
+    const presets = [
+      {
+        words: ['Please', 'turn', 'off', 'the', 'kitchen', 'lights'],
+        slots: [1, 2, 4, 5],
+        corrupt: { 1: 'burn', 4: 'chicken', 5: 'nights', 0: 'Bees', 3: 'a' }
+      },
+      {
+        words: ['Book', 'a', 'flight', 'to', 'Boston', 'at', '5', 'PM'],
+        slots: [0, 4, 6, 7],
+        corrupt: { 4: 'Austin', 6: '9', 0: 'Look', 2: 'light', 1: 'the' }
+      },
+      {
+        words: ['Play', 'Beatles', 'abbey', 'road'],
+        slots: [1, 2, 3],
+        corrupt: { 1: 'beetles', 2: 'happy', 3: 'rode', 0: 'Clay' }
+      },
+      {
+        words: ['Reserve', 'a', 'table', 'at', 'Madras', 'Cafe'],
+        slots: [0, 4, 5],
+        corrupt: { 4: 'MY ADDRESS', 5: 'COFFEE', 0: 'SERVE', 2: 'able', 1: 'to' }
+      }
+    ];
+
+    const elPreset = document.getElementById('ch1Preset');
+    const elNoise = document.getElementById('ch1Noise');
+    const elOov = document.getElementById('ch1Oov');
+    const elLm = document.getElementById('ch1Lm');
+    const elReadout = document.getElementById('ch1Readout');
+
+    function computeCh1() {
+      const p = presets[parseInt(elPreset.value, 10)];
+      const noise = parseInt(elNoise.value, 10) / 100;
+      const oov = parseInt(elOov.value, 10) / 100;
+      const lm = parseInt(elLm.value, 10) / 100;
+      document.getElementById('ch1NoiseVal').textContent = Math.round(noise * 100) + '%';
+      document.getElementById('ch1OovVal').textContent = Math.round(oov * 100) + '%';
+      document.getElementById('ch1LmVal').textContent = Math.round(lm * 100) + '%';
+
+      const decoded = p.words.map((w, idx) => {
+        const isSlot = p.slots.includes(idx);
+        const risk = isSlot ? (noise * 0.65 + oov * 0.65 - lm * 0.25) : (noise * 0.7 - lm * 0.45);
+        const threshold = isSlot ? (0.42 + (idx % 3) * 0.14) : (0.58 + (idx % 2) * 0.15);
+        const err = risk > threshold && p.corrupt[idx];
+        return { orig: w, out: err ? p.corrupt[idx] : w, isSlot, err: !!err };
+      });
+
+      const wordErrs = decoded.filter(d => d.err).length;
+      const slotErrs = decoded.filter(d => d.isSlot && d.err).length;
+      const wer = (wordErrs / decoded.length) * 100;
+      const ser = (slotErrs / p.slots.length) * 100;
+      const ok = slotErrs === 0;
+
+      elReadout.innerHTML =
+        `<span><strong class="c-err">WER:</strong> ${wordErrs}/${decoded.length} = <strong class="c-err">${wer.toFixed(1)}%</strong></span>` +
+        `<span><strong class="c-err">SER:</strong> ${slotErrs}/${p.slots.length} = <strong class="c-err">${ser.toFixed(1)}%</strong></span>` +
+        `<span>Task Status: <strong class="${ok ? 'c-opt' : 'c-err'}">${ok ? 'SUCCESS (All Slots Intact)' : 'FAILED (Critical Slot Corrupted)'}</strong></span>`;
+      return { decoded, noise, oov, lm, wer, ser, ok };
+    }
+
+    function drawCh1() {
+      const { ctx, w, h } = dims;
+      drawGrid(ctx, w, h);
+      const st = computeCh1();
+
+      // 1. Top Waveform (Endpointed Audio)
+      ctx.fillStyle = COL.muted; ctx.font = '600 11px system-ui'; ctx.textAlign = 'left';
+      ctx.fillText('1. AUDIO WAVEFORM + NOISE', 20, 24);
+      ctx.strokeStyle = COL.state; ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      for (let x = 20; x < w * 0.46; x += 2) {
+        const env = Math.sin(((x - 20) / (w * 0.46 - 20)) * Math.PI);
+        const sig = Math.sin(x * 0.12 + t * 6) * 20 * env;
+        const n = (Math.sin(x * 0.9 + t * 23) + Math.cos(x * 1.7 - t * 17)) * 12 * st.noise;
+        const y = 70 + sig + n;
+        if (x === 20) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // 2. Top-Right MFCC 20ms Spectrogram Bars
+      const specX = w * 0.52, specW = w * 0.45;
+      ctx.fillStyle = COL.muted;
+      ctx.fillText('2. 20ms MFCC ACOUSTIC FEATURES', specX, 24);
+      const cols = 22;
+      const bw = (specW - 10) / cols;
+      for (let i = 0; i < cols; i++) {
+        const amp = 0.25 + 0.65 * Math.abs(Math.sin(i * 0.45 + t * 3.2)) + st.noise * 0.2;
+        const bh = Math.min(68, amp * 58);
+        ctx.fillStyle = i % 3 === 0 ? COL.policy : COL.state;
+        ctx.globalAlpha = 0.78;
+        ctx.fillRect(specX + i * bw, 102 - bh, bw - 3, bh);
+      }
+      ctx.globalAlpha = 1;
+
+      // 3. Decoded Word & Slot Tokens
+      ctx.fillStyle = COL.muted; ctx.font = '600 11px system-ui';
+      ctx.fillText('3. DECODED HYPOTHESIS (Gold Border = Critical Slot, Coral = ASR Error)', 20, 148);
+
+      const n = st.decoded.length;
+      const pad = 20, gap = 10;
+      const cardW = Math.min(138, (w - pad * 2 - gap * (n - 1)) / n);
+      const startX = (w - (cardW * n + gap * (n - 1))) / 2;
+
+      st.decoded.forEach((d, i) => {
+        const x = startX + i * (cardW + gap);
+        const y = 166, ch = 76;
+        roundRect(ctx, x, y, cardW, ch, 10);
+        ctx.fillStyle = d.err ? 'rgba(251,113,133,0.16)' : (d.isSlot ? 'rgba(250,204,21,0.11)' : '#131926');
+        ctx.fill();
+        ctx.strokeStyle = d.err ? COL.err : (d.isSlot ? COL.reward : COL.border);
+        ctx.lineWidth = d.isSlot || d.err ? 2 : 1.2;
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = COL.muted; ctx.font = '10px ui-monospace, monospace';
+        ctx.fillText(d.isSlot ? 'SLOT' : 'word', x + cardW / 2, y + 18);
+
+        ctx.fillStyle = d.err ? COL.err : (d.isSlot ? COL.reward : COL.text);
+        ctx.font = '700 13px system-ui';
+        ctx.fillText(d.out, x + cardW / 2, y + 43);
+
+        if (d.err) {
+          ctx.fillStyle = COL.muted; ctx.font = '10px system-ui';
+          ctx.fillText('ref: ' + d.orig, x + cardW / 2, y + 63);
+        }
+      });
+
+      // 4. Bottom WER vs SER Bar Comparison
+      const barY = 282, barH = 22, barMaxW = w - 210;
+      // WER
+      ctx.textAlign = 'left'; ctx.fillStyle = COL.text; ctx.font = '700 12px ui-monospace, monospace';
+      ctx.fillText('WER', 24, barY + 15);
+      roundRect(ctx, 84, barY, barMaxW, barH, 6); ctx.fillStyle = '#161e2e'; ctx.fill();
+      roundRect(ctx, 84, barY, Math.max(4, barMaxW * (st.wer / 100)), barH, 6);
+      ctx.fillStyle = COL.state; ctx.fill();
+      ctx.fillStyle = COL.text; ctx.fillText(st.wer.toFixed(1) + '%', 96 + barMaxW, barY + 15);
+
+      // SER
+      const barY2 = 318;
+      ctx.fillStyle = COL.reward; ctx.fillText('SER', 24, barY2 + 15);
+      roundRect(ctx, 84, barY2, barMaxW, barH, 6); ctx.fillStyle = '#161e2e'; ctx.fill();
+      roundRect(ctx, 84, barY2, Math.max(4, barMaxW * (st.ser / 100)), barH, 6);
+      ctx.fillStyle = st.ser > 0 ? COL.err : COL.opt; ctx.fill();
+      ctx.fillStyle = st.ser > 0 ? COL.err : COL.opt;
+      ctx.fillText(st.ser.toFixed(1) + '%', 96 + barMaxW, barY2 + 15);
+    }
+
+    [elPreset, elNoise, elOov, elLm].forEach(el => el.addEventListener('input', drawCh1));
+    observeResize(canvas, () => { dims = setupCanvas(canvas); drawCh1(); });
+    drawCh1();
+    (function loop() { t += 0.02; drawCh1(); requestAnimationFrame(loop); })();
+  } catch (err) { console.error('Chapter 1 error:', err); }
+
+  /* -----------------------------------------------------------------------
+     CHAPTER 2: Multi-Turn Slot Filling & Dynamic Act Attention
+     ----------------------------------------------------------------------- */
+  try {
+    const canvas = document.getElementById('ch2Canvas');
+    let dims = setupCanvas(canvas);
+    let turn = 0;
+    let userInit = true;
+    let delex = false;
+    let autoPlay = false;
+    let t = 0;
+
+    const turns = [
+      {
+        u: "I'm looking for an expensive restaurant in the center of town.",
+        sHyd: "There are 33 restaurants. Would you like to narrow by type of food?",
+        sDel: "There are <DB.Count> restaurants. Would you like to narrow by <v.food>?",
+        acts: ['Restaurant', 'Inform(Count)', 'Request(Food)'],
+        slots: [['restaurant-pricerange', 'expensive'], ['restaurant-area', 'center']],
+        coref: false
+      },
+      {
+        u: "I do not care about food. Surprise me.",
+        sHyd: "Fitzbillies restaurant serves British food in the center. Book it?",
+        sDel: "<Res.Name> serves <v.food> food in the <v.area>. Book it?",
+        acts: ['Restaurant', 'Recommend', 'Name', 'Food'],
+        slots: [['restaurant-pricerange', 'expensive'], ['restaurant-area', 'center'], ['restaurant-food', '<dontcare>'], ['restaurant-name', 'fitzbillies']],
+        coref: false
+      },
+      {
+        u: "That sounds fine, can you book it and get me the reference number?",
+        sHyd: "Sure, what day and time would you like and how many people?",
+        sDel: "Sure, what <v.day> and <v.time> would you like and how many <v.people>?",
+        acts: ['Booking', 'Request(Day)', 'Request(Time)', 'Request(People)'],
+        slots: [['restaurant-pricerange', 'expensive'], ['restaurant-area', 'center'], ['restaurant-food', '<dontcare>'], ['restaurant-name', 'fitzbillies']],
+        coref: false
+      },
+      {
+        u: "I would like a table for 5 at 11:30 on Tuesday.",
+        sHyd: "Booking successful for Fitzbillies! Anything else I can help with?",
+        sDel: "Booking successful for <Res.Name>! Ref: <Booking.Ref>. Anything else?",
+        acts: ['Booking', 'Confirm', 'Ref', 'ReqMore'],
+        slots: [['restaurant-area', 'center'], ['restaurant-name', 'fitzbillies'], ['restaurant-people', '5'], ['restaurant-book_time', '11:30'], ['restaurant-book_day', 'tuesday']],
+        coref: false
+      },
+      {
+        u: "I'm also looking for a place to stay with free wifi in the same area.",
+        sHyd: "I found 4 hotels in the center with free wifi. How about Gonville Hotel?",
+        sDel: "I found <DB.Count> hotels in <v.area> with wifi. How about <Hotel.Name>?",
+        acts: ['Hotel', 'Coref(Area)', 'Recommend', 'Name'],
+        slots: [['restaurant-area', 'center'], ['hotel-internet', '<true>'], ['hotel-area', 'center (coref)']],
+        coref: true
+      }
+    ];
+
+    const elTrans = document.getElementById('ch2Transcript');
+    const btnPrev = document.getElementById('ch2Prev');
+    const btnNext = document.getElementById('ch2Next');
+    const btnPlay = document.getElementById('ch2Play');
+    const btnInit = document.getElementById('ch2InitBtn');
+    const btnDelex = document.getElementById('ch2DelexBtn');
+
+    function updateTranscript() {
+      const cur = turns[turn];
+      const sysText = delex ? cur.sDel : cur.sHyd;
+      const modeNote = userInit ? 'User drives topic selection' : 'System proactively guides constraints';
+      elTrans.innerHTML =
+        `<div style="margin-bottom:0.35rem;"><span class="c-state"><strong>Turn ${turn} User:</strong></span> &ldquo;${cur.u}&rdquo;</div>` +
+        `<div><span class="c-opt"><strong>System (${delex ? 'Delexicalized' : 'DB-Hydrated'}):</strong></span> &ldquo;${sysText}&rdquo;</div>` +
+        `<div style="margin-top:0.35rem; font-size:0.78rem; color:var(--muted);">Initiative: ${modeNote}</div>`;
+    }
+
+    function drawCh2() {
+      const { ctx, w, h } = dims;
+      drawGrid(ctx, w, h);
+      const cur = turns[turn];
+
+      // Left: Shared Encoder
+      const encX = 24, encY = 32, encW = Math.min(220, w * 0.24), encH = 220;
+      roundRect(ctx, encX, encY, encW, encH, 12);
+      ctx.fillStyle = '#131926'; ctx.fill();
+      ctx.strokeStyle = COL.state; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.fillStyle = COL.state; ctx.font = '700 12px system-ui'; ctx.textAlign = 'center';
+      ctx.fillText('Shared Encoder', encX + encW / 2, encY + 24);
+
+      const rows = ['U_{t-1}', 'R_{t-1}', 'U_t', 'DB'];
+      rows.forEach((lbl, r) => {
+        const ry = encY + 56 + r * 40;
+        ctx.fillStyle = COL.muted; ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'left';
+        ctx.fillText(lbl, encX + 14, ry + 4);
+        for (let c = 0; c < 4; c++) {
+          const cx = encX + 76 + c * 32;
+          const pulse = 0.5 + 0.5 * Math.sin(t * 3 + r + c * 0.7);
+          ctx.beginPath(); ctx.arc(cx, ry, 8, 0, Math.PI * 2);
+          ctx.fillStyle = r === 3 ? `rgba(250,204,21,${0.3 + pulse * 0.6})` : `rgba(56,189,248,${0.3 + pulse * 0.6})`;
+          ctx.fill();
+        }
+      });
+
+      // Middle: Act Generator + Dynamic Act Attention + Response Generator
+      const midX = encX + encW + 30;
+      const midW = Math.min(410, w * 0.42);
+
+      // Act Generator
+      roundRect(ctx, midX, 32, midW, 84, 12);
+      ctx.fillStyle = '#131926'; ctx.fill();
+      ctx.strokeStyle = COL.policy; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.fillStyle = COL.policy; ctx.font = '700 12px system-ui'; ctx.textAlign = 'left';
+      ctx.fillText('Act Generator (Dialogue Acts)', midX + 14, 52);
+
+      const actNodes = cur.acts.map((a, i) => {
+        const aw = (midW - 28 - (cur.acts.length - 1) * 8) / cur.acts.length;
+        const ax = midX + 14 + i * (aw + 8);
+        roundRect(ctx, ax, 64, aw, 36, 7);
+        ctx.fillStyle = 'rgba(192,132,252,0.16)'; ctx.fill();
+        ctx.strokeStyle = COL.policy; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.fillStyle = COL.text; ctx.font = '600 10.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+        ctx.fillText(a, ax + aw / 2, 86);
+        return { cx: ax + aw / 2, y: 100 };
+      });
+
+      // Response Generator
+      const respY = 174;
+      roundRect(ctx, midX, respY, midW, 78, 12);
+      ctx.fillStyle = '#131926'; ctx.fill();
+      ctx.strokeStyle = COL.opt; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.fillStyle = COL.opt; ctx.font = '700 12px system-ui'; ctx.textAlign = 'left';
+      ctx.fillText('Response Generator (' + (delex ? 'Delexicalized Tokens' : 'DB-Hydrated') + ')', midX + 14, respY + 22);
+
+      const activeIdx = Math.floor(t * 1.4) % actNodes.length;
+      const targetX = midX + 55 + (activeIdx / Math.max(1, actNodes.length - 1)) * (midW - 110);
+
+      // Dynamic Act Attention Arcs
+      actNodes.forEach((an, i) => {
+        const isHi = i === activeIdx;
+        ctx.save();
+        ctx.strokeStyle = isHi ? COL.reward : 'rgba(192,132,252,0.28)';
+        ctx.lineWidth = isHi ? 2.8 : 1.2;
+        ctx.beginPath();
+        ctx.moveTo(an.cx, an.y);
+        ctx.quadraticCurveTo((an.cx + targetX) / 2, 138, targetX, respY);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      ctx.fillStyle = COL.text; ctx.font = '11.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+      const previewTxt = (delex ? cur.sDel : cur.sHyd).slice(0, 48) + '...';
+      ctx.fillText(previewTxt, midX + midW / 2, respY + 52);
+
+      // Right: Live Domain-Slot Frame Card
+      const rX = midX + midW + 26;
+      const rW = Math.max(180, w - rX - 24);
+      roundRect(ctx, rX, 32, rW, 220, 12);
+      ctx.fillStyle = '#131926'; ctx.fill();
+      ctx.strokeStyle = COL.reward; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.fillStyle = COL.reward; ctx.font = '700 12px system-ui'; ctx.textAlign = 'left';
+      ctx.fillText('Belief State Slots (Turn ' + turn + ')', rX + 14, 54);
+
+      cur.slots.forEach((pair, idx) => {
+        const sy = 72 + idx * 32;
+        roundRect(ctx, rX + 12, sy, rW - 24, 26, 6);
+        ctx.fillStyle = cur.coref && idx === 2 ? 'rgba(74,222,128,0.18)' : '#182032';
+        ctx.fill();
+        ctx.fillStyle = COL.muted; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'left';
+        ctx.fillText(pair[0], rX + 18, sy + 17);
+        ctx.fillStyle = cur.coref && idx === 2 ? COL.opt : COL.reward;
+        ctx.textAlign = 'right';
+        ctx.fillText(pair[1], rX + rW - 18, sy + 17);
+      });
+
+      // Coreference Beam on Turn 4
+      if (cur.coref) {
+        ctx.save();
+        ctx.strokeStyle = COL.opt; ctx.lineWidth = 2.4; ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(rX + rW - 14, 85);
+        ctx.bezierCurveTo(rX + rW + 14, 105, rX + rW + 14, 135, rX + rW - 14, 149);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Bottom Progress Timeline
+      const tlY = 310;
+      ctx.fillStyle = COL.muted; ctx.font = '600 11px system-ui'; ctx.textAlign = 'left';
+      ctx.fillText('MULTI-TURN DIALOGUE TIMELINE (Click Turn Nodes)', 24, tlY - 12);
+      for (let i = 0; i < turns.length; i++) {
+        const tx = 70 + i * ((w - 140) / (turns.length - 1));
+        if (i < turns.length - 1) {
+          ctx.strokeStyle = i < turn ? COL.opt : COL.border;
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(tx, tlY + 20); ctx.lineTo(70 + (i + 1) * ((w - 140) / (turns.length - 1)), tlY + 20); ctx.stroke();
+        }
+        ctx.beginPath(); ctx.arc(tx, tlY + 20, i === turn ? 15 : 11, 0, Math.PI * 2);
+        ctx.fillStyle = i === turn ? COL.state : (i < turn ? COL.opt : '#182032');
+        ctx.fill();
+        ctx.fillStyle = i <= turn ? '#0b0e14' : COL.muted;
+        ctx.font = '700 11px ui-monospace, monospace'; ctx.textAlign = 'center';
+        ctx.fillText('T' + i, tx, tlY + 24);
+      }
+      ctx.fillStyle = COL.muted; ctx.font = '11.5px system-ui'; ctx.textAlign = 'center';
+      ctx.fillText(cur.coref ? 'Cross-Domain Coreference Active: hotel-area = restaurant-area (center)' : 'External DB Post-Processing prevents hallucinated entity names', w / 2, h - 24);
+    }
+
+    btnPrev.addEventListener('click', () => { turn = (turn + turns.length - 1) % turns.length; updateTranscript(); drawCh2(); });
+    btnNext.addEventListener('click', () => { turn = (turn + 1) % turns.length; updateTranscript(); drawCh2(); });
+    btnPlay.addEventListener('click', () => {
+      autoPlay = !autoPlay;
+      btnPlay.classList.toggle('active', autoPlay);
+      btnPlay.textContent = autoPlay ? 'Pause Auto-Step' : 'Play Auto-Step';
+    });
+    btnInit.addEventListener('click', () => {
+      userInit = !userInit;
+      btnInit.textContent = userInit ? 'Mode: User-Initiated' : 'Mode: System-Initiated';
+      updateTranscript();
+    });
+    btnDelex.addEventListener('click', () => {
+      delex = !delex;
+      btnDelex.classList.toggle('active', delex);
+      btnDelex.textContent = delex ? 'View: Delexicalized <Slots>' : 'View: Hydrated DB Text';
+      updateTranscript(); drawCh2();
+    });
+
+    setInterval(() => { if (autoPlay) { turn = (turn + 1) % turns.length; updateTranscript(); } }, 2800);
+    observeResize(canvas, () => { dims = setupCanvas(canvas); drawCh2(); });
+    updateTranscript();
+    drawCh2();
+    (function loop() { t += 0.02; drawCh2(); requestAnimationFrame(loop); })();
+  } catch (err) { console.error('Chapter 2 error:', err); }
+
+  /* -----------------------------------------------------------------------
+     CHAPTER 3: End-to-End Neural Architecture (Wen et al. 2018)
+     ----------------------------------------------------------------------- */
+  try {
+    const canvas = document.getElementById('ch3Canvas');
+    let dims = setupCanvas(canvas);
+    let t = 0;
+    let probabilistic = true;
+    let dbMatch = true;
+
+    const elKor = document.getElementById('ch3Kor');
+    const elBri = document.getElementById('ch3Bri');
+    const elFre = document.getElementById('ch3Fre');
+    const elNon = document.getElementById('ch3Non');
+    const elPri = document.getElementById('ch3Pri');
+    const btnMode = document.getElementById('ch3ModeBtn');
+    const btnDb = document.getElementById('ch3DbBtn');
+    const elReadout = document.getElementById('ch3Readout');
+
+    function computeCh3() {
+      const g = [
+        parseInt(elKor.value, 10) / 10,
+        parseInt(elBri.value, 10) / 10,
+        parseInt(elFre.value, 10) / 10,
+        parseInt(elNon.value, 10) / 10
+      ];
+      const priorW = parseInt(elPri.value, 10) / 100;
+      document.getElementById('ch3KorVal').textContent = g[0].toFixed(1);
+      document.getElementById('ch3BriVal').textContent = g[1].toFixed(1);
+      document.getElementById('ch3FreVal').textContent = g[2].toFixed(1);
+      document.getElementById('ch3NonVal').textContent = g[3].toFixed(1);
+      document.getElementById('ch3PriVal').textContent = priorW.toFixed(2);
+
+      const prior = [0.6, 0.2, 0.1, 0.1];
+      const labels = ['Korean', 'British', 'French', 'None (∅)'];
+      let probs;
+      if (probabilistic) {
+        const logits = g.map((v, i) => v + priorW * prior[i] * 2.0);
+        const maxL = Math.max(...logits);
+        const exps = logits.map(v => Math.exp(v - maxL));
+        const sumE = exps.reduce((a, b) => a + b, 0);
+        probs = exps.map(e => e / sumE);
+      } else {
+        const maxIdx = g.indexOf(Math.max(...g));
+        probs = [0, 0, 0, 0]; probs[maxIdx] = 1.0;
+      }
+
+      const bestIdx = probs.indexOf(Math.max(...probs));
+      const bestFood = labels[bestIdx];
+      const sql = bestIdx === 3 ? 'SELECT * FROM restaurants' : `SELECT * WHERE food='${bestFood}'`;
+      const oVal = Math.tanh(0.45 + probs[bestIdx] * 0.8 + (dbMatch ? 0.5 : -0.7));
+      const genOut = dbMatch && bestIdx !== 3
+        ? `<v.name> serves great <v.food> (${bestFood})`
+        : (bestIdx === 3 ? 'What type of <v.food> would you like?' : `Sorry, no <v.food> places found.`);
+
+      elReadout.innerHTML =
+        `<span><strong class="c-policy">argmax p_v^t:</strong> ${bestFood} (${(probs[bestIdx]*100).toFixed(1)}%)</span>` +
+        `<span><strong class="c-reward">q_t:</strong> ${sql}</span>` +
+        `<span><strong class="c-policy">o_t:</strong> ${oVal.toFixed(2)}</span>` +
+        `<span><strong class="c-opt">Gen:</strong> ${genOut}</span>`;
+      return { labels, probs, bestIdx, bestFood, sql, oVal, genOut };
+    }
+
+    function drawCh3() {
+      const { ctx, w, h } = dims;
+      drawGrid(ctx, w, h);
+      const st = computeCh3();
+
+      // Module coordinates
+      const intentBox = { x: 24, y: 24, w: w * 0.36, h: 96 };
+      const genBox = { x: w * 0.48, y: 24, w: w * 0.49, h: 96 };
+      const policyBox = { x: w * 0.36, y: 158, w: w * 0.25, h: 68 };
+      const beliefBox = { x: 24, y: 152, w: w * 0.30, h: 254 };
+      const dbBox = { x: w * 0.65, y: 152, w: w * 0.32, h: 254 };
+
+      // Helper to draw module
+      function drawMod(b, title, col) {
+        roundRect(ctx, b.x, b.y, b.w, b.h, 12);
+        ctx.fillStyle = '#131926'; ctx.fill();
+        ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.stroke();
+        ctx.fillStyle = col; ctx.font = '700 12px system-ui'; ctx.textAlign = 'left';
+        ctx.fillText(title, b.x + 12, b.y + 22);
+      }
+
+      drawMod(intentBox, '1. Intent Network (LSTM)', COL.state);
+      drawMod(beliefBox, '2. Belief Tracker (' + (probabilistic ? 'Probabilistic' : 'Handcrafted') + ')', COL.policy);
+      drawMod(policyBox, '4. Policy Network (o_t)', COL.policy);
+      drawMod(dbBox, '3. Database Operator', COL.reward);
+      drawMod(genBox, '5. Generation Network', COL.opt);
+
+      // Intent tokens
+      const toks = ['Can', 'I', 'have', '<v.food>'];
+      toks.forEach((tk, i) => {
+        const tx = intentBox.x + 36 + i * ((intentBox.w - 72) / 3);
+        ctx.beginPath(); ctx.arc(tx, intentBox.y + 62, 13, 0, Math.PI * 2);
+        ctx.fillStyle = i === 3 ? COL.state : '#1c2538'; ctx.fill();
+        ctx.fillStyle = i === 3 ? '#0b0e14' : COL.text;
+        ctx.font = '600 10px ui-monospace, monospace'; ctx.textAlign = 'center';
+        ctx.fillText(tk, tx, intentBox.y + 42);
+      });
+
+      // Belief distribution bars
+      st.labels.forEach((lbl, i) => {
+        const by = beliefBox.y + 48 + i * 48;
+        ctx.fillStyle = COL.text; ctx.font = '600 11px system-ui'; ctx.textAlign = 'left';
+        ctx.fillText(lbl, beliefBox.x + 14, by);
+        const bw = beliefBox.w - 82;
+        roundRect(ctx, beliefBox.x + 14, by + 6, bw, 16, 4);
+        ctx.fillStyle = '#1c2538'; ctx.fill();
+        roundRect(ctx, beliefBox.x + 14, by + 6, Math.max(3, bw * st.probs[i]), 16, 4);
+        ctx.fillStyle = i === st.bestIdx ? COL.policy : 'rgba(192,132,252,0.45)'; ctx.fill();
+        ctx.fillStyle = COL.muted; ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'right';
+        ctx.fillText((st.probs[i] * 100).toFixed(0) + '%', beliefBox.x + beliefBox.w - 12, by + 18);
+      });
+
+      // Policy Network Activation
+      ctx.fillStyle = COL.text; ctx.font = '700 13px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(`o_t = tanh(...) = ${st.oVal.toFixed(2)}`, policyBox.x + policyBox.w / 2, policyBox.y + 48);
+
+      // DB Operator: SQL + 1-hot vector
+      ctx.fillStyle = COL.reward; ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'left';
+      ctx.fillText(st.sql, dbBox.x + 12, dbBox.y + 52);
+      ctx.fillStyle = COL.muted; ctx.fillText('DB Pointer x_t (1-hot):', dbBox.x + 12, dbBox.y + 84);
+      const vec = dbMatch ? [0, 0, 0, 0, 1] : [0, 0, 0, 0, 0];
+      vec.forEach((v, i) => {
+        const vx = dbBox.x + 14 + i * 34;
+        roundRect(ctx, vx, dbBox.y + 96, 28, 28, 5);
+        ctx.fillStyle = v ? 'rgba(250,204,21,0.28)' : '#1c2538'; ctx.fill();
+        ctx.strokeStyle = v ? COL.reward : COL.border; ctx.stroke();
+        ctx.fillStyle = v ? COL.reward : COL.muted; ctx.font = '700 12px ui-monospace, monospace'; ctx.textAlign = 'center';
+        ctx.fillText(String(v), vx + 14, dbBox.y + 114);
+      });
+      ctx.fillStyle = dbMatch ? COL.opt : COL.err; ctx.font = '600 11.5px system-ui'; ctx.textAlign = 'left';
+      ctx.fillText(dbMatch ? 'Match: Little Seoul (Korean)' : '0 DB Hits Found', dbBox.x + 12, dbBox.y + 154);
+
+      // Generation Network output
+      ctx.fillStyle = COL.opt; ctx.font = '700 13px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(st.genOut, genBox.x + genBox.w / 2, genBox.y + 60);
+
+      // Animated Signal Arrows
+      const arrows = [
+        { x1: intentBox.x + intentBox.w * 0.85, y1: intentBox.y + intentBox.h, x2: policyBox.x + 30, y2: policyBox.y, col: COL.state },
+        { x1: beliefBox.x + beliefBox.w, y1: beliefBox.y + 60, x2: policyBox.x, y2: policyBox.y + 34, col: COL.policy },
+        { x1: beliefBox.x + beliefBox.w, y1: beliefBox.y + 160, x2: dbBox.x, y2: dbBox.y + 160, col: COL.reward },
+        { x1: dbBox.x, y1: dbBox.y + 40, x2: policyBox.x + policyBox.w, y2: policyBox.y + 34, col: COL.reward },
+        { x1: policyBox.x + policyBox.w * 0.6, y1: policyBox.y, x2: genBox.x + genBox.w * 0.35, y2: genBox.y + genBox.h, col: COL.opt }
+      ];
+      arrows.forEach((a, i) => {
+        ctx.strokeStyle = a.col; ctx.globalAlpha = 0.55; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(a.x1, a.y1); ctx.lineTo(a.x2, a.y2); ctx.stroke();
+        ctx.globalAlpha = 1;
+        const p = (t * 0.8 + i * 0.2) % 1;
+        ctx.beginPath(); ctx.arc(a.x1 + (a.x2 - a.x1) * p, a.y1 + (a.y2 - a.y1) * p, 4, 0, Math.PI * 2);
+        ctx.fillStyle = a.col; ctx.fill();
+      });
+    }
+
+    [elKor, elBri, elFre, elNon, elPri].forEach(el => el.addEventListener('input', drawCh3));
+    btnMode.addEventListener('click', () => {
+      probabilistic = !probabilistic;
+      btnMode.classList.toggle('active', probabilistic);
+      btnMode.textContent = probabilistic ? 'Probabilistic Tracker' : 'Handcrafted Overwrite';
+      drawCh3();
+    });
+    btnDb.addEventListener('click', () => {
+      dbMatch = !dbMatch;
+      btnDb.classList.toggle('active', dbMatch);
+      btnDb.textContent = dbMatch ? 'DB: Match Found (1-hot)' : 'DB: 0 Hits';
+      drawCh3();
+    });
+    observeResize(canvas, () => { dims = setupCanvas(canvas); drawCh3(); });
+    drawCh3();
+    (function loop() { t += 0.018; drawCh3(); requestAnimationFrame(loop); })();
+  } catch (err) { console.error('Chapter 3 error:', err); }
+
+  /* -----------------------------------------------------------------------
+     CHAPTER 4: MMI Decoder Lab + Multi-Task Interleaving
+     ----------------------------------------------------------------------- */
+  try {
+    const canvas = document.getElementById('ch4Canvas');
+    let dims = setupCanvas(canvas);
+    let mode = 'A';
+    let lenNorm = true;
+    let activeClause = 'all';
+
+    const elLam = document.getElementById('ch4Lam');
+    const elGam = document.getElementById('ch4Gam');
+    const elReadout = document.getElementById('ch4Readout');
+
+    const candidates = [
+      { text: 'Sure, I can help.', tag: 'Generic', ll: -3.2, len: 4, uncond: -1.1, reward: 0.0 },
+      { text: 'Your flight to [DESTINATION] departs at [TIME].', tag: 'Delex Optimal', ll: -9.6, len: 8, uncond: -11.5, reward: 1.5 },
+      { text: 'Let me check flights for you right now please wait.', tag: 'Verbose Filler', ll: -14.0, len: 10, uncond: -7.0, reward: 0.1 },
+      { text: 'Flight to Boston is at 5 PM.', tag: 'Ungrounded Lex', ll: -8.4, len: 7, uncond: -8.8, reward: 0.35 }
+    ];
+
+    function drawCh4() {
+      const { ctx, w, h } = dims;
+      drawGrid(ctx, w, h);
+
+      if (mode === 'A') {
+        const lam = parseInt(elLam.value, 10) / 100;
+        const gam = parseInt(elGam.value, 10) / 100;
+        document.getElementById('ch4LamVal').textContent = lam.toFixed(2);
+        document.getElementById('ch4GamVal').textContent = gam.toFixed(2);
+
+        const scored = candidates.map(c => {
+          const denom = lenNorm ? c.len : 1;
+          const lik = c.ll / denom;
+          const mmiTerm = -lam * (c.uncond / denom); // positive boost for specific/non-generic
+          const rewTerm = gam * c.reward;
+          return { ...c, lik, mmiTerm, rewTerm, total: lik + mmiTerm + rewTerm };
+        });
+
+        const bestIdx = scored.reduce((bi, cur, idx, arr) => cur.total > arr[bi].total ? idx : bi, 0);
+        const b = scored[bestIdx];
+        elReadout.innerHTML =
+          `<span><strong class="c-opt">Winning m_t*:</strong> &ldquo;${b.text}&rdquo;</span>` +
+          `<span><strong class="c-state">Lik:</strong> ${b.lik.toFixed(2)} | <strong class="c-err">MMI:</strong> +${b.mmiTerm.toFixed(2)} | <strong class="c-reward">Rew:</strong> +${b.rewTerm.toFixed(2)} = <strong class="c-opt">${b.total.toFixed(2)}</strong></span>`;
+
+        ctx.fillStyle = COL.muted; ctx.font = '600 11px system-ui'; ctx.textAlign = 'left';
+        ctx.fillText('CANDIDATE SCORE DECOMPOSITION (Cyan = Likelihood, Coral = -λ log p(m), Gold = +γ R_t)', 24, 28);
+
+        const zeroX = w * 0.45;
+        ctx.strokeStyle = 'rgba(148,163,184,0.35)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(zeroX, 44); ctx.lineTo(zeroX, h - 24); ctx.stroke();
+
+        scored.forEach((c, i) => {
+          const y = 56 + i * 76;
+          const isWin = i === bestIdx;
+          roundRect(ctx, 20, y, w - 40, 62, 10);
+          ctx.fillStyle = isWin ? 'rgba(74,222,128,0.1)' : '#131926'; ctx.fill();
+          ctx.strokeStyle = isWin ? COL.opt : COL.border; ctx.lineWidth = isWin ? 2 : 1.2; ctx.stroke();
+
+          ctx.fillStyle = isWin ? COL.opt : COL.text; ctx.font = '700 12.5px system-ui'; ctx.textAlign = 'left';
+          ctx.fillText((isWin ? '★ ' : '') + c.text, 34, y + 22);
+          ctx.fillStyle = COL.muted; ctx.font = '11px ui-monospace, monospace';
+          ctx.fillText(`[${c.tag}] Total = ${c.total.toFixed(2)}`, 34, y + 44);
+
+          const scale = lenNorm ? 52 : 12;
+          // Likelihood bar (negative left)
+          const lw = Math.min(zeroX - 280, Math.abs(c.lik) * scale);
+          ctx.fillStyle = COL.state;
+          ctx.fillRect(zeroX - lw, y + 36, lw, 14);
+          // MMI + Reward bars (positive right)
+          const mw = Math.min(w - zeroX - 40, Math.max(0, c.mmiTerm * scale));
+          ctx.fillStyle = COL.err;
+          ctx.fillRect(zeroX, y + 36, mw, 14);
+          const rw = Math.min(w - zeroX - 40 - mw, Math.max(0, c.rewTerm * scale));
+          ctx.fillStyle = COL.reward;
+          ctx.fillRect(zeroX + mw, y + 36, rw, 14);
+        });
+      } else {
+        // Mode B: Multi-Task Interleaving
+        elReadout.innerHTML =
+          `<span><strong class="c-state">Active Filter:</strong> ${activeClause.toUpperCase()}</span>` +
+          `<span><strong class="c-opt">Filtered DB Hits:</strong> ["Thai To Go", "Pa de Thai"]</span>`;
+
+        ctx.fillStyle = COL.text; ctx.font = '700 13px system-ui'; ctx.textAlign = 'center';
+        ctx.fillText('“Find me next transit option to downtown Manhattan and reserve a nice Thai restaurant there, not the Italian one like last time”', w / 2, 34);
+
+        const boxes = [
+          { id: 'transit', x: 30, y: 74, w: (w - 90) / 3, h: 250, title: 'Task 1: Transit Frame', col: COL.state,
+            lines: ['Status: ACTIVE', 'DAIS: (0.8, inform(dest=MH))', 'Slot: destination = Manhattan', 'Action: Fetch Next Train'] },
+          { id: 'thai', x: 45 + (w - 90) / 3, y: 74, w: (w - 90) / 3, h: 250, title: 'Task 2: Restaurant Frame', col: COL.reward,
+            lines: ['Status: ACTIVE', 'DAIS: (0.7, inform(food=thai))', 'Coref: location = Manhattan', 'DB: ["Thai To Go", "Pa de Thai"]'] },
+          { id: 'deny', x: 60 + 2 * (w - 90) / 3, y: 74, w: (w - 90) / 3, h: 250, title: 'Constraints & Negation', col: COL.err,
+            lines: ['DAIS: (0.6, deny(food=italian))', 'Constraint: food ≠ italian', 'Context Set: Updated', 'Timestamp: 01/01/2016 12:00'] }
+        ];
+
+        boxes.forEach(b => {
+          const hi = activeClause === 'all' || activeClause === b.id;
+          roundRect(ctx, b.x, b.y, b.w, b.h, 12);
+          ctx.fillStyle = hi ? '#162033' : '#101520'; ctx.fill();
+          ctx.strokeStyle = hi ? b.col : COL.border; ctx.lineWidth = hi ? 2.2 : 1.2; ctx.stroke();
+          ctx.fillStyle = hi ? b.col : COL.muted; ctx.font = '700 13px system-ui'; ctx.textAlign = 'left';
+          ctx.fillText(b.title, b.x + 16, b.y + 30);
+          b.lines.forEach((ln, idx) => {
+            ctx.fillStyle = hi ? COL.text : COL.dim; ctx.font = '12px ui-monospace, monospace';
+            ctx.fillText(ln, b.x + 16, b.y + 70 + idx * 38);
+          });
+        });
+      }
+    }
+
+    document.getElementById('ch4ModeA').addEventListener('click', (e) => {
+      mode = 'A'; e.target.classList.add('active'); document.getElementById('ch4ModeB').classList.remove('active');
+      document.getElementById('ch4MmiCtrls').style.display = 'flex';
+      document.getElementById('ch4MultiCtrls').style.display = 'none';
+      drawCh4();
+    });
+    document.getElementById('ch4ModeB').addEventListener('click', (e) => {
+      mode = 'B'; e.target.classList.add('active'); document.getElementById('ch4ModeA').classList.remove('active');
+      document.getElementById('ch4MmiCtrls').style.display = 'none';
+      document.getElementById('ch4MultiCtrls').style.display = 'flex';
+      drawCh4();
+    });
+    document.getElementById('ch4LenNorm').addEventListener('click', (e) => {
+      lenNorm = !lenNorm; e.target.classList.toggle('active', lenNorm);
+      e.target.textContent = 'Length Norm (/ J_t): ' + (lenNorm ? 'ON' : 'OFF');
+      drawCh4();
+    });
+    document.querySelectorAll('.ch4Clause').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.ch4Clause').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active'); activeClause = btn.dataset.clause; drawCh4();
+      });
+    });
+    [elLam, elGam].forEach(el => el.addEventListener('input', drawCh4));
+    observeResize(canvas, () => { dims = setupCanvas(canvas); drawCh4(); });
+    drawCh4();
+  } catch (err) { console.error('Chapter 4 error:', err); }
+
+  /* -----------------------------------------------------------------------
+     CHAPTER 5: Error Recovery — Madras Cafe 4-Hypothesis Lab & Phase Plane
+     ----------------------------------------------------------------------- */
+  try {
+    const canvas = document.getElementById('ch5Canvas');
+    let dims = setupCanvas(canvas);
+    const elInt = document.getElementById('ch5Int');
+    const elSlot = document.getElementById('ch5Slot');
+    const elTrans = document.getElementById('ch5Transcript');
+
+    const hypos = [
+      { name: 'Hypo 1', asr: 'Reserve a table at MY ADDRESS COFFEE', type: 'Misunderstanding (Slot Corrupted)', ci: 85, cs: 32 },
+      { name: 'Hypo 2', asr: 'Reserve ABLE TO madras café', type: 'Misunderstanding (Benign Non-Slot)', ci: 78, cs: 86 },
+      { name: 'Hypo 3', asr: 'SERVE a table at MY ADDRESS COFFEE', type: 'Non-Understanding (Intent + Slot Lost)', ci: 22, cs: 18 },
+      { name: 'Hypo 4', asr: 'Reserve ABLE TO', type: 'Non-Understanding (Missing Slot)', ci: 82, cs: 10 }
+    ];
+    let curHypo = hypos[0];
+
+    function getStrategy(ci, cs) {
+      if (ci >= 0.6 && cs >= 0.65) return { strat: 'Implicit Confirm & Execute', col: COL.opt, sys: 'Booking a table at Madras Cafe. What time would you like?' };
+      if (ci >= 0.5 && cs >= 0.25) return { strat: 'Explicit Confirm / Disambiguate', col: COL.reward, sys: 'Did you say Madras Cafe or My Address Coffee?' };
+      if (ci >= 0.5 && cs < 0.25) return { strat: 'Targeted Follow-Up (Ask Slot)', col: COL.policy, sys: 'I can reserve a table for you. Which restaurant would you like?' };
+      return { strat: 'Repeat / Rephrase / Restart', col: COL.err, sys: 'Sorry, I did not catch that. Could you repeat or rephrase your request?' };
+    }
+
+    function drawCh5() {
+      const { ctx, w, h } = dims;
+      drawGrid(ctx, w, h);
+      const ci = parseInt(elInt.value, 10) / 100;
+      const cs = parseInt(elSlot.value, 10) / 100;
+      document.getElementById('ch5IntVal').textContent = ci.toFixed(2);
+      document.getElementById('ch5SlotVal').textContent = cs.toFixed(2);
+
+      const res = getStrategy(ci, cs);
+      elTrans.innerHTML =
+        `<div><span class="c-state"><strong>Target:</strong></span> &ldquo;Reserve a table at Madras Cafe&rdquo; &nbsp;|&nbsp; <span class="c-err"><strong>ASR:</strong></span> &ldquo;${curHypo.asr}&rdquo;</div>` +
+        `<div style="margin-top:0.35rem;"><strong style="color:${res.col}">Recovery Policy (${res.strat}):</strong> &ldquo;${res.sys}&rdquo;</div>`;
+
+      // 2D Phase Plane on Left
+      const px = 64, py = 30, pw = Math.min(440, w * 0.48), ph = h - 76;
+
+      // Decision Regions
+      // Coral: ci < 0.5
+      ctx.fillStyle = 'rgba(251,113,133,0.16)';
+      ctx.fillRect(px, py, pw * 0.5, ph);
+      // Purple: ci >= 0.5, cs < 0.25
+      ctx.fillStyle = 'rgba(192,132,252,0.18)';
+      ctx.fillRect(px + pw * 0.5, py + ph * 0.75, pw * 0.5, ph * 0.25);
+      // Gold: ci >= 0.5, 0.25 <= cs < 0.65 (and 0.5..0.6 above)
+      ctx.fillStyle = 'rgba(250,204,21,0.15)';
+      ctx.fillRect(px + pw * 0.5, py + ph * 0.35, pw * 0.5, ph * 0.40);
+      ctx.fillRect(px + pw * 0.5, py, pw * 0.1, ph * 0.35);
+      // Green: ci >= 0.6, cs >= 0.65
+      ctx.fillStyle = 'rgba(74,222,128,0.18)';
+      ctx.fillRect(px + pw * 0.6, py, pw * 0.4, ph * 0.35);
+
+      ctx.strokeStyle = COL.border; ctx.lineWidth = 1.5;
+      ctx.strokeRect(px, py, pw, ph);
+
+      // Region Labels
+      ctx.font = '700 11px system-ui'; ctx.textAlign = 'center';
+      ctx.fillStyle = COL.err; ctx.fillText('REPEAT / REPHRASE', px + pw * 0.25, py + ph * 0.5);
+      ctx.fillStyle = COL.opt; ctx.fillText('EXECUTE / IMPLICIT', px + pw * 0.8, py + ph * 0.18);
+      ctx.fillStyle = COL.reward; ctx.fillText('EXPLICIT CONFIRM', px + pw * 0.75, py + ph * 0.55);
+      ctx.fillStyle = COL.policy; ctx.fillText('ASK MISSING SLOT', px + pw * 0.75, py + ph * 0.88);
+
+      // Axes Labels
+      ctx.fillStyle = COL.state; ctx.font = '600 11px system-ui';
+      ctx.fillText('Intent Confidence (c_intent) →', px + pw / 2, py + ph + 28);
+      ctx.save(); ctx.translate(22, py + ph / 2); ctx.rotate(-Math.PI / 2);
+      ctx.fillStyle = COL.reward; ctx.fillText('Slot Confidence (c_slot) →', 0, 0); ctx.restore();
+
+      // Draggable Point
+      const cx = px + ci * pw, cy = py + (1 - cs) * ph;
+      ctx.save();
+      ctx.shadowBlur = 16; ctx.shadowColor = res.col;
+      ctx.beginPath(); ctx.arc(cx, cy, 9, 0, Math.PI * 2);
+      ctx.fillStyle = res.col; ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.restore();
+
+      // Right Panel: Recovery Taxonomy
+      const rx = px + pw + 30, rw = w - rx - 24;
+      roundRect(ctx, rx, py, rw, ph, 12);
+      ctx.fillStyle = '#131926'; ctx.fill();
+      ctx.strokeStyle = res.col; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.fillStyle = res.col; ctx.font = '700 13px system-ui'; ctx.textAlign = 'left';
+      ctx.fillText('Active Strategy: ' + res.strat, rx + 16, py + 30);
+
+      const info = [
+        ['1. Recover Reliable Info:', COL.reward],
+        ['   • Explicit Confirm ("Did you say...?")', COL.muted],
+        ['   • Implicit Confirm ("I heard...")', COL.muted],
+        ['   • Disambiguation ("A or B?") & Repeat', COL.muted],
+        ['2. Advance Task Completion:', COL.state],
+        ['   • Rephrase / Reformulation / Help', COL.muted],
+        ['   • Restart / Something Else / Terminate', COL.muted],
+        ['Tip: Click or drag anywhere on the 2D plane!', COL.opt]
+      ];
+      info.forEach((row, i) => {
+        ctx.fillStyle = row[1]; ctx.font = i === 0 || i === 4 ? '700 12px system-ui' : '12px system-ui';
+        ctx.fillText(row[0], rx + 16, py + 66 + i * 28);
+      });
+    }
+
+    function handlePlanePointer(e) {
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+      const px = 64, py = 30, pw = Math.min(440, dims.w * 0.48), ph = dims.h - 76;
+      if (mx >= px && mx <= px + pw && my >= py && my <= py + ph) {
+        elInt.value = Math.round(((mx - px) / pw) * 100);
+        elSlot.value = Math.round((1 - (my - py) / ph) * 100);
+        drawCh5();
+      }
+    }
+    let dragging = false;
+    canvas.addEventListener('mousedown', (e) => { dragging = true; handlePlanePointer(e); });
+    window.addEventListener('mouseup', () => { dragging = false; });
+    canvas.addEventListener('mousemove', (e) => { if (dragging) handlePlanePointer(e); });
+
+    document.querySelectorAll('.ch5Hypo').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.ch5Hypo').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        curHypo = hypos[parseInt(btn.dataset.h, 10)];
+        elInt.value = curHypo.ci; elSlot.value = curHypo.cs;
+        drawCh5();
+      });
+    });
+    [elInt, elSlot].forEach(el => el.addEventListener('input', drawCh5));
+    observeResize(canvas, () => { dims = setupCanvas(canvas); drawCh5(); });
+    drawCh5();
+  } catch (err) { console.error('Chapter 5 error:', err); }
+
+  /* -----------------------------------------------------------------------
+     CHAPTER 6: DialoGLUE Benchmark Explorer & Neural FED Gauge
+     ----------------------------------------------------------------------- */
+  try {
+    const canvas = document.getElementById('ch6Canvas');
+    let dims = setupCanvas(canvas);
+
+    const tasks = ['Average', 'BANKING77', 'HWU64', 'CLINC150', 'REST8K', 'DSTC8', 'TOP', 'MULTIWOZ'];
+    const models = [
+      { name: 'BERT', scores: [86.08, 93.02, 89.87, 95.93, 95.53, 90.05, 81.90, 56.30] },
+      { name: 'BERT +Pre', scores: [86.18, 92.34, 91.82, 96.27, 95.78, 89.48, 81.54, 56.07] },
+      { name: 'BERT +Multi', scores: [85.97, 92.27, 90.99, 96.22, 95.61, 89.93, 81.46, 55.30] },
+      { name: 'BERT +Pre,Multi', scores: [85.92, 93.20, 90.99, 95.67, 95.04, 89.96, 82.08, 55.06] },
+      { name: 'CONVBERT', scores: [86.01, 92.95, 90.43, 97.07, 95.90, 87.58, 82.13, 56.00] },
+      { name: 'CONVBERT +Pre', scores: [86.19, 93.25, 92.84, 97.09, 95.33, 87.02, 82.00, 55.67] },
+      { name: 'CONVBERT +Multi', scores: [85.97, 93.20, 91.36, 97.09, 95.39, 90.02, 82.63, 56.48] },
+      { name: 'CONVBERT +Pre,Multi', scores: [86.89, 93.44, 92.38, 97.11, 95.44, 91.20, 82.08, 56.56] },
+      { name: 'BERT-DG', scores: [86.11, 91.75, 90.89, 95.98, 95.23, 90.24, 81.16, 57.54] },
+      { name: 'BERT-DG +Pre', scores: [86.16, 92.01, 91.26, 96.20, 94.61, 89.79, 81.29, 58.00] },
+      { name: 'BERT-DG +Multi', scores: [86.38, 92.53, 90.61, 95.89, 95.44, 90.81, 81.04, 58.34] },
+      { name: 'BERT-DG +Pre,Multi', scores: [86.18, 92.57, 91.26, 96.22, 95.11, 88.69, 80.89, 58.53] },
+      { name: 'CONVBERT-DG', scores: [82.90, 93.21, 91.64, 96.96, 93.44, 74.54, 72.22, 58.57] },
+      { name: 'CONVBERT-DG +Pre', scores: [84.10, 93.05, 92.94, 97.11, 95.38, 90.88, 60.68, 58.65] },
+      { name: 'CONVBERT-DG +Multi', scores: [82.78, 93.02, 91.73, 97.13, 95.93, 88.97, 53.97, 58.70] },
+      { name: 'CONVBERT-DG +Pre,Multi', scores: [85.34, 92.99, 91.82, 97.11, 94.34, 86.49, 76.36, 58.29] }
+    ];
+
+    const selA = document.getElementById('ch6ModelA');
+    const selB = document.getElementById('ch6ModelB');
+    const elFed = document.getElementById('ch6Fed');
+    const elReadout = document.getElementById('ch6Readout');
+
+    models.forEach((m, i) => {
+      selA.innerHTML += `<option value="${i}" ${i === 7 ? 'selected' : ''}>${m.name}</option>`;
+      selB.innerHTML += `<option value="${i}" ${i === 0 ? 'selected' : ''}>${m.name}</option>`;
+    });
+
+    function drawCh6() {
+      const { ctx, w, h } = dims;
+      drawGrid(ctx, w, h);
+      const mA = models[parseInt(selA.value, 10)];
+      const mB = models[parseInt(selB.value, 10)];
+      const fedQ = parseInt(elFed.value, 10) / 100;
+      document.getElementById('ch6FedVal').textContent = Math.round(fedQ * 100) + '%';
+
+      // Left: DialoGLUE Grouped Horizontal Bars
+      const chartW = Math.min(w * 0.64, w - 260);
+      ctx.fillStyle = COL.muted; ctx.font = '600 11px system-ui'; ctx.textAlign = 'left';
+      ctx.fillText(`DIALOGLUE BENCHMARKS: ${mA.name} (Cyan) vs. ${mB.name} (Purple)`, 24, 26);
+
+      const maxBarW = chartW - 180;
+      tasks.forEach((tk, i) => {
+        const y = 44 + i * 46;
+        const sA = mA.scores[i], sB = mB.scores[i];
+        const delta = sA - sB;
+
+        ctx.fillStyle = tk === 'MULTIWOZ' ? COL.reward : COL.text;
+        ctx.font = '700 11px ui-monospace, monospace'; ctx.textAlign = 'left';
+        ctx.fillText(tk, 24, y + 18);
+
+        // Bar A
+        roundRect(ctx, 118, y + 2, maxBarW * (sA / 100), 12, 4);
+        ctx.fillStyle = tk === 'MULTIWOZ' ? COL.reward : COL.state; ctx.fill();
+        // Bar B
+        roundRect(ctx, 118, y + 17, maxBarW * (sB / 100), 10, 4);
+        ctx.fillStyle = 'rgba(192,132,252,0.65)'; ctx.fill();
+
+        // Values + Delta
+        ctx.fillStyle = COL.text; ctx.font = '11px ui-monospace, monospace';
+        ctx.fillText(`${sA.toFixed(2)}`, 126 + maxBarW, y + 12);
+        ctx.fillStyle = delta >= 0 ? COL.opt : COL.err;
+        ctx.fillText(`${delta >= 0 ? '+' : ''}${delta.toFixed(2)}`, 126 + maxBarW, y + 26);
+      });
+
+      // Right: Neural FED Simulator
+      const fx = chartW + 30, fw = w - fx - 22;
+      roundRect(ctx, fx, 34, fw, h - 56, 12);
+      ctx.fillStyle = '#131926'; ctx.fill();
+      ctx.strokeStyle = COL.policy; ctx.lineWidth = 1.6; ctx.stroke();
+
+      ctx.fillStyle = COL.policy; ctx.font = '700 13px system-ui'; ctx.textAlign = 'left';
+      ctx.fillText('Neural FED Gauge (DialoGPT)', fx + 16, 62);
+
+      const posLog = -1.2 - (1 - fedQ) * 3.8;
+      const negLog = -4.8 + (1 - fedQ) * 3.8;
+      const fedScore = posLog - negLog;
+
+      ctx.fillStyle = COL.opt; ctx.font = '11.5px ui-monospace, monospace';
+      ctx.fillText(`u+ ("Interesting!"): ${posLog.toFixed(2)}`, fx + 16, 102);
+      roundRect(ctx, fx + 16, 112, (fw - 32) * fedQ, 14, 4); ctx.fillStyle = COL.opt; ctx.fill();
+
+      ctx.fillStyle = COL.err;
+      ctx.fillText(`u- ("Wait, what?"): ${negLog.toFixed(2)}`, fx + 16, 156);
+      roundRect(ctx, fx + 16, 166, (fw - 32) * (1 - fedQ), 14, 4); ctx.fillStyle = COL.err; ctx.fill();
+
+      ctx.fillStyle = fedScore >= 0 ? COL.opt : COL.err;
+      ctx.font = '700 22px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(`FED = ${fedScore >= 0 ? '+' : ''}${fedScore.toFixed(2)}`, fx + fw / 2, 234);
+
+      ctx.fillStyle = COL.muted; ctx.font = '11.5px system-ui';
+      ctx.fillText(fedScore >= 0 ? 'Likely Positive Follow-Up' : 'Likely Confusion / Error', fx + fw / 2, 260);
+
+      elReadout.innerHTML =
+        `<span><strong class="c-state">${mA.name} Avg:</strong> ${mA.scores[0].toFixed(2)}% (MultiWOZ: <strong class="c-reward">${mA.scores[7].toFixed(2)}%</strong>)</span>` +
+        `<span><strong class="c-policy">${mB.name} Avg:</strong> ${mB.scores[0].toFixed(2)}%</span>` +
+        `<span><strong class="c-opt">FED Score:</strong> ${fedScore >= 0 ? '+' : ''}${fedScore.toFixed(2)}</span>`;
+    }
+
+    [selA, selB, elFed].forEach(el => el.addEventListener('input', drawCh6));
+    observeResize(canvas, () => { dims = setupCanvas(canvas); drawCh6(); });
+    drawCh6();
+  } catch (err) { console.error('Chapter 6 error:', err); }
+
+});
+</script>
+</body>
+</html>

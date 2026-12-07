@@ -1,0 +1,3373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NLP Classification — Interactive Visual Explainer</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --bg-elev: #131926;
+    --bg-panel: #101521;
+    --border: #1f2a40;
+    --border-bright: #2e3e5c;
+    --text: #e6edf7;
+    --text-muted: #93a4c3;
+    --text-dim: #64748b;
+
+    /* Semantic Color Palette */
+    --c-in: #38bdf8;     /* Cyan: inputs, vocab V*, features phi(x) */
+    --c-wt: #facc15;     /* Gold: weights theta, scores, learning rate */
+    --c-pos: #34d399;    /* Green: positive label, optimal paths, prob */
+    --c-neg: #fb7185;    /* Coral: negative label, loss, zeros, penalties */
+    --c-dist: #c084fc;   /* Purple: distributions, sigmoid, softmax, Z */
+
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    --font-serif: "Cambria Math", "STIX Two Math", Georgia, "Times New Roman", serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html {
+    scroll-behavior: smooth;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+  }
+
+  body {
+    background:
+      radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.06), transparent 38%),
+      radial-gradient(circle at 85% 25%, rgba(192, 132, 252, 0.06), transparent 40%),
+      var(--bg);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Sticky Top Navigation */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(11, 14, 20, 0.88);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0.7rem 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-weight: 700;
+    font-size: 0.95rem;
+    letter-spacing: 0.02em;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .brand-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--c-in), var(--c-dist));
+    box-shadow: 0 0 12px var(--c-in);
+  }
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+  }
+  .nav-links a {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 0.82rem;
+    font-weight: 500;
+    padding: 0.35rem 0.65rem;
+    border-radius: 6px;
+    transition: all 0.2s ease;
+    border: 1px solid transparent;
+  }
+  .nav-links a:hover, .nav-links a.active {
+    color: var(--text);
+    background: rgba(56, 189, 248, 0.1);
+    border-color: rgba(56, 189, 248, 0.3);
+  }
+  .progress-track {
+    height: 3px;
+    width: 100%;
+    background: rgba(255, 255, 255, 0.04);
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--c-in), var(--c-dist), var(--c-wt), var(--c-pos));
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+    transition: width 0.08s linear;
+  }
+
+  /* Layout Containers */
+  main {
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 1.5rem 1.25rem 5rem;
+  }
+
+  /* Semantic Legend Strip */
+  .legend-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.85rem 1.4rem;
+    justify-content: center;
+    padding: 0.75rem 1rem;
+    margin: 1.25rem 0 2.5rem;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+  .swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+  }
+
+  /* Hero Section */
+  .hero {
+    padding: 2rem 0 1rem;
+    text-align: center;
+  }
+  .hero-eyebrow {
+    display: inline-block;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--c-in);
+    background: rgba(56, 189, 248, 0.1);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    padding: 0.3rem 0.8rem;
+    border-radius: 999px;
+    margin-bottom: 1rem;
+  }
+  .hero h1 {
+    font-size: clamp(2rem, 4.4vw, 3.3rem);
+    line-height: 1.15;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin-bottom: 1rem;
+    background: linear-gradient(120deg, #ffffff 10%, #bae6fd 55%, #e9d5ff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .hero-question {
+    max-width: 780px;
+    margin: 0 auto 1.75rem;
+    font-size: 1.08rem;
+    color: var(--text-muted);
+  }
+  .hero-question strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  /* Chapter Sections */
+  .chapter {
+    margin-top: 3.5rem;
+    padding-top: 1.25rem;
+    scroll-margin-top: 76px;
+  }
+  .chapter-header {
+    display: flex;
+    align-items: baseline;
+    gap: 0.85rem;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+  }
+  .chapter-num {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--c-in);
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    padding: 0.22rem 0.6rem;
+    border-radius: 6px;
+  }
+  .chapter h2 {
+    font-size: clamp(1.45rem, 2.8vw, 2.05rem);
+    font-weight: 750;
+    letter-spacing: -0.015em;
+  }
+
+  .card {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.32);
+  }
+  .flow-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+  @media (max-width: 820px) {
+    .flow-grid { grid-template-columns: 1fr; }
+  }
+
+  .sub-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.15rem 1.25rem;
+  }
+  .step-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 0.55rem;
+  }
+  .sub-card p {
+    font-size: 0.94rem;
+    color: var(--text-muted);
+    margin-bottom: 0.65rem;
+  }
+  .sub-card p:last-child { margin-bottom: 0; }
+
+  .pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.7rem;
+  }
+  .pill {
+    font-size: 0.76rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border-bright);
+    color: var(--text-muted);
+  }
+
+  /* Pure HTML/CSS Math Typography */
+  .c-in { color: var(--c-in); }
+  .c-wt { color: var(--c-wt); }
+  .c-pos { color: var(--c-pos); }
+  .c-neg { color: var(--c-neg); }
+  .c-dist { color: var(--c-dist); }
+
+  .math-box {
+    background: rgba(7, 10, 16, 0.72);
+    border: 1px solid var(--border-bright);
+    border-radius: 10px;
+    padding: 0.95rem 1.1rem;
+    margin: 0.55rem 0;
+    font-family: var(--font-serif);
+    font-size: 1.12rem;
+    line-height: 1.75;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    overflow-x: auto;
+  }
+  .math-inline {
+    font-family: var(--font-serif);
+    font-size: 1.02em;
+    white-space: nowrap;
+  }
+  .math-box i, .math-inline i {
+    font-style: italic;
+  }
+  .math-box sub, .math-inline sub,
+  .math-box sup, .math-inline sup {
+    font-size: 0.72em;
+    line-height: 0;
+  }
+  .frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    margin: 0 0.22rem;
+    line-height: 1.25;
+  }
+  .frac > .num {
+    border-bottom: 1.5px solid rgba(230, 237, 247, 0.55);
+    padding: 0 0.35rem 0.16rem;
+    text-align: center;
+  }
+  .frac > .den {
+    padding: 0.16rem 0.35rem 0;
+    text-align: center;
+  }
+  .bigop {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    line-height: 1;
+    margin: 0 0.25rem;
+  }
+  .bigop .lim {
+    font-size: 0.66rem;
+    font-family: var(--font-serif);
+    opacity: 0.92;
+  }
+  .bigop .sym {
+    font-size: 1.55rem;
+    line-height: 1.05;
+  }
+  .argmin {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    line-height: 1.05;
+    margin: 0 0.25rem;
+  }
+  .argmin .op {
+    font-family: var(--font-sans);
+    font-size: 0.88rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+  .argmin .sub {
+    font-size: 0.72rem;
+  }
+  .live-val {
+    font-family: var(--font-mono);
+    font-size: 0.92em;
+    padding: 0.1rem 0.38rem;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    font-weight: 600;
+  }
+
+  /* Canvas Wrappers (Guaranteed Non-Zero Dimensions) */
+  .canvas-shell {
+    position: relative;
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border-bright);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    height: 360px;
+  }
+  .canvas-wrap.hero-wrap { height: 320px; }
+  .canvas-wrap.tall-wrap { height: 400px; }
+  .canvas-wrap canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Interactive Controls Bar */
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.9rem 1.25rem;
+    padding: 0.95rem 1.15rem;
+    background: #0e131e;
+    border-top: 1px solid var(--border);
+  }
+  .ctrl-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-width: 150px;
+    flex: 1 1 170px;
+  }
+  .ctrl-group.compact {
+    flex: 0 1 auto;
+    min-width: auto;
+  }
+  .ctrl-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-weight: 600;
+    gap: 0.6rem;
+  }
+  .ctrl-label .val {
+    font-family: var(--font-mono);
+    color: var(--text);
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: #1e293b;
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--c-in);
+    border: 2px solid #0b0e14;
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+    cursor: pointer;
+  }
+  input[type="range"].gold::-webkit-slider-thumb {
+    background: var(--c-wt);
+    box-shadow: 0 0 10px rgba(250, 204, 21, 0.7);
+  }
+  input[type="range"].purple::-webkit-slider-thumb {
+    background: var(--c-dist);
+    box-shadow: 0 0 10px rgba(192, 132, 252, 0.7);
+  }
+  input[type="range"].coral::-webkit-slider-thumb {
+    background: var(--c-neg);
+    box-shadow: 0 0 10px rgba(251, 113, 133, 0.7);
+  }
+  input[type="range"].green::-webkit-slider-thumb {
+    background: var(--c-pos);
+    box-shadow: 0 0 10px rgba(52, 211, 153, 0.7);
+  }
+
+  .text-input {
+    width: 100%;
+    background: #090d14;
+    color: var(--text);
+    border: 1px solid var(--border-bright);
+    border-radius: 8px;
+    padding: 0.5rem 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 0.84rem;
+    outline: none;
+  }
+  .text-input:focus {
+    border-color: var(--c-in);
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+  }
+
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    align-items: center;
+  }
+  .btn {
+    background: #162033;
+    color: var(--text);
+    border: 1px solid var(--border-bright);
+    border-radius: 8px;
+    padding: 0.42rem 0.78rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    font-family: var(--font-sans);
+  }
+  .btn:hover {
+    border-color: var(--c-in);
+    background: #1c2940;
+  }
+  .btn.active {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: var(--c-in);
+    color: #fff;
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+  }
+  .btn.active-pos {
+    background: rgba(52, 211, 153, 0.18);
+    border-color: var(--c-pos);
+    color: #fff;
+  }
+  .btn.active-neg {
+    background: rgba(251, 113, 133, 0.2);
+    border-color: var(--c-neg);
+    color: #fff;
+  }
+  .btn.active-wt {
+    background: rgba(250, 204, 21, 0.18);
+    border-color: var(--c-wt);
+    color: #fff;
+  }
+  .btn.active-dist {
+    background: rgba(192, 132, 252, 0.2);
+    border-color: var(--c-dist);
+    color: #fff;
+  }
+
+  .live-readout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.7rem 1.25rem;
+    padding: 0.75rem 1.15rem;
+    background: rgba(16, 21, 33, 0.9);
+    border-top: 1px solid var(--border);
+    font-size: 0.84rem;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* Synthesis Matrix Table */
+  .matrix-wrap {
+    overflow-x: auto;
+    border-radius: 14px;
+    border: 1px solid var(--border-bright);
+    background: var(--bg-elev);
+  }
+  table.matrix {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+    min-width: 780px;
+  }
+  table.matrix th {
+    text-align: left;
+    padding: 0.9rem 1rem;
+    background: #0e1420;
+    color: var(--text);
+    font-weight: 700;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    border-bottom: 1px solid var(--border-bright);
+  }
+  table.matrix td {
+    padding: 0.9rem 1rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    color: var(--text-muted);
+  }
+  table.matrix tr:last-child td { border-bottom: none; }
+  table.matrix tr:hover td { background: rgba(56, 189, 248, 0.04); }
+  table.matrix td:first-child {
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  footer {
+    margin-top: 4rem;
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 0.82rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+  }
+
+  /* Supplementary Derivations, Code Walkthroughs & Bridge Callouts */
+  .deriv-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.1rem 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+  .deriv-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    margin-top: 0.5rem;
+  }
+  .deriv-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    background: rgba(7, 10, 16, 0.65);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.55rem 0.9rem;
+    font-family: var(--font-serif);
+    font-size: 1.02rem;
+  }
+  .deriv-step-num {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--c-in);
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    padding: 0.12rem 0.45rem;
+    border-radius: 5px;
+    margin-right: 0.45rem;
+  }
+  .deriv-why {
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    color: var(--text-dim);
+  }
+  .code-panel {
+    background: #080b12;
+    border: 1px solid var(--border-bright);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-top: 0.75rem;
+  }
+  .code-panel-head {
+    background: #101829;
+    border-bottom: 1px solid var(--border);
+    padding: 0.45rem 0.9rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--c-dist);
+    display: flex;
+    justify-content: space-between;
+  }
+  .code-panel pre {
+    padding: 0.85rem 1rem;
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    line-height: 1.55;
+    color: var(--text);
+    overflow-x: auto;
+  }
+  .ckw { color: var(--c-dist); font-weight: 600; }
+  .cfn { color: var(--c-in); }
+  .cnum { color: var(--c-pos); }
+  .cwt { color: var(--c-wt); font-weight: 600; }
+  .ccmt { color: var(--text-dim); font-style: italic; }
+  .bridge-note {
+    margin-top: 1.15rem;
+    background: rgba(192, 132, 252, 0.08);
+    border: 1px solid rgba(192, 132, 252, 0.34);
+    border-left: 3px solid var(--c-dist);
+    border-radius: 10px;
+    padding: 0.85rem 1.05rem;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+  .bridge-note strong { color: var(--text); }
+</style>
+</head>
+<body>
+
+<!-- Sticky Top Navigation Bar -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <a href="index.html" class="brand" title="Back to CS 7650 Course Index">
+      <span class="brand-dot"></span>
+      <span>NLP Classification Atlas</span>
+    </a>
+    <nav class="nav-links" id="navLinks">
+      <a href="#ch1">1. Features &amp; BoW</a>
+      <a href="#ch2">2. Naive Bayes</a>
+      <a href="#ch3">3. Log-Prob &amp; Smoothing</a>
+      <a href="#ch4">4. Binary Logistic</a>
+      <a href="#ch5">5. Multinomial &amp; Softmax</a>
+      <a href="#synthesis">Synthesis</a>
+    </nav>
+  </div>
+  <div class="progress-track">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+</header>
+
+<main id="top">
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="hero-eyebrow">Natural Language Processing &bull; Interactive Visual Notes</div>
+    <h1>From Unstructured Text to Calibrated Probabilities</h1>
+    <p class="hero-question">
+      <strong>The Unifying Question:</strong> Almost every NLP task—sentiment, spam detection, toxicity, question answering, and even language generation—can be framed as mapping a word sequence <span class="math-inline c-in"><i>V</i><sup>*</sup></span> to a label <span class="math-inline c-pos">&#8466;</span>. How do we represent text geometrically, avoid numerical collapse, and learn feature weights from data?
+    </p>
+
+    <div class="canvas-shell">
+      <div class="canvas-wrap hero-wrap">
+        <canvas id="heroCanvas" width="1100" height="320"></canvas>
+      </div>
+      <div class="controls" style="justify-content: space-between;">
+        <div class="btn-row">
+          <button class="btn active" id="heroToggleBtn">Pause Animation</button>
+          <button class="btn" id="heroNextSampleBtn">Switch Sample Review</button>
+        </div>
+        <div style="font-size:0.82rem; color:var(--text-muted);" id="heroCaption">
+          Pipeline: Raw Text <span class="c-in">&rarr; &phi;(<i>x</i>)</span> &rarr; Weighted Layer <span class="c-wt">&theta;</span> &rarr; <span class="c-dist">Softmax / &sigma;</span> &rarr; Label <span class="c-pos">&#8466;</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Semantic Color Key -->
+  <div class="legend-bar">
+    <span class="legend-item"><span class="swatch" style="background:var(--c-in)"></span>Inputs <i>x</i> &amp; Features &phi;(<i>x</i>)</span>
+    <span class="legend-item"><span class="swatch" style="background:var(--c-wt)"></span>Weights &theta;, Scores &amp; Learning Rate</span>
+    <span class="legend-item"><span class="swatch" style="background:var(--c-pos)"></span>Positive / Target Labels &amp; High Prob</span>
+    <span class="legend-item"><span class="swatch" style="background:var(--c-neg)"></span>Negative Labels, Zeros &amp; Loss Penalties</span>
+    <span class="legend-item"><span class="swatch" style="background:var(--c-dist)"></span>Distributions, Sigmoid &sigma;, Softmax &amp; Z</span>
+  </div>
+
+  <!-- =========================================================
+       CHAPTER 1: CLASSIFICATION & BAG OF WORDS FEATURES
+       ========================================================= -->
+  <section class="chapter" id="ch1">
+    <div class="chapter-header">
+      <span class="chapter-num">01</span>
+      <h2>Classification &amp; Bag-of-Words Feature Space</h2>
+    </div>
+
+    <div class="card">
+      <div class="flow-grid">
+        <div class="sub-card">
+          <div class="step-tag">1 &bull; Intuition</div>
+          <p>
+            Supervised learning algorithms cannot directly operate on arbitrary, unstructured text sequences <span class="math-inline c-in"><i>V</i><sup>*</sup></span>. Through <strong>feature engineering</strong>, we boil a document down into structured numeric signals <span class="math-inline c-in">&phi;(<i>x</i>)</span>.
+          </p>
+          <p>
+            In <strong>Bag of Words</strong>, we discard word order ("jumble the words in a bag") and record either word <em>presence</em> (0/1) or word <em>frequency</em> (counts) across a fixed vocabulary—including words absent from the sentence! Every document becomes a single point in <span class="math-inline c-in"><i>d</i></span>-dimensional space.
+          </p>
+          <div class="pill-row">
+            <span class="pill">Document Topics</span>
+            <span class="pill">Sentiment</span>
+            <span class="pill">Spam Detection</span>
+            <span class="pill">Text Complexity</span>
+            <span class="pill">Language / Dialect Detection</span>
+            <span class="pill">Toxicity</span>
+            <span class="pill">MCQA</span>
+            <span class="pill">Language Generation</span>
+          </div>
+        </div>
+
+        <div class="sub-card">
+          <div class="step-tag">2 &bull; Color-Coded Formalism</div>
+          <div class="math-box">
+            <span>classify :</span>
+            <span class="c-in"><i>V</i><sup>*</sup></span>
+            <span>&rarr;</span>
+            <span class="c-pos">&#8466;</span>
+            <span style="margin:0 0.6rem; color:var(--text-dim);">|</span>
+            <span class="c-in">&phi;(<i>x</i>) &isin; &#8477;<sup><i>d</i></sup></span>
+          </div>
+          <p style="margin-top:0.65rem;">
+            Because we never know the true massive joint distribution <span class="math-inline c-dist"><i>P</i>(<span class="c-in"><i>X</i></span>, <span class="c-pos"><i>Y</i></span>)</span> or label prior <span class="math-inline c-dist"><i>P</i>(<span class="c-pos"><i>Y</i></span>)</span>, human experts label training examples and we reserve a held-out test set to verify generalization.
+          </p>
+          <p>
+            Need word-order hints like negation? Pair adjacent tokens into <strong>bigrams</strong> (e.g., <span class="math-inline c-in">&phi;<sub>not,so</sub></span>).
+          </p>
+        </div>
+      </div>
+
+      <div class="canvas-shell">
+        <div class="canvas-wrap tall-wrap">
+          <canvas id="ch1Canvas" width="1080" height="400"></canvas>
+        </div>
+        <div class="live-readout" id="ch1Readout">
+          <span>Active Features: <strong class="c-in" id="ch1ActiveCount">0</strong></span>
+          <span>Vector Norm &Vert;&phi;(x<sub>1</sub>)&Vert;: <strong class="c-wt" id="ch1Norm">0.00</strong></span>
+          <span>Cosine Similarity to Doc 2: <strong class="c-pos" id="ch1Sim">0.00</strong></span>
+        </div>
+        <div class="controls">
+          <div class="ctrl-group" style="flex: 2 1 320px;">
+            <label class="ctrl-label" for="ch1Text">
+              <span>Document <i class="c-in">x</i><sub>1</sub> (Edit live!)</span>
+            </label>
+            <input type="text" id="ch1Text" class="text-input" value="The acting was great, but the plot was not so good" />
+          </div>
+          <div class="ctrl-group compact">
+            <span class="ctrl-label">Encoding Mode</span>
+            <div class="btn-row">
+              <button class="btn active" id="ch1ModePresence">Word Presence (0/1)</button>
+              <button class="btn" id="ch1ModeFreq">Word Frequency</button>
+            </div>
+          </div>
+          <div class="ctrl-group compact">
+            <span class="ctrl-label">N-Grams</span>
+            <div class="btn-row">
+              <button class="btn" id="ch1GramUni">Unigrams</button>
+              <button class="btn active" id="ch1GramBi">Unigrams + Bigrams</button>
+            </div>
+          </div>
+          <div class="ctrl-group" style="max-width: 190px;">
+            <label class="ctrl-label" for="ch1Angle">
+              <span>3D Space Angle</span>
+              <span class="val" id="ch1AngleVal">32&deg;</span>
+            </label>
+            <input type="range" id="ch1Angle" min="-80" max="80" value="32" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       CHAPTER 2: BAYESIAN CLASSIFICATION (NAIVE BAYES)
+       ========================================================= -->
+  <section class="chapter" id="ch2">
+    <div class="chapter-header">
+      <span class="chapter-num">02</span>
+      <h2>Bayesian Classification (Naive Bayes)</h2>
+    </div>
+
+    <div class="card">
+      <div class="flow-grid">
+        <div class="sub-card">
+          <div class="step-tag">1 &bull; Intuition</div>
+          <p>
+            Think of the document's label (<span class="math-inline c-pos">&#8466;<sub>+</sub></span> or <span class="math-inline c-neg">&#8466;<sub>&minus;</sub></span>) as a <strong>latent (unobservable) cause</strong> that emits observable words into a bag.
+          </p>
+          <p>
+            Using Bayes' rule, we invert the arrow: given the bag of words we observed, how probable is each label? The <strong>Naive Bayes assumption</strong> treats word features as conditionally independent given the label, turning a huge joint table into a product of simple co-occurrence frequencies.
+          </p>
+          <p>
+            When comparing <span class="math-inline c-pos">&#8466;<sub>+</sub></span> vs <span class="math-inline c-neg">&#8466;<sub>&minus;</sub></span>, the denominator <span class="math-inline c-dist">&alpha;</span> is identical for both classes—so we can safely ignore it to find the winning sign!
+          </p>
+          <p>
+            <strong>Key Limitation &rarr; Bridge to Logistic Regression:</strong> Naive Bayes can only assign non-negative probabilities in <span class="math-inline">[0, 1]</span> to every feature from raw co-occurrence counts&mdash;even a rare word still has a positive probability. In <strong>Logistic Regression</strong> (Chapter 4), we instead learn explicit feature weights&mdash;including <strong class="c-neg">negative weights</strong>&mdash;so features that actively argue <em>against</em> a label can directly push its score down.
+          </p>
+        </div>
+
+        <div class="sub-card">
+          <div class="step-tag">2 &bull; Color-Coded Equations</div>
+          <div class="math-box" style="font-size:1.0rem;">
+            <span class="c-dist"><i>P</i>(<span class="c-pos">&#8466;</span> &mid; <span class="c-in">&phi;<sub>1</sub>, &hellip;, &phi;<sub><i>d</i></sub></span>)</span>
+            <span>=</span>
+            <span class="frac">
+              <span class="num"><span class="c-dist"><i>P</i>(<span class="c-in">&phi;<sub>1</sub>, &hellip;, &phi;<sub><i>d</i></sub></span> &mid; <span class="c-pos">&#8466;</span>)</span> <span class="c-dist"><i>P</i>(<span class="c-pos">&#8466;</span>)</span></span>
+              <span class="den"><span class="c-dist"><i>P</i>(<span class="c-in">&phi;<sub>1</sub>, &hellip;, &phi;<sub><i>d</i></sub></span>)</span></span>
+            </span>
+            <span style="font-family:var(--font-sans); font-size:0.74rem; color:var(--text-dim); margin-left:0.35rem;">(un-factored Bayes)</span>
+          </div>
+          <div class="math-box">
+            <span class="c-dist"><i>P</i>(<span class="c-pos">&#8466;</span> &mid; <span class="c-in">&phi;<sub>1</sub>, &hellip;, &phi;<sub><i>d</i></sub></span>)</span>
+            <span>=</span>
+            <span class="c-dist">&alpha;</span>
+            <span class="c-dist"><i>P</i>(<span class="c-pos">&#8466;</span>)</span>
+            <span class="bigop">
+              <span class="lim"><i>d</i></span>
+              <span class="sym">&prod;</span>
+              <span class="lim"><i>i</i>=1</span>
+            </span>
+            <span class="c-dist"><i>P</i>(<span class="c-in">&phi;<sub><i>i</i></sub></span> &mid; <span class="c-pos">&#8466;</span>)</span>
+          </div>
+          <div class="math-box" style="font-size:1.0rem;">
+            <span>predict = sign</span>
+            <span>(</span>
+            <span class="c-pos"><i>P</i>(&#8466;<sub>+</sub> &mid; &phi;)</span>
+            <span>&minus;</span>
+            <span class="c-neg"><i>P</i>(&#8466;<sub>&minus;</sub> &mid; &phi;)</span>
+            <span>)</span>
+            <span>=</span>
+            <span class="live-val c-pos" id="ch2EqSign">+1 (Positive)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="canvas-shell">
+        <div class="canvas-wrap tall-wrap">
+          <canvas id="ch2Canvas" width="1080" height="400"></canvas>
+        </div>
+        <div class="live-readout">
+          <span><span class="c-pos"><i>P</i>(&#8466;<sub>+</sub> | &phi;)</span> = <strong class="live-val c-pos" id="ch2PosOut">0.000</strong></span>
+          <span><span class="c-neg"><i>P</i>(&#8466;<sub>&minus;</sub> | &phi;)</span> = <strong class="live-val c-neg" id="ch2NegOut">0.000</strong></span>
+          <span>Normalizer <span class="c-dist">&alpha;</span>: <strong class="live-val c-dist" id="ch2AlphaOut">Included</strong></span>
+        </div>
+        <div class="controls">
+          <div class="ctrl-group" style="flex: 2 1 360px;">
+            <span class="ctrl-label">Click Words to Add/Remove from Review Bag</span>
+            <div class="btn-row" id="ch2WordChips"></div>
+          </div>
+          <div class="ctrl-group" style="max-width: 220px;">
+            <label class="ctrl-label" for="ch2Prior">
+              <span>Prior <i class="c-pos">P</i>(&#8466;<sub>+</sub>)</span>
+              <span class="val" id="ch2PriorVal">0.50</span>
+            </label>
+            <input type="range" class="green" id="ch2Prior" min="0.1" max="0.9" step="0.05" value="0.50" />
+          </div>
+          <div class="ctrl-group compact">
+            <span class="ctrl-label">Normalization &alpha;</span>
+            <div class="btn-row">
+              <button class="btn active-dist" id="ch2ToggleAlpha">Normalize (&alpha; ON)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       CHAPTER 3: LOG-PROBABILITIES & SMOOTHING
+       ========================================================= -->
+  <section class="chapter" id="ch3">
+    <div class="chapter-header">
+      <span class="chapter-num">03</span>
+      <h2>Floating-Point Underflow, Log-Space &amp; Smoothing</h2>
+    </div>
+
+    <div class="card">
+      <div class="flow-grid">
+        <div class="sub-card">
+          <div class="step-tag">1 &bull; Intuition</div>
+          <p>
+            <strong>Problem 1 (Underflow):</strong> With <span class="math-inline c-in"><i>d</i> = 10,000</span> features, multiplying tiny probabilities rapidly shrinks below IEEE-754 floating-point precision (<span class="math-inline c-neg">&approx; 10<sup>&minus;308</sup></span>) and rounds to <strong class="c-neg">0.0</strong>. Shifting to <strong>log-probability space</strong> turns products into sums (<span class="math-inline c-dist">log(1) = 0</span>, <span class="math-inline c-neg">log(0) = &minus;&infin;</span>).
+          </p>
+          <p>
+            <strong>Problem 2 (Unseen Zeros):</strong> Suppose the word <code>"cheese"</code> never appeared in a positive training review. Then <span class="math-inline c-neg"><i>P</i>(&phi;<sub>cheese</sub> &mid; &#8466;<sub>+</sub>) = 0</span>—wiping out the entire product (or causing <span class="math-inline c-neg">&minus;&infin;</span>)! <strong>Add-1 Smoothing</strong> pretends every feature appeared at least once, introducing a tiny uniform error that preserves classification rankings.
+          </p>
+        </div>
+
+        <div class="sub-card">
+          <div class="step-tag">2 &bull; Color-Coded Equations</div>
+          <div class="math-box" style="font-size:1.0rem;">
+            <span class="bigop">
+              <span class="lim"><i>d</i></span>
+              <span class="sym">&prod;</span>
+              <span class="lim"><i>i</i>=1</span>
+            </span>
+            <span class="c-dist"><i>P</i>(<span class="c-in">&phi;<sub><i>i</i></sub></span>)</span>
+            <span class="c-wt" style="margin:0 0.35rem;">&rArr;</span>
+            <span class="bigop">
+              <span class="lim"><i>d</i></span>
+              <span class="sym">&sum;</span>
+              <span class="lim"><i>i</i>=1</span>
+            </span>
+            <span class="c-dist">log <i>P</i>(<span class="c-in">&phi;<sub><i>i</i></sub></span>)</span>
+            <span style="margin:0 0.55rem; color:var(--text-dim);">|</span>
+            <span class="c-dist">log</span>
+            <span class="frac">
+              <span class="num"><span class="c-pos"><i>P</i>(<i>A</i>)</span></span>
+              <span class="den"><span class="c-neg"><i>P</i>(<i>B</i>)</span></span>
+            </span>
+            <span>=</span>
+            <span class="c-pos">log <i>P</i>(<i>A</i>)</span>
+            <span>&minus;</span>
+            <span class="c-neg">log <i>P</i>(<i>B</i>)</span>
+          </div>
+          <div class="math-box">
+            <span class="c-pos"><i>P</i><sub>smooth</sub>(<span class="c-in">&phi;<sub><i>i</i></sub></span>)</span>
+            <span>=</span>
+            <span class="frac">
+              <span class="num"><span class="c-wt">1</span> + count(<span class="c-in">&phi;<sub><i>i</i></sub></span>)</span>
+              <span class="den"><span class="c-wt">1</span> + &sum;<sub><i>j</i>=1..<i>d</i></sub> count(<span class="c-in">&phi;<sub><i>j</i></sub></span>)</span>
+            </span>
+            <span>=</span>
+            <span class="live-val c-pos" id="ch3SmoothEqVal">0.0099</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="canvas-shell">
+        <div class="canvas-wrap tall-wrap">
+          <canvas id="ch3Canvas" width="1080" height="400"></canvas>
+        </div>
+        <div class="live-readout">
+          <span>Raw Product <span class="math-inline">&prod; <i>p</i></span>: <strong class="live-val c-neg" id="ch3RawProd">0</strong></span>
+          <span>Log-Space Sum <span class="math-inline">&sum; log(<i>p</i>)</span>: <strong class="live-val c-dist" id="ch3LogSum">0</strong></span>
+          <span>P("cheese" | +): <strong class="live-val c-pos" id="ch3CheeseVal">0</strong></span>
+        </div>
+        <div class="controls">
+          <div class="ctrl-group">
+            <label class="ctrl-label" for="ch3Dims">
+              <span>Number of Features <i class="c-in">d</i></span>
+              <span class="val" id="ch3DimsVal">250</span>
+            </label>
+            <input type="range" id="ch3Dims" min="5" max="1200" step="5" value="250" />
+          </div>
+          <div class="ctrl-group">
+            <label class="ctrl-label" for="ch3Prob">
+              <span>Avg Feature Prob <i class="c-dist">p</i></span>
+              <span class="val" id="ch3ProbVal">0.08</span>
+            </label>
+            <input type="range" class="purple" id="ch3Prob" min="0.01" max="0.50" step="0.01" value="0.08" />
+          </div>
+          <div class="ctrl-group compact">
+            <span class="ctrl-label">Zero-Count Word</span>
+            <div class="btn-row">
+              <button class="btn active-neg" id="ch3CheeseBtn">Include "cheese" (count=0)</button>
+            </div>
+          </div>
+          <div class="ctrl-group compact">
+            <span class="ctrl-label">Protection</span>
+            <div class="btn-row">
+              <button class="btn" id="ch3SmoothBtn">Add-1 Smoothing: OFF</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       CHAPTER 4: BINARY LOGISTIC REGRESSION & GRADIENT DESCENT
+       ========================================================= -->
+  <section class="chapter" id="ch4">
+    <div class="chapter-header">
+      <span class="chapter-num">04</span>
+      <h2>Binary Logistic Regression &amp; Parameter Learning</h2>
+    </div>
+
+    <div class="card">
+      <div class="flow-grid">
+        <div class="sub-card">
+          <div class="step-tag">1 &bull; Intuition</div>
+          <p>
+            Naive Bayes treats all words via raw counts, yet words like <code class="c-pos">great</code> and <code class="c-neg">weak</code> clearly carry more weight than <code class="c-in">the</code>. Binary logistic regression assigns a learnable weight <span class="math-inline c-wt">&theta;<sub><i>j</i></sub></span> to every feature, forming a linear score <span class="math-inline c-wt">&theta;<sup>T</sup>&phi;(<i>x</i>)</span>.
+          </p>
+          <p>
+            The <strong>sigmoid function</strong> <span class="math-inline c-dist">&sigma;(<i>z</i>)</span> squashes any real score into <span class="math-inline">[0, 1]</span>, pushing extremes sharply toward 0 or 1. To learn optimal weights <span class="math-inline c-wt">&theta;<sup>*</sup></span>, we minimize <strong>Negative Log Loss</strong> across mini-batches of <span class="math-inline"><i>m</i></span> documents via gradient descent.
+          </p>
+          <p>
+            <strong>Target Encoding Shift (<span class="math-inline c-pos">y &isin; {&minus;1, +1}</span> &rarr; <span class="math-inline c-pos">y &isin; {0, 1}</span>):</strong> In classical logistic regression, labels are <span class="math-inline">{&minus;1, +1}</span> and we multiply the score by <span class="math-inline"><i>y</i></span> inside <span class="math-inline">&sigma;(<i>y</i> &middot; score)</span>. In a 1-layer neural network with a sigmoid output head, targets shift to <span class="math-inline">{0, 1}</span> and we use <strong>Binary Cross-Entropy (BCE)</strong>: when <span class="math-inline"><i>y</i> = 1</span> we maximize <span class="math-inline">log(<i>p</i>(<i>&ycirc;</i>))</span>; when <span class="math-inline"><i>y</i> = 0</span> we maximize <span class="math-inline">log(1 &minus; <i>p</i>(<i>&ycirc;</i>))</span>.
+          </p>
+        </div>
+
+        <div class="sub-card">
+          <div class="step-tag">2 &bull; Color-Coded Equations</div>
+          <div class="math-box" style="font-size:1.0rem;">
+            <span>score(<span class="c-in"><i>x</i></span>; <span class="c-wt">&theta;</span>)</span>
+            <span>=</span>
+            <span>&sum;<sub><i>j</i></sub> <span class="c-wt">&theta;<sub><i>j</i></sub></span><span class="c-in">&phi;<sub><i>j</i></sub>(<i>x</i>)</span></span>
+            <span>=</span>
+            <span class="c-wt">&theta;<sup>T</sup></span><span class="c-in">&phi;(<i>x</i>)</span>
+            <span style="margin:0 0.45rem; color:var(--text-dim);">|</span>
+            <span>classify(<span class="c-in"><i>x</i></span>) = <span class="c-pos">sign</span>(score(<span class="c-in"><i>x</i></span>; <span class="c-wt">&theta;</span>))</span>
+          </div>
+          <div class="math-box">
+            <span class="c-dist"><i>P</i>(<i>Y</i> = <i>y</i> &mid; <i>X</i> = <span class="c-in"><i>x</i></span>; <span class="c-wt">&theta;</span>)</span>
+            <span>=</span>
+            <span class="c-dist">&sigma;</span><span>(</span><span class="c-pos"><i>y</i></span> &middot; <span class="c-wt">&theta;<sup>T</sup></span><span class="c-in">&phi;(<i>x</i>)</span><span>)</span>
+            <span>=</span>
+            <span class="frac">
+              <span class="num">1</span>
+              <span class="den">1 + <i>e</i><sup>&minus;<span class="c-pos"><i>y</i></span><span class="c-wt">&theta;<sup>T</sup></span><span class="c-in">&phi;(<i>x</i>)</span></sup></span>
+            </span>
+          </div>
+          <div class="math-box" style="font-size:0.98rem;">
+            <span class="c-neg">Loss<sub>BCE</sub></span>
+            <span>=</span>
+            <span>&minus;[</span><span class="c-pos"><i>y</i></span> log(<span class="c-dist"><i>&ycirc;</i></span>) + (1&minus;<span class="c-pos"><i>y</i></span>) log(1&minus;<span class="c-dist"><i>&ycirc;</i></span>)<span>]</span>
+            <span style="margin:0 0.45rem; color:var(--text-dim);">|</span>
+            <span class="c-wt">&theta;</span>
+            <span>&larr;</span>
+            <span class="c-wt">&theta;</span>
+            <span>&minus;</span>
+            <span class="c-wt">&alpha;</span>
+            <span class="frac">
+              <span class="num">&part;<span class="c-neg"><i>L</i></span></span>
+              <span class="den">&part;<span class="c-wt">&theta;</span></span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6-Step MLE -> Logistic Loss Derivation & Batched Training Loop -->
+      <div class="flow-grid" style="margin-bottom:1.25rem;">
+        <div class="sub-card">
+          <div class="step-tag">3 &bull; 6-Step Derivation: MLE &rarr; Logistic Loss</div>
+          <div class="deriv-list">
+            <div class="deriv-row">
+              <span><span class="deriv-step-num">1</span><span class="c-wt">&theta;<sup>*</sup></span> = argmax<sub>&theta;&isin;&#8477;<sup><i>d</i></sup></sub> &prod;<sub><i>i</i>=1</sub><sup><i>n</i></sup> <span class="c-dist"><i>P</i>(<i>Y</i> = <i>y<sub>i</sub></i> &mid; <i>X</i> = <i>x<sub>i</sub></i>; &theta;)</span></span>
+              <span class="deriv-why">Maximum Likelihood</span>
+            </div>
+            <div class="deriv-row">
+              <span><span class="deriv-step-num">2</span><span class="c-wt">&theta;<sup>*</sup></span> = argmax<sub>&theta;&isin;&#8477;<sup><i>d</i></sup></sub> &sum;<sub><i>i</i>=1</sub><sup><i>n</i></sup> log <span class="c-dist"><i>P</i>(<i>Y</i> = <i>y<sub>i</sub></i> &mid; <i>X</i> = <i>x<sub>i</sub></i>; &theta;)</span></span>
+              <span class="deriv-why">Take log (product &rarr; sum)</span>
+            </div>
+            <div class="deriv-row">
+              <span><span class="deriv-step-num">3</span><span class="c-wt">&theta;<sup>*</sup></span> = argmin<sub>&theta;&isin;&#8477;<sup><i>d</i></sup></sub> &sum;<sub><i>i</i>=1</sub><sup><i>n</i></sup> <span class="c-neg">&minus;log</span> <span class="c-dist"><i>P</i>(<i>Y</i> = <i>y<sub>i</sub></i> &mid; <i>X</i> = <i>x<sub>i</sub></i>; &theta;)</span></span>
+              <span class="deriv-why">Negate (max &rarr; min NLL)</span>
+            </div>
+            <div class="deriv-row">
+              <span><span class="deriv-step-num">4</span><span class="c-wt">&theta;<sup>*</sup></span> = argmin<sub>&theta;&isin;&#8477;<sup><i>d</i></sup></sub> &sum;<sub><i>i</i>=1</sub><sup><i>n</i></sup> &minus;log <span class="c-dist">&sigma;</span>(<span class="c-pos"><i>y<sub>i</sub></i></span> &middot; score(<span class="c-in"><i>x<sub>i</sub></i></span>; <span class="c-wt">&theta;</span>))</span>
+              <span class="deriv-why">Substitute <i>P</i> = &sigma;(<i>y</i> &middot; score)</span>
+            </div>
+            <div class="deriv-row">
+              <span><span class="deriv-step-num">5</span><span class="c-wt">&theta;<sup>*</sup></span> = argmin<sub>&theta;&isin;&#8477;<sup><i>d</i></sup></sub> &sum;<sub><i>i</i>=1</sub><sup><i>n</i></sup> log(1 + exp(&minus;<span class="c-pos"><i>y<sub>i</sub></i></span> &middot; score(<span class="c-in"><i>x<sub>i</sub></i></span>; <span class="c-wt">&theta;</span>)))</span>
+              <span class="deriv-why">&minus;log((1+<i>e</i><sup>&minus;<i>z</i></sup>)<sup>&minus;1</sup>) = log(1+<i>e</i><sup>&minus;<i>z</i></sup>)</span>
+            </div>
+            <div class="deriv-row">
+              <span><span class="deriv-step-num">6</span><span class="c-wt">&theta;<sup>*</sup></span> = argmin<sub>&theta;&isin;&#8477;<sup><i>d</i></sup></sub> &sum;<sub><i>i</i>=1</sub><sup><i>n</i></sup> log(1 + exp(&minus;<span class="c-pos"><i>y<sub>i</sub></i></span> &middot; <span class="c-wt">&theta;<sup>T</sup></span><span class="c-in">&phi;(<i>x<sub>i</sub></i>)</span>))</span>
+              <span class="deriv-why">Expand score = &theta;<sup>T</sup>&phi;(<i>x<sub>i</sub></i>)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="sub-card">
+          <div class="step-tag">4 &bull; Batching, Epochs &amp; Nested Training Loop</div>
+          <p>
+            Rather than updating on the entire dataset at once, we split training data into <strong>mini-batches</strong> of size <span class="math-inline"><i>m</i></span> and iterate across multiple <strong>epochs</strong>. The hyperparameter learning rate <span class="math-inline c-wt">&alpha;</span> controls step size: too low stalls learning; too high causes overshooting and divergence.
+          </p>
+          <div class="code-panel">
+            <div class="code-panel-head">
+              <span>Mini-Batch Gradient Descent Pseudocode</span>
+              <span>Batch Size m</span>
+            </div>
+            <pre><span class="cfn">initialize</span> <span class="cwt">&theta;</span>
+<span class="ckw">For</span> t = <span class="cnum">1</span> <span class="ckw">to</span> max_epochs:
+    <span class="ckw">For</span> b = <span class="cnum">0</span> <span class="ckw">to</span> num_batches:
+        batch  = data[b*m : (b+<span class="cnum">1</span>)*m]
+        y_hats = <span class="cfn">f</span>(batch_xs; <span class="cwt">&theta;</span>)
+        L      = <span class="cfn">loss</span>(y_hats, batch_ys)
+        <span class="cwt">&theta;</span>      = <span class="cwt">&theta;</span> - <span class="cwt">&alpha;</span> * (&part;L / &part;<span class="cwt">&theta;</span>)</pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="canvas-shell">
+        <div class="controls" style="border-top:none; border-bottom:1px solid var(--border); justify-content:space-between;">
+          <div class="btn-row">
+            <button class="btn active" id="ch4TabSigmoid">Mode A: 1-Layer NN &amp; Sigmoid</button>
+            <button class="btn" id="ch4TabGD">Mode B: Gradient Descent &amp; Learning Rate</button>
+          </div>
+          <span style="font-size:0.8rem; color:var(--text-muted);" id="ch4ModeHint">
+            Adjust weights &theta; to see how score maps through &sigma;(z) to Binary Cross-Entropy loss.
+          </span>
+        </div>
+
+        <div class="canvas-wrap tall-wrap">
+          <canvas id="ch4Canvas" width="1080" height="400"></canvas>
+        </div>
+
+        <div class="live-readout" id="ch4Readout">
+          <span>Score <span class="math-inline c-wt">&theta;<sup>T</sup>&phi;(<i>x</i>)</span> = <strong class="live-val c-wt" id="ch4ScoreOut">0.00</strong></span>
+          <span>Prob <span class="math-inline c-dist"><i>&ycirc;</i> = &sigma;(score)</span> = <strong class="live-val c-dist" id="ch4ProbOut">0.500</strong></span>
+          <span>BCE Loss <span class="math-inline c-neg"><i>L</i>(<i>&ycirc;</i>, <i>y</i>)</span> = <strong class="live-val c-neg" id="ch4LossOut">0.693</strong></span>
+        </div>
+
+        <!-- Mode A Controls -->
+        <div class="controls" id="ch4ControlsSigmoid">
+          <div class="ctrl-group">
+            <label class="ctrl-label" for="ch4W1">
+              <span>Weight <i class="c-wt">&theta;</i><sub>great</sub> (&phi;=1)</span>
+              <span class="val" id="ch4W1Val">+2.2</span>
+            </label>
+            <input type="range" class="gold" id="ch4W1" min="-5" max="5" step="0.1" value="2.2" />
+          </div>
+          <div class="ctrl-group">
+            <label class="ctrl-label" for="ch4W2">
+              <span>Weight <i class="c-wt">&theta;</i><sub>good</sub> (&phi;=1)</span>
+              <span class="val" id="ch4W2Val">+1.1</span>
+            </label>
+            <input type="range" class="gold" id="ch4W2" min="-5" max="5" step="0.1" value="1.1" />
+          </div>
+          <div class="ctrl-group">
+            <label class="ctrl-label" for="ch4W3">
+              <span>Weight <i class="c-wt">&theta;</i><sub>not,so</sub> (&phi;=1)</span>
+              <span class="val" id="ch4W3Val">-1.6</span>
+            </label>
+            <input type="range" class="coral" id="ch4W3" min="-5" max="5" step="0.1" value="-1.6" />
+          </div>
+          <div class="ctrl-group compact">
+            <span class="ctrl-label">Ground Truth Target <i>y</i></span>
+            <div class="btn-row">
+              <button class="btn active-pos" id="ch4Target1">y = 1 (Positive)</button>
+              <button class="btn" id="ch4Target0">y = 0 (Negative)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mode B Controls (Hidden initially) -->
+        <div class="controls" id="ch4ControlsGD" style="display:none;">
+          <div class="ctrl-group">
+            <label class="ctrl-label" for="ch4LR">
+              <span>Learning Rate <i class="c-wt">&alpha;</i></span>
+              <span class="val" id="ch4LRVal">0.22</span>
+            </label>
+            <input type="range" class="gold" id="ch4LR" min="0.03" max="1.08" step="0.01" value="0.22" />
+          </div>
+          <div class="ctrl-group compact">
+            <span class="ctrl-label">Presets</span>
+            <div class="btn-row">
+              <button class="btn" id="ch4LrSlow">Slow (0.06)</button>
+              <button class="btn" id="ch4LrGood">Optimal (0.25)</button>
+              <button class="btn" id="ch4LrHigh">Overshoot (0.96)</button>
+              <button class="btn" id="ch4LrDiv">Diverge (1.06)</button>
+            </div>
+          </div>
+          <div class="ctrl-group compact">
+            <span class="ctrl-label">Simulation</span>
+            <div class="btn-row">
+              <button class="btn active-pos" id="ch4GdPlay">Play</button>
+              <button class="btn" id="ch4GdStep">Step &theta;</button>
+              <button class="btn" id="ch4GdReset">Reset</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       CHAPTER 5: MULTINOMIAL LOGISTIC, SOFTMAX & DEEP LAYERS
+       ========================================================= -->
+  <section class="chapter" id="ch5">
+    <div class="chapter-header">
+      <span class="chapter-num">05</span>
+      <h2>Multinomial Classification, Softmax &amp; Cross-Entropy</h2>
+    </div>
+
+    <div class="card">
+      <div class="flow-grid">
+        <div class="sub-card">
+          <div class="step-tag">1 &bull; Intuition</div>
+          <p>
+            With <span class="math-inline c-pos"><i>k</i></span> classes (e.g., Sci-Fi, Comedy, Horror, Drama), sigmoid no longer suffices. We define <span class="math-inline c-wt"><i>m</i> = <i>k</i> &times; <i>d</i></span> <strong>input-output indicator features</strong> <span class="math-inline c-in"><i>f</i><sub>&#8467;,&phi;</sub>(<i>x</i>, <i>y</i>) : <i>V</i><sup>*</sup> &times; &#8466; &rarr; &#8477;</span>, activated when feature <span class="math-inline c-in">&phi;</span> appears in document <span class="math-inline c-in"><i>x</i></span> and candidate label <span class="math-inline c-pos"><i>y</i> = &#8467;</span>. Each class gets a score <span class="math-inline c-wt">&sum;<sub><i>i</i>=1</sub><sup><i>m</i></sup> &theta;<sub><i>i</i></sub> <i>f<sub>i</sub></i>(<i>x</i>, <i>y</i>)</span>, and <strong>Softmax</strong> exponentiates scores and divides by the partition normalizer <span class="math-inline c-dist"><i>z</i>(<i>x</i>; &theta;)</span> so all probabilities sum to 1.0.
+          </p>
+          <p>
+            <strong>Why <span class="math-inline c-neg">+ log <i>z</i>(<i>x</i>; &theta;)</span> matters (The &ldquo;+&infin; Win&rdquo; Intuition):</strong> Minimizing NLL pushes <em>up</em> the true label&rsquo;s score (<span class="math-inline c-pos">&minus;score</span>) while pushing <em>down</em> every other label&rsquo;s score via <span class="math-inline c-neg">+ log <i>z</i>(<i>x</i>; &theta;)</span>. Without the <span class="math-inline c-neg">+ log <i>z</i></span> penalty, the optimizer could trivially &ldquo;win&rdquo; by driving all parameters <span class="math-inline c-wt">&theta; &rarr; +&infin;</span>!
+          </p>
+        </div>
+
+        <div class="sub-card">
+          <div class="step-tag">2 &bull; Color-Coded Equations</div>
+          <div class="math-box" style="font-size:0.96rem;">
+            <span>score(<span class="c-in"><i>x</i></span>, <span class="c-pos"><i>y</i></span>; <span class="c-wt">&theta;</span>) = &sum;<sub><i>i</i>=1</sub><sup><i>m</i></sup> <span class="c-wt">&theta;<sub><i>i</i></sub></span><span class="c-in"><i>f<sub>i</sub></i>(<i>x</i>, <i>y</i>)</span></span>
+            <span style="margin:0 0.45rem; color:var(--text-dim);">|</span>
+            <span>classify(<span class="c-in"><i>x</i></span>; <span class="c-wt">&theta;</span>) = argmax<sub><span class="c-pos"><i>y</i>&isin;&#8466;</span></sub> score(<span class="c-in"><i>x</i></span>, <span class="c-pos"><i>y</i></span>; <span class="c-wt">&theta;</span>)</span>
+          </div>
+          <div class="math-box">
+            <span class="c-dist"><i>P</i>(<i>Y</i> = <span class="c-pos">&#8467;</span> &mid; <span class="c-in"><i>x</i></span>; <span class="c-wt">&theta;</span>)</span>
+            <span>=</span>
+            <span class="frac">
+              <span class="num">exp(score(<span class="c-in"><i>x</i></span>, <span class="c-pos">&#8467;</span>; <span class="c-wt">&theta;</span>))</span>
+              <span class="den"><span class="c-dist"><i>z</i>(<i>x</i>; &theta;)</span> = &sum;<sub>&#8467;&prime;&isin;&#8466;</sub> exp(score(<span class="c-in"><i>x</i></span>, &#8467;&prime;; <span class="c-wt">&theta;</span>))</span>
+            </span>
+          </div>
+          <div class="math-box" style="font-size:1.0rem;">
+            <span class="c-wt">&theta;<sup>*</sup></span>
+            <span>=</span>
+            <span class="argmin"><span class="op">arg min</span><span class="sub c-wt">&theta;</span></span>
+            <span class="bigop"><span class="lim"><i>n</i></span><span class="sym">&sum;</span><span class="lim"><i>i</i>=1</span></span>
+            <span>[</span>
+            <span class="c-pos">&minus;score(<i>x<sub>i</sub></i>, <i>y<sub>i</sub></i>; &theta;)</span>
+            <span>+</span>
+            <span class="c-neg">log <i>z</i>(<i>x<sub>i</sub></i>; &theta;)</span>
+            <span>]</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3-Step Multinomial NLL Derivation & PyTorch CrossEntropyLoss -->
+      <div class="flow-grid" style="margin-bottom:1.25rem;">
+        <div class="sub-card">
+          <div class="step-tag">3 &bull; 3-Step Multinomial NLL Log-Quotient Derivation</div>
+          <div class="deriv-list">
+            <div class="deriv-row">
+              <span><span class="deriv-step-num">1</span><span class="c-wt">&theta;<sup>*</sup></span> = argmin<sub>&theta;</sub> &sum;<sub><i>i</i>=1</sub><sup><i>n</i></sup> &minus;log [ exp(score(<i>x<sub>i</sub></i>, <i>y<sub>i</sub></i>; &theta;)) / <span class="c-dist"><i>z</i>(<i>x<sub>i</sub></i>; &theta;)</span> ]</span>
+              <span class="deriv-why">Substitute Softmax</span>
+            </div>
+            <div class="deriv-row">
+              <span><span class="deriv-step-num">2</span><span class="c-wt">&theta;<sup>*</sup></span> = argmin<sub>&theta;</sub> &sum;<sub><i>i</i>=1</sub><sup><i>n</i></sup> [ &minus;log(exp(score(<i>x<sub>i</sub></i>, <i>y<sub>i</sub></i>; &theta;))) <span class="c-neg">+ log <i>z</i>(<i>x<sub>i</sub></i>; &theta;)</span> ]</span>
+              <span class="deriv-why">&minus;log(<i>A</i>/<i>B</i>) = &minus;log <i>A</i> + log <i>B</i></span>
+            </div>
+            <div class="deriv-row">
+              <span><span class="deriv-step-num">3</span><span class="c-wt">&theta;<sup>*</sup></span> = argmin<sub>&theta;</sub> &sum;<sub><i>i</i>=1</sub><sup><i>n</i></sup> [ <span class="c-pos">&minus;score(<i>x<sub>i</sub></i>, <i>y<sub>i</sub></i>; &theta;)</span> <span class="c-neg">+ log <i>z</i>(<i>x<sub>i</sub></i>; &theta;)</span> ]</span>
+              <span class="deriv-why">log(exp(<i>u</i>)) = <i>u</i> (NLL Loss)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="sub-card">
+          <div class="step-tag">4 &bull; PyTorch CrossEntropyLoss Snippet</div>
+          <p>
+            In PyTorch, <code>nn.CrossEntropyLoss()</code> fuses <strong>LogSoftmax + NLLLoss</strong> into one numerically stable module&mdash;so pass <em>raw unnormalized logits</em> directly (do not apply Softmax beforehand).
+          </p>
+          <div class="code-panel">
+            <div class="code-panel-head">
+              <span>PyTorch Multinomial Classification</span>
+              <span>nn.CrossEntropyLoss</span>
+            </div>
+            <pre><span class="ckw">import</span> torch
+<span class="ckw">import</span> torch.nn <span class="ckw">as</span> nn
+
+loss_fn = nn.<span class="cfn">CrossEntropyLoss</span>()
+<span class="ccmt"># Raw logits for 1 doc across k=4 genres (Sci-Fi, Comedy, Horror, Drama)</span>
+logits  = torch.<span class="cfn">tensor</span>([[<span class="cnum">0.0</span>, <span class="cnum">1.0</span>, <span class="cnum">-4.0</span>, <span class="cnum">7.0</span>]], requires_grad=<span class="ckw">True</span>)
+target  = torch.<span class="cfn">tensor</span>([<span class="cnum">1</span>])          <span class="ccmt"># True class index (Comedy)</span>
+
+loss = <span class="cfn">loss_fn</span>(logits, target)      <span class="ccmt"># Softmax + Log + NLL combined</span>
+loss.<span class="cfn">backward</span>()                     <span class="ccmt"># Backpropagate gradients to &theta;</span></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="canvas-shell">
+        <div class="canvas-wrap tall-wrap">
+          <canvas id="ch5Canvas" width="1080" height="400"></canvas>
+        </div>
+        <div class="live-readout">
+          <span>Normalizer <span class="math-inline c-dist"><i>z</i>(<i>x</i>;&theta;)</span> = <strong class="live-val c-dist" id="ch5ZOut">0.00</strong></span>
+          <span>&minus;Score(true) = <strong class="live-val c-pos" id="ch5PushUp">0.00</strong></span>
+          <span>+ log <i>z</i>(<i>x</i>;&theta;) = <strong class="live-val c-neg" id="ch5PushDown">0.00</strong></span>
+          <span>Total NLL Loss = <strong class="live-val c-neg" id="ch5LossOut">0.00</strong></span>
+        </div>
+        <div class="controls">
+          <div class="ctrl-group">
+            <label class="ctrl-label" for="ch5S0"><span>Sci-Fi Score <i>t</i><sub>1</sub></span><span class="val" id="ch5S0Val">0.0</span></label>
+            <input type="range" class="gold" id="ch5S0" min="-5" max="8" step="0.1" value="0.0" />
+          </div>
+          <div class="ctrl-group">
+            <label class="ctrl-label" for="ch5S1"><span>Comedy Score <i>t</i><sub>2</sub></span><span class="val" id="ch5S1Val">1.0</span></label>
+            <input type="range" class="gold" id="ch5S1" min="-5" max="8" step="0.1" value="1.0" />
+          </div>
+          <div class="ctrl-group">
+            <label class="ctrl-label" for="ch5S2"><span>Horror Score <i>t</i><sub>3</sub></span><span class="val" id="ch5S2Val">-4.0</span></label>
+            <input type="range" class="gold" id="ch5S2" min="-5" max="8" step="0.1" value="-4.0" />
+          </div>
+          <div class="ctrl-group">
+            <label class="ctrl-label" for="ch5S3"><span>Drama Score <i>t</i><sub>4</sub></span><span class="val" id="ch5S3Val">7.0</span></label>
+            <input type="range" class="gold" id="ch5S3" min="-5" max="8" step="0.1" value="7.0" />
+          </div>
+          <div class="ctrl-group compact">
+            <span class="ctrl-label">True One-Hot Target <i>y<sub>i</sub></i></span>
+            <div class="btn-row" id="ch5TargetBtns">
+              <button class="btn" data-idx="0">Sci-Fi</button>
+              <button class="btn active-pos" data-idx="1">Comedy</button>
+              <button class="btn" data-idx="2">Horror</button>
+              <button class="btn" data-idx="3">Drama</button>
+            </div>
+          </div>
+          <div class="ctrl-group compact">
+            <span class="ctrl-label">View</span>
+            <div class="btn-row">
+              <button class="btn active" id="ch5ViewPipe">Softmax + NLL Flow</button>
+              <button class="btn" id="ch5ViewDeep">1-Layer vs Multi-Layer</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bridge-note">
+        <strong>Looking Ahead &mdash; Deep Multilayer Networks, LSTMs &amp; Transformers:</strong> Adding more hidden layers to a binary or multinomial classifier allows the network to approximate far more complex, non-linear decision boundaries. Crucially, this exact same modular Softmax + Cross-Entropy classification head scales directly to modern deep sequence architectures&mdash;including <strong>LSTMs</strong> and <strong>Transformers</strong>!
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       CLOSING SYNTHESIS MATRIX
+       ========================================================= -->
+  <section class="chapter" id="synthesis">
+    <div class="chapter-header">
+      <span class="chapter-num">06</span>
+      <h2>Synthesis Matrix: Comparing NLP Classification Methods</h2>
+    </div>
+
+    <div class="matrix-wrap">
+      <table class="matrix">
+        <thead>
+          <tr>
+            <th>Concept / Model</th>
+            <th>Core Formula / Mechanism</th>
+            <th>Decision / Objective</th>
+            <th>Key Strength</th>
+            <th>Primary Tradeoff / Gotcha</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="c-in">Bag of Words</span><br/><small style="color:var(--text-dim)">Unigrams &amp; Bigrams</small></td>
+            <td><span class="math-inline c-in">&phi;(<i>x</i>) &isin; &#8477;<sup><i>d</i></sup></span><br/>Binary presence or word counts</td>
+            <td>Maps unstructured <span class="math-inline c-in"><i>V</i><sup>*</sup></span> into structured vector space</td>
+            <td>Simple, fast, turns documents into points for geometry &amp; linear algebra</td>
+            <td>Discards sequential word order (partially mitigated via bigrams/trigrams)</td>
+          </tr>
+          <tr>
+            <td><span class="c-dist">Naive Bayes</span><br/><small style="color:var(--text-dim)">Generative Model</small></td>
+            <td><span class="math-inline"><span class="c-dist">&alpha;P</span>(<span class="c-pos">&#8466;</span>) &prod; <span class="c-dist">P</span>(<span class="c-in">&phi;<sub><i>i</i></sub></span>|<span class="c-pos">&#8466;</span>)</span></td>
+            <td><span class="math-inline">sign(<span class="c-pos">P(&#8466;<sub>+</sub>|&phi;)</span> &minus; <span class="c-neg">P(&#8466;<sub>&minus;</sub>|&phi;)</span>)</span>; ignore <span class="math-inline c-dist">&alpha;</span></td>
+            <td>Closed-form training via co-occurrence counts; no iterative optimization</td>
+            <td>Strong independence assumption; treats all features via raw frequency rather than learned importance</td>
+          </tr>
+          <tr>
+            <td><span class="c-pos">Log-Space &amp; Smoothing</span><br/><small style="color:var(--text-dim)">Numerical Safeguards</small></td>
+            <td><span class="math-inline">&sum; log <i>P</i>(&phi;<sub><i>i</i></sub>)</span> &amp; <span class="math-inline">(1+count)/(1+&sum;count)</span></td>
+            <td>Prevent floating-point underflow &amp; zero-count collapse</td>
+            <td>Turns fragile products into stable sums; unseen words never wipe out probabilities</td>
+            <td>Adds small uniform probability bias (typically harmless to final class ranking)</td>
+          </tr>
+          <tr>
+            <td><span class="c-wt">Binary Logistic Regression</span><br/><small style="color:var(--text-dim)">1-Layer Discriminative</small></td>
+            <td><span class="math-inline"><span class="c-dist">&sigma;</span>(<span class="c-pos"><i>y</i></span> &middot; <span class="c-wt">&theta;<sup>T</sup></span><span class="c-in">&phi;(<i>x</i>)</span>)</span></td>
+            <td>Minimize Binary Cross-Entropy via batched gradient descent</td>
+            <td>Learns exact feature weights <span class="math-inline c-wt">&theta;<sub><i>j</i></sub></span>; handles correlated features gracefully</td>
+            <td>Limited to 2 labels; requires tuning learning rate <span class="math-inline c-wt">&alpha;</span> &amp; mini-batch size <span class="math-inline"><i>m</i></span></td>
+          </tr>
+          <tr>
+            <td><span class="c-dist">Multinomial Logistic</span><br/><small style="color:var(--text-dim)">Softmax + NLLLoss</small></td>
+            <td><span class="math-inline">exp(score<sub>&#8467;</sub>) / <span class="c-dist"><i>z</i>(<i>x</i>;&theta;)</span></span></td>
+            <td><span class="math-inline">arg min [&minus;&theta;<sup>T</sup><i>f</i>(<i>x</i>,<i>y</i>) + log <i>z</i>]</span> (CrossEntropyLoss)</td>
+            <td>Calibrated distribution over arbitrarily many <span class="math-inline"><i>k</i></span> classes; sharp max selection</td>
+            <td><span class="math-inline c-wt"><i>k</i> &times; <i>d</i></span> parameters; computing normalizer <span class="math-inline c-dist"><i>z</i>(<i>x</i>;&theta;)</span> requires summing over all <span class="math-inline"><i>k</i></span> classes</td>
+          </tr>
+          <tr>
+            <td><span class="c-pos">Multilayer Networks</span><br/><small style="color:var(--text-dim)">Deep Classifiers</small></td>
+            <td>Stacked linear + non-linear layers &rarr; <span class="math-inline c-dist">&sigma;</span> or <span class="math-inline c-dist">softmax</span></td>
+            <td>Same BCE / CrossEntropy loss trained with backpropagation</td>
+            <td>Approximates complex non-linear decision boundaries &amp; feature interactions</td>
+            <td>Loses direct probabilistic derivation for hidden layers; higher data &amp; compute demand</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    Self-Contained Interactive Visual Explainer &bull; Pure HTML5 Canvas, CSS &amp; Vanilla JavaScript
+  </footer>
+</main>
+
+<script>
+(function() {
+  'use strict';
+
+  /* =========================================================
+     SHARED UTILITIES: DPR-SAFE CANVAS, GRID, SCROLL SPY
+     ========================================================= */
+  const COLORS = {
+    bg: '#0b0e14',
+    grid: 'rgba(56, 189, 248, 0.055)',
+    gridMajor: 'rgba(148, 163, 184, 0.11)',
+    text: '#e6edf7',
+    muted: '#93a4c3',
+    dim: '#64748b',
+    in: '#38bdf8',
+    wt: '#facc15',
+    pos: '#34d399',
+    neg: '#fb7185',
+    dist: '#c084fc',
+    card: '#131926'
+  };
+
+  function setupCanvas(canvas) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    const w = rect.width > 0 ? rect.width : (parseFloat(canvas.getAttribute('width')) || 800);
+    const h = rect.height > 0 ? rect.height : (parseFloat(canvas.getAttribute('height')) || 360);
+    const targetW = Math.round(w * dpr);
+    const targetH = Math.round(h * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h, dpr };
+  }
+
+  function drawGrid(ctx, w, h, step = 32) {
+    ctx.fillStyle = COLORS.bg;
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = COLORS.grid;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = step; x < w; x += step) {
+      ctx.moveTo(x + 0.5, 0);
+      ctx.lineTo(x + 0.5, h);
+    }
+    for (let y = step; y < h; y += step) {
+      ctx.moveTo(0, y + 0.5);
+      ctx.lineTo(w, y + 0.5);
+    }
+    ctx.stroke();
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    const radius = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
+  }
+
+  function sigmoid(z) {
+    if (z >= 0) {
+      const ez = Math.exp(-z);
+      return 1 / (1 + ez);
+    } else {
+      const ez = Math.exp(z);
+      return ez / (1 + ez);
+    }
+  }
+
+  // Registry for resize redraws
+  const redrawCallbacks = [];
+  function registerRedraw(fn) {
+    redrawCallbacks.push(fn);
+  }
+
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      redrawCallbacks.forEach(fn => {
+        try { fn(); } catch (e) { console.error(e); }
+      });
+    }, 90);
+  });
+
+  // Scroll progress & active nav highlight
+  function updateScrollUI() {
+    const doc = document.documentElement;
+    const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
+    const pct = Math.min(100, Math.max(0, (window.scrollY / maxScroll) * 100));
+    const fill = document.getElementById('progressFill');
+    if (fill) fill.style.width = pct.toFixed(2) + '%';
+
+    const sections = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'synthesis'];
+    let current = '';
+    const offset = window.scrollY + 140;
+    for (const id of sections) {
+      const el = document.getElementById(id);
+      if (el && el.offsetTop <= offset) current = id;
+    }
+    document.querySelectorAll('#navLinks a').forEach(a => {
+      const target = a.getAttribute('href').slice(1);
+      a.classList.toggle('active', target === current);
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('scroll', updateScrollUI, { passive: true });
+    updateScrollUI();
+
+    /* =========================================================
+       HERO LIVE PIPELINE ANIMATION
+       ========================================================= */
+    try {
+      const canvas = document.getElementById('heroCanvas');
+      const toggleBtn = document.getElementById('heroToggleBtn');
+      const sampleBtn = document.getElementById('heroNextSampleBtn');
+      const samples = [
+        {
+          text: '"The acting was great, plot not so good"',
+          tokens: ['acting', 'great', 'plot', 'not_so', 'good'],
+          feats: [1, 1, 1, 1, 1],
+          probs: [0.68, 0.22, 0.06, 0.04],
+          labels: ['Positive', 'Mixed', 'Negative', 'Spam']
+        },
+        {
+          text: '"Legit lucrative oil contract business deal"',
+          tokens: ['legit', 'oil', 'deal', 'urgent', 'great'],
+          feats: [1, 1, 1, 0, 0],
+          probs: [0.03, 0.05, 0.08, 0.84],
+          labels: ['Positive', 'Mixed', 'Negative', 'Spam']
+        },
+        {
+          text: '"Horrible pacing and weak ending"',
+          tokens: ['horrible', 'weak', 'ending', 'great', 'good'],
+          feats: [1, 1, 1, 0, 0],
+          probs: [0.05, 0.14, 0.79, 0.02],
+          labels: ['Positive', 'Mixed', 'Negative', 'Spam']
+        }
+      ];
+
+      let sampleIdx = 0;
+      let playing = true;
+      let t = 0;
+
+      function drawHero() {
+        const { ctx, w, h } = setupCanvas(canvas);
+        drawGrid(ctx, w, h, 32);
+
+        const s = samples[sampleIdx];
+        const col1 = w * 0.14;
+        const col2 = w * 0.37;
+        const col3 = w * 0.62;
+        const col4 = w * 0.85;
+
+        // Stage headers
+        ctx.font = '600 11px -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        const stages = [
+          { x: col1, label: '1. TEXT SEQUENCE V*', color: COLORS.in },
+          { x: col2, label: '2. FEATURES φ(x)', color: COLORS.in },
+          { x: col3, label: '3. WEIGHTS θ & SCORES', color: COLORS.wt },
+          { x: col4, label: '4. DISTRIBUTION P(L|x)', color: COLORS.dist }
+        ];
+        stages.forEach(st => {
+          ctx.fillStyle = st.color;
+          ctx.fillText(st.label, st.x, 26);
+        });
+
+        // Subtle vertical separators
+        ctx.strokeStyle = 'rgba(148,163,184,0.1)';
+        ctx.setLineDash([4, 5]);
+        [w * 0.255, w * 0.495, w * 0.735].forEach(sx => {
+          ctx.beginPath();
+          ctx.moveTo(sx, 40);
+          ctx.lineTo(sx, h - 22);
+          ctx.stroke();
+        });
+        ctx.setLineDash([]);
+
+        // Column 1: Document Box
+        const docW = Math.min(200, w * 0.21);
+        const docH = 92;
+        roundRect(ctx, col1 - docW / 2, h / 2 - docH / 2, docW, docH, 10);
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
+        ctx.fill();
+        ctx.strokeStyle = COLORS.in;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = COLORS.text;
+        ctx.font = '600 12px ui-monospace, monospace';
+        // Word wrap inside doc box
+        const words = s.text.split(' ');
+        let lines = [''];
+        words.forEach(wd => {
+          const test = (lines[lines.length - 1] + ' ' + wd).trim();
+          if (ctx.measureText(test).width > docW - 18) lines.push(wd);
+          else lines[lines.length - 1] = test;
+        });
+        lines.forEach((ln, idx) => {
+          ctx.fillText(ln, col1, h / 2 - (lines.length - 1) * 9 + idx * 18 + 4);
+        });
+
+        // Column 2: Feature nodes
+        const featYs = s.tokens.map((_, i) => 68 + i * ((h - 110) / (s.tokens.length - 1)));
+        // Column 3: Hidden / Score nodes
+        const scoreYs = s.labels.map((_, i) => 78 + i * ((h - 130) / (s.labels.length - 1)));
+
+        // Edges Col1 -> Col2
+        featYs.forEach((fy, i) => {
+          const active = s.feats[i] === 1;
+          ctx.strokeStyle = active ? 'rgba(56, 189, 248, 0.42)' : 'rgba(100,116,139,0.15)';
+          ctx.lineWidth = active ? 1.5 : 1;
+          ctx.beginPath();
+          ctx.moveTo(col1 + docW / 2, h / 2);
+          ctx.bezierCurveTo(col1 + docW / 2 + 35, h / 2, col2 - 55, fy, col2 - 36, fy);
+          ctx.stroke();
+
+          if (active) {
+            const p = (t * 0.65 + i * 0.17) % 1;
+            const px = (1 - p) * (col1 + docW / 2) + p * (col2 - 36);
+            const py = (1 - p) * (h / 2) + p * fy;
+            ctx.beginPath();
+            ctx.arc(px, py, 3, 0, Math.PI * 2);
+            ctx.fillStyle = COLORS.in;
+            ctx.fill();
+          }
+        });
+
+        // Edges Col2 -> Col3 (Weighted connections)
+        featYs.forEach((fy, i) => {
+          scoreYs.forEach((sy, j) => {
+            const active = s.feats[i] === 1;
+            const weightStrong = (s.probs[j] > 0.5 && active);
+            ctx.strokeStyle = weightStrong
+              ? 'rgba(250, 204, 21, 0.55)'
+              : active ? 'rgba(250, 204, 21, 0.16)' : 'rgba(100, 116, 139, 0.08)';
+            ctx.lineWidth = weightStrong ? 1.9 : 1;
+            ctx.beginPath();
+            ctx.moveTo(col2 + 36, fy);
+            ctx.lineTo(col3 - 26, sy);
+            ctx.stroke();
+
+            if (weightStrong) {
+              const p = (t * 0.8 + i * 0.21 + j * 0.11) % 1;
+              const px = (1 - p) * (col2 + 36) + p * (col3 - 26);
+              const py = (1 - p) * fy + p * sy;
+              ctx.beginPath();
+              ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+              ctx.fillStyle = COLORS.wt;
+              ctx.fill();
+            }
+          });
+        });
+
+        // Draw Feature Pills (Col2)
+        featYs.forEach((fy, i) => {
+          const active = s.feats[i] === 1;
+          roundRect(ctx, col2 - 36, fy - 13, 72, 26, 13);
+          ctx.fillStyle = active ? 'rgba(56, 189, 248, 0.16)' : '#101624';
+          ctx.fill();
+          ctx.strokeStyle = active ? COLORS.in : '#29354d';
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+          ctx.fillStyle = active ? COLORS.text : COLORS.dim;
+          ctx.font = '600 11px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(s.tokens[i] + ':' + s.feats[i], col2, fy + 4);
+        });
+
+        // Draw Score Nodes (Col3) & Prob Bars (Col4)
+        const maxProb = Math.max(...s.probs);
+        scoreYs.forEach((sy, j) => {
+          const isWin = s.probs[j] === maxProb;
+          const pulse = isWin ? (1 + 0.08 * Math.sin(t * 4)) : 1;
+
+          // Score Circle
+          ctx.beginPath();
+          ctx.arc(col3, sy, 18 * pulse, 0, Math.PI * 2);
+          ctx.fillStyle = isWin ? 'rgba(250, 204, 21, 0.18)' : '#131926';
+          ctx.fill();
+          ctx.strokeStyle = isWin ? COLORS.wt : '#334155';
+          ctx.lineWidth = isWin ? 2 : 1.2;
+          ctx.stroke();
+
+          ctx.fillStyle = isWin ? COLORS.wt : COLORS.muted;
+          ctx.font = '700 11px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          const scoreVal = (Math.log(s.probs[j] + 0.01) * 1.4 + 2.6).toFixed(1);
+          ctx.fillText(scoreVal, col3, sy + 4);
+
+          // Arrow Col3 -> Col4
+          ctx.strokeStyle = isWin ? COLORS.dist : 'rgba(192,132,252,0.28)';
+          ctx.lineWidth = isWin ? 2 : 1;
+          ctx.beginPath();
+          ctx.moveTo(col3 + 20, sy);
+          ctx.lineTo(col4 - 72, sy);
+          ctx.stroke();
+
+          // Probability Bar
+          const barX = col4 - 66;
+          const barW = Math.min(138, w * 0.15);
+          const barH = 22;
+          roundRect(ctx, barX, sy - barH / 2, barW, barH, 6);
+          ctx.fillStyle = '#111827';
+          ctx.fill();
+          ctx.strokeStyle = isWin ? COLORS.pos : '#243047';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+
+          const fillW = Math.max(4, barW * s.probs[j]);
+          roundRect(ctx, barX, sy - barH / 2, fillW, barH, 6);
+          ctx.fillStyle = isWin ? 'rgba(52, 211, 153, 0.35)' : 'rgba(192, 132, 252, 0.22)';
+          ctx.fill();
+
+          ctx.fillStyle = isWin ? COLORS.pos : COLORS.muted;
+          ctx.font = '600 11px -apple-system, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText(s.labels[j], barX + 7, sy + 4);
+          ctx.textAlign = 'right';
+          ctx.font = '700 11px ui-monospace, monospace';
+          ctx.fillText(Math.round(s.probs[j] * 100) + '%', barX + barW - 6, sy + 4);
+        });
+      }
+
+      toggleBtn.addEventListener('click', () => {
+        playing = !playing;
+        toggleBtn.textContent = playing ? 'Pause Animation' : 'Play Animation';
+        toggleBtn.classList.toggle('active', playing);
+      });
+      sampleBtn.addEventListener('click', () => {
+        sampleIdx = (sampleIdx + 1) % samples.length;
+        drawHero();
+      });
+
+      registerRedraw(drawHero);
+      drawHero(); // Guaranteed Frame 0
+
+      function heroLoop() {
+        if (playing) {
+          t += 0.025;
+          drawHero();
+        }
+        requestAnimationFrame(heroLoop);
+      }
+      requestAnimationFrame(heroLoop);
+    } catch (e) { console.error('Hero error:', e); }
+
+    /* =========================================================
+       CHAPTER 1: BAG OF WORDS & VECTOR SPACE
+       ========================================================= */
+    try {
+      const canvas = document.getElementById('ch1Canvas');
+      const textInput = document.getElementById('ch1Text');
+      const btnPres = document.getElementById('ch1ModePresence');
+      const btnFreq = document.getElementById('ch1ModeFreq');
+      const btnUni = document.getElementById('ch1GramUni');
+      const btnBi = document.getElementById('ch1GramBi');
+      const angleSlider = document.getElementById('ch1Angle');
+      const angleVal = document.getElementById('ch1AngleVal');
+
+      const outActive = document.getElementById('ch1ActiveCount');
+      const outNorm = document.getElementById('ch1Norm');
+      const outSim = document.getElementById('ch1Sim');
+
+      const doc2Text = 'The great Wilford Brimley carried the show';
+      const unigrams = ['acting', 'the', 'was', 'great', 'good', 'fabulous', 'horrible', 'so'];
+      const bigrams = ['not,so', 'so,so'];
+
+      let mode = 'presence';
+      let useBigrams = true;
+
+      function tokenize(str) {
+        return str.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
+      }
+
+      function extractVector(str) {
+        const toks = tokenize(str);
+        const biToks = [];
+        for (let i = 0; i < toks.length - 1; i++) biToks.push(toks[i] + ',' + toks[i + 1]);
+        const vocab = useBigrams ? unigrams.concat(bigrams) : unigrams.slice();
+
+        return vocab.map(term => {
+          const list = term.includes(',') ? biToks : toks;
+          let count = 0;
+          for (const w of list) if (w === term) count++;
+          return {
+            term,
+            isBigram: term.includes(','),
+            val: mode === 'presence' ? (count > 0 ? 1 : 0) : count
+          };
+        });
+      }
+
+      function drawCh1() {
+        const { ctx, w, h } = setupCanvas(canvas);
+        drawGrid(ctx, w, h, 30);
+
+        const v1 = extractVector(textInput.value);
+        const v2 = extractVector(doc2Text);
+
+        // Compute stats
+        let activeCount = 0, norm1 = 0, norm2 = 0, dot = 0;
+        for (let i = 0; i < v1.length; i++) {
+          if (v1[i].val > 0) activeCount++;
+          norm1 += v1[i].val * v1[i].val;
+          norm2 += v2[i].val * v2[i].val;
+          dot += v1[i].val * v2[i].val;
+        }
+        const n1 = Math.sqrt(norm1);
+        const n2 = Math.sqrt(norm2);
+        const sim = (n1 > 0 && n2 > 0) ? (dot / (n1 * n2)) : 0;
+        outActive.textContent = activeCount + ' / ' + v1.length;
+        outNorm.textContent = n1.toFixed(2);
+        outSim.textContent = sim.toFixed(3);
+
+        // Split canvas: Left = Feature Vector Cells, Right = 3D Vector Space
+        const splitX = w * 0.52;
+        ctx.strokeStyle = 'rgba(148,163,184,0.14)';
+        ctx.beginPath();
+        ctx.moveTo(splitX, 18);
+        ctx.lineTo(splitX, h - 18);
+        ctx.stroke();
+
+        // LEFT PANEL: Feature Vector φ(x1)
+        ctx.fillStyle = COLORS.in;
+        ctx.font = '700 12px -apple-system, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('FEATURE VECTOR φ(x₁) ∈ ℝᵈ (' + (mode === 'presence' ? 'Presence' : 'Frequency') + ')', 22, 30);
+
+        const startY = 50;
+        const rowH = Math.min(31, (h - 76) / v1.length);
+        const barMaxW = Math.max(80, splitX - 190);
+        const maxVal = Math.max(2, ...v1.map(d => d.val));
+
+        v1.forEach((item, i) => {
+          const y = startY + i * rowH;
+          const active = item.val > 0;
+
+          // Label φ_word
+          ctx.fillStyle = active ? (item.isBigram ? COLORS.dist : COLORS.in) : COLORS.dim;
+          ctx.font = '600 12px ui-monospace, monospace';
+          ctx.textAlign = 'right';
+          ctx.fillText('φ_' + item.term, 118, y + rowH * 0.62);
+
+          // Bar background
+          roundRect(ctx, 128, y + 4, barMaxW, rowH - 8, 5);
+          ctx.fillStyle = '#111827';
+          ctx.fill();
+          ctx.strokeStyle = active ? (item.isBigram ? 'rgba(192,132,252,0.5)' : 'rgba(56,189,248,0.45)') : '#1e293b';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          if (active) {
+            const bw = Math.max(12, (item.val / maxVal) * barMaxW);
+            roundRect(ctx, 128, y + 4, bw, rowH - 8, 5);
+            ctx.fillStyle = item.isBigram ? 'rgba(192,132,252,0.38)' : 'rgba(56,189,248,0.35)';
+            ctx.fill();
+          }
+
+          // Numeric value
+          ctx.fillStyle = active ? COLORS.text : COLORS.dim;
+          ctx.font = '700 12px ui-monospace, monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText('= ' + item.val, 136 + barMaxW, y + rowH * 0.62);
+        });
+
+        // RIGHT PANEL: 3D Projected Vector Space (axes: good, great, the)
+        const cx = splitX + (w - splitX) * 0.44;
+        const cy = h * 0.67;
+        const scale = Math.min(w - splitX, h) * 0.25;
+        const ang = (parseFloat(angleSlider.value) * Math.PI) / 180;
+
+        ctx.fillStyle = COLORS.wt;
+        ctx.font = '700 12px -apple-system, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('3D SUBSPACE PROJECTION (good, great, the)', splitX + 20, 30);
+
+        // Simple 3D projection: x=good, y=great(up), z=the(depth)
+        function project(x, y, z) {
+          const rx = x * Math.cos(ang) + z * Math.sin(ang);
+          const rz = -x * Math.sin(ang) + z * Math.cos(ang);
+          return {
+            px: cx + (rx - rz * 0.42) * scale,
+            py: cy - (y - rz * 0.34) * scale
+          };
+        }
+
+        function drawAxis(x, y, z, label, color) {
+          const p0 = project(0, 0, 0);
+          const p1 = project(x, y, z);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(p0.px, p0.py);
+          ctx.lineTo(p1.px, p1.py);
+          ctx.stroke();
+
+          ctx.fillStyle = color;
+          ctx.font = '600 11px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(label, p1.px + (p1.px > p0.px ? 16 : -14), p1.py + (p1.py < p0.py ? -8 : 14));
+        }
+
+        // Draw subtle floor grid
+        ctx.strokeStyle = 'rgba(148,163,184,0.1)';
+        ctx.lineWidth = 1;
+        for (let g = 0; g <= 2; g += 0.5) {
+          let a = project(g, 0, 0), b = project(g, 0, 2);
+          ctx.beginPath(); ctx.moveTo(a.px, a.py); ctx.lineTo(b.px, b.py); ctx.stroke();
+          a = project(0, 0, g); b = project(2, 0, g);
+          ctx.beginPath(); ctx.moveTo(a.px, a.py); ctx.lineTo(b.px, b.py); ctx.stroke();
+        }
+
+        drawAxis(2.1, 0, 0, 'good', 'rgba(148,163,184,0.7)');
+        drawAxis(0, 2.0, 0, 'great', 'rgba(148,163,184,0.7)');
+        drawAxis(0, 0, 2.1, 'the', 'rgba(148,163,184,0.7)');
+
+        // Extract 3 coords (good, great, the) for doc1 and doc2
+        const getVal = (vec, name) => (vec.find(d => d.term === name) || { val: 0 }).val;
+        const c1 = { x: Math.min(2, getVal(v1, 'good')), y: Math.min(2, getVal(v1, 'great')), z: Math.min(2, getVal(v1, 'the')) };
+        const c2 = { x: Math.min(2, getVal(v2, 'good')), y: Math.min(2, getVal(v2, 'great')), z: Math.min(2, getVal(v2, 'the')) };
+
+        function drawVector(coords, color, label) {
+          const o = project(0, 0, 0);
+          const tip = project(coords.x, coords.y, coords.z);
+          const foot = project(coords.x, 0, coords.z);
+
+          // Drop dashed height line
+          ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(tip.px, tip.py);
+          ctx.lineTo(foot.px, foot.py);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Vector shaft
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(o.px, o.py);
+          ctx.lineTo(tip.px, tip.py);
+          ctx.stroke();
+
+          // Glowing tip
+          ctx.beginPath();
+          ctx.arc(tip.px, tip.py, 5.5, 0, Math.PI * 2);
+          ctx.fillStyle = color;
+          ctx.fill();
+          ctx.strokeStyle = '#0b0e14';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          ctx.fillStyle = color;
+          ctx.font = '700 11px -apple-system, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText(label + ` (${coords.x},${coords.y},${coords.z})`, tip.px + 9, tip.py - 4);
+        }
+
+        drawVector(c2, COLORS.wt, 'x₂ (Ref)');
+        drawVector(c1, COLORS.in, 'x₁ (Yours)');
+
+        // Legend for x2 at bottom right
+        ctx.fillStyle = COLORS.muted;
+        ctx.font = '11px -apple-system, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('x₂ = "' + doc2Text + '"', splitX + 20, h - 18);
+      }
+
+      textInput.addEventListener('input', drawCh1);
+      angleSlider.addEventListener('input', () => {
+        angleVal.textContent = angleSlider.value + '°';
+        drawCh1();
+      });
+      btnPres.addEventListener('click', () => {
+        mode = 'presence';
+        btnPres.classList.add('active'); btnFreq.classList.remove('active');
+        drawCh1();
+      });
+      btnFreq.addEventListener('click', () => {
+        mode = 'freq';
+        btnFreq.classList.add('active'); btnPres.classList.remove('active');
+        drawCh1();
+      });
+      btnUni.addEventListener('click', () => {
+        useBigrams = false;
+        btnUni.classList.add('active'); btnBi.classList.remove('active');
+        drawCh1();
+      });
+      btnBi.addEventListener('click', () => {
+        useBigrams = true;
+        btnBi.classList.add('active'); btnUni.classList.remove('active');
+        drawCh1();
+      });
+
+      registerRedraw(drawCh1);
+      drawCh1();
+    } catch (e) { console.error('Ch1 error:', e); }
+
+    /* =========================================================
+       CHAPTER 2: BAYESIAN CLASSIFICATION (NAIVE BAYES)
+       ========================================================= */
+    try {
+      const canvas = document.getElementById('ch2Canvas');
+      const chipsWrap = document.getElementById('ch2WordChips');
+      const priorSlider = document.getElementById('ch2Prior');
+      const priorVal = document.getElementById('ch2PriorVal');
+      const alphaBtn = document.getElementById('ch2ToggleAlpha');
+      const posOut = document.getElementById('ch2PosOut');
+      const negOut = document.getElementById('ch2NegOut');
+      const alphaOut = document.getElementById('ch2AlphaOut');
+      const eqSign = document.getElementById('ch2EqSign');
+
+      const vocab = [
+        { word: 'great',    pPos: 0.24, pNeg: 0.04, active: true },
+        { word: 'acting',   pPos: 0.14, pNeg: 0.11, active: true },
+        { word: 'good',     pPos: 0.19, pNeg: 0.09, active: true },
+        { word: 'the',      pPos: 0.30, pNeg: 0.30, active: false },
+        { word: 'weak',     pPos: 0.03, pNeg: 0.22, active: false },
+        { word: 'horrible', pPos: 0.02, pNeg: 0.26, active: false },
+        { word: 'cheese',   pPos: 0.00, pNeg: 0.05, active: false }
+      ];
+      let useAlpha = true;
+      let pulseT = 0;
+
+      // Render clickable word chips
+      vocab.forEach((item, idx) => {
+        const b = document.createElement('button');
+        b.className = 'btn' + (item.active ? ' active' : '');
+        b.textContent = item.word + (item.pPos === 0 ? ' (0 in +)' : '');
+        b.addEventListener('click', () => {
+          item.active = !item.active;
+          b.className = 'btn' + (item.active ? (item.pPos === 0 ? ' active-neg' : ' active') : '');
+          drawCh2();
+        });
+        chipsWrap.appendChild(b);
+      });
+
+      function computeNB() {
+        const pLPos = parseFloat(priorSlider.value);
+        const pLNeg = 1 - pLPos;
+        const activeWords = vocab.filter(v => v.active);
+
+        let rawPos = pLPos;
+        let rawNeg = pLNeg;
+        activeWords.forEach(w => {
+          rawPos *= w.pPos;
+          rawNeg *= w.pNeg;
+        });
+
+        const denom = rawPos + rawNeg;
+        const alpha = denom > 0 ? (1 / denom) : 1;
+        const scorePos = useAlpha && denom > 0 ? rawPos * alpha : rawPos;
+        const scoreNeg = useAlpha && denom > 0 ? rawNeg * alpha : rawNeg;
+        return { pLPos, pLNeg, activeWords, rawPos, rawNeg, scorePos, scoreNeg, denom, alpha };
+      }
+
+      function drawCh2() {
+        const { ctx, w, h } = setupCanvas(canvas);
+        drawGrid(ctx, w, h, 32);
+
+        const nb = computeNB();
+        const fmt = x => (x === 0 ? '0.0000' : (x < 0.001 ? x.toExponential(2) : x.toFixed(4)));
+        posOut.textContent = fmt(nb.scorePos);
+        negOut.textContent = fmt(nb.scoreNeg);
+        alphaOut.textContent = useAlpha ? 'ON (×' + (nb.denom > 0 ? nb.alpha.toFixed(1) : '∞') + ')' : 'Ignored (Unnormalized)';
+
+        const diff = nb.scorePos - nb.scoreNeg;
+        if (Math.abs(diff) < 1e-12) {
+          eqSign.textContent = '0 (Tie)';
+          eqSign.className = 'live-val c-wt';
+        } else if (diff > 0) {
+          eqSign.textContent = '+1 (Positive)';
+          eqSign.className = 'live-val c-pos';
+        } else {
+          eqSign.textContent = '-1 (Negative)';
+          eqSign.className = 'live-val c-neg';
+        }
+
+        // Left: Bayes Net diagram (Latent Label -> Observable Words)
+        const netCenterX = w * 0.34;
+        const labelY = 82;
+        const featY = h - 98;
+
+        ctx.fillStyle = COLORS.dist;
+        ctx.font = '700 12px -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('GENERATIVE BAYES NET (NAIVE INDEPENDENCE)', netCenterX, 28);
+
+        const shown = nb.activeWords.length > 0 ? nb.activeWords : [{ word: '(empty bag)', pPos: 1, pNeg: 1, active: false }];
+        const spread = Math.min(w * 0.56, shown.length * 98);
+        const startX = netCenterX - spread / 2 + (shown.length > 1 ? 0 : spread / 2);
+
+        // Edges from Label -> Features
+        shown.forEach((item, i) => {
+          const fx = shown.length === 1 ? netCenterX : startX + (i / (shown.length - 1)) * spread;
+          const isZero = item.pPos === 0 && item.active;
+          ctx.strokeStyle = isZero ? COLORS.neg : 'rgba(56, 189, 248, 0.45)';
+          ctx.lineWidth = isZero ? 2.2 : 1.6;
+          ctx.beginPath();
+          ctx.moveTo(netCenterX, labelY + 26);
+          ctx.lineTo(fx, featY - 22);
+          ctx.stroke();
+
+          // Animated emission pulse
+          const p = (pulseT * 0.55 + i * 0.2) % 1;
+          const px = netCenterX + (fx - netCenterX) * p;
+          const py = (labelY + 26) + (featY - 22 - (labelY + 26)) * p;
+          ctx.beginPath();
+          ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+          ctx.fillStyle = isZero ? COLORS.neg : COLORS.in;
+          ctx.fill();
+
+          // Feature bubble
+          const bw = 82;
+          roundRect(ctx, fx - bw / 2, featY - 22, bw, 46, 10);
+          ctx.fillStyle = isZero ? 'rgba(251, 113, 133, 0.16)' : '#121a2b';
+          ctx.fill();
+          ctx.strokeStyle = isZero ? COLORS.neg : COLORS.in;
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          ctx.fillStyle = COLORS.text;
+          ctx.font = '700 11px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('φ_' + item.word, fx, featY - 5);
+
+          ctx.font = '600 10px ui-monospace, monospace';
+          ctx.fillStyle = isZero ? COLORS.neg : COLORS.pos;
+          ctx.fillText('+:' + item.pPos.toFixed(2), fx - 18, featY + 13);
+          ctx.fillStyle = COLORS.neg;
+          ctx.fillText('-:' + item.pNeg.toFixed(2), fx + 19, featY + 13);
+        });
+
+        // Latent Label Node
+        roundRect(ctx, netCenterX - 96, labelY - 26, 192, 52, 26);
+        ctx.fillStyle = diff >= 0 ? 'rgba(52, 211, 153, 0.15)' : 'rgba(251, 113, 133, 0.15)';
+        ctx.fill();
+        ctx.strokeStyle = diff >= 0 ? COLORS.pos : COLORS.neg;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = COLORS.text;
+        ctx.font = '700 13px -apple-system, sans-serif';
+        ctx.fillText('Latent Label ℒ ∈ {+, −}', netCenterX, labelY - 2);
+        ctx.font = '600 11px ui-monospace, monospace';
+        ctx.fillStyle = COLORS.muted;
+        ctx.fillText(`Prior +:${nb.pLPos.toFixed(2)}  −:${nb.pLNeg.toFixed(2)}`, netCenterX, labelY + 15);
+
+        // Zero warning caption if cheese selected
+        if (nb.activeWords.some(a => a.pPos === 0)) {
+          ctx.fillStyle = COLORS.neg;
+          ctx.font = '700 11.5px -apple-system, sans-serif';
+          ctx.fillText('⚠ "cheese" has P(φ|+) = 0 → wipes out positive product! (Solved in Ch. 3)', netCenterX, h - 20);
+        } else {
+          ctx.fillStyle = COLORS.dim;
+          ctx.font = '11px -apple-system, sans-serif';
+          ctx.fillText('Try toggling "cheese" to witness the Zero Probability problem!', netCenterX, h - 20);
+        }
+
+        // Right Panel: Posterior Comparison Bars
+        const rx = w * 0.69;
+        const rw = w * 0.27;
+        ctx.strokeStyle = 'rgba(148,163,184,0.14)';
+        ctx.beginPath();
+        ctx.moveTo(w * 0.65, 22);
+        ctx.lineTo(w * 0.65, h - 22);
+        ctx.stroke();
+
+        ctx.fillStyle = COLORS.wt;
+        ctx.font = '700 12px -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('CLASSIFICATION DECISION', rx + rw / 2, 28);
+
+        const maxBarVal = useAlpha ? 1.0 : Math.max(nb.scorePos, nb.scoreNeg, 1e-6);
+        const barBaseY = h - 105;
+        const barMaxH = 190;
+        const bw = Math.min(72, rw * 0.34);
+
+        const bars = [
+          { x: rx + rw * 0.25 - bw / 2, val: nb.scorePos, color: COLORS.pos, label: 'ℒ₊ (Pos)' },
+          { x: rx + rw * 0.75 - bw / 2, val: nb.scoreNeg, color: COLORS.neg, label: 'ℒ₋ (Neg)' }
+        ];
+
+        // Baseline
+        ctx.strokeStyle = 'rgba(148,163,184,0.35)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(rx, barBaseY);
+        ctx.lineTo(rx + rw, barBaseY);
+        ctx.stroke();
+
+        bars.forEach(b => {
+          const bh = Math.max(4, (b.val / maxBarVal) * barMaxH);
+          roundRect(ctx, b.x, barBaseY - bh, bw, bh, 7);
+          ctx.fillStyle = b.color + '44';
+          ctx.fill();
+          ctx.strokeStyle = b.color;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = COLORS.text;
+          ctx.font = '700 11px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(fmt(b.val), b.x + bw / 2, barBaseY - bh - 9);
+
+          ctx.fillStyle = b.color;
+          ctx.font = '700 12px -apple-system, sans-serif';
+          ctx.fillText(b.label, b.x + bw / 2, barBaseY + 20);
+        });
+
+        // Verdict pill
+        const verdictText = diff > 1e-12 ? 'PREDICT: POSITIVE (+)' : (diff < -1e-12 ? 'PREDICT: NEGATIVE (−)' : 'TIE (0)');
+        const vCol = diff > 1e-12 ? COLORS.pos : (diff < -1e-12 ? COLORS.neg : COLORS.wt);
+        roundRect(ctx, rx + 8, h - 58, rw - 16, 34, 8);
+        ctx.fillStyle = vCol + '22';
+        ctx.fill();
+        ctx.strokeStyle = vCol;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = vCol;
+        ctx.font = '700 12px -apple-system, sans-serif';
+        ctx.fillText(verdictText, rx + rw / 2, h - 37);
+      }
+
+      priorSlider.addEventListener('input', () => {
+        priorVal.textContent = parseFloat(priorSlider.value).toFixed(2);
+        drawCh2();
+      });
+      alphaBtn.addEventListener('click', () => {
+        useAlpha = !useAlpha;
+        alphaBtn.textContent = useAlpha ? 'Normalize (α ON)' : 'Ignore α (Raw)';
+        alphaBtn.classList.toggle('active-dist', useAlpha);
+        drawCh2();
+      });
+
+      registerRedraw(drawCh2);
+      drawCh2();
+      function nbLoop() {
+        pulseT += 0.02;
+        drawCh2();
+        requestAnimationFrame(nbLoop);
+      }
+      requestAnimationFrame(nbLoop);
+    } catch (e) { console.error('Ch2 error:', e); }
+
+    /* =========================================================
+       CHAPTER 3: FLOATING POINT UNDERFLOW, LOG-SPACE & SMOOTHING
+       ========================================================= */
+    try {
+      const canvas = document.getElementById('ch3Canvas');
+      const dimsSlider = document.getElementById('ch3Dims');
+      const probSlider = document.getElementById('ch3Prob');
+      const dimsVal = document.getElementById('ch3DimsVal');
+      const probVal = document.getElementById('ch3ProbVal');
+      const cheeseBtn = document.getElementById('ch3CheeseBtn');
+      const smoothBtn = document.getElementById('ch3SmoothBtn');
+
+      const outRaw = document.getElementById('ch3RawProd');
+      const outLog = document.getElementById('ch3LogSum');
+      const outCheese = document.getElementById('ch3CheeseVal');
+      const outSmoothEq = document.getElementById('ch3SmoothEqVal');
+
+      let hasCheese = true;
+      let useSmooth = false;
+
+      function drawCh3() {
+        const { ctx, w, h } = setupCanvas(canvas);
+        drawGrid(ctx, w, h, 32);
+
+        const d = parseInt(dimsSlider.value, 10);
+        const p = parseFloat(probSlider.value);
+        const totalTokens = 100; // Illustrative denominator sum count(phi_j)
+
+        // Cheese probability: count=0 out of 100
+        const pCheese = useSmooth ? (1 / (1 + totalTokens)) : 0;
+        const rawBase = Math.pow(p, d);
+        const rawFinal = hasCheese ? rawBase * pCheese : rawBase;
+        const underflowed = rawFinal === 0;
+
+        let logFinal = d * Math.log(p);
+        if (hasCheese) {
+          logFinal += (pCheese > 0 ? Math.log(pCheese) : -Infinity);
+        }
+
+        // Update readouts
+        if (hasCheese && !useSmooth) {
+          outRaw.textContent = '0.0 (ZEROED BY "cheese"!)';
+          outRaw.className = 'live-val c-neg';
+        } else if (rawFinal === 0) {
+          outRaw.textContent = '0.0 (FP64 UNDERFLOW < 1e-308!)';
+          outRaw.className = 'live-val c-neg';
+        } else {
+          outRaw.textContent = rawFinal.toExponential(2);
+          outRaw.className = 'live-val c-wt';
+        }
+
+        if (!isFinite(logFinal)) {
+          outLog.textContent = '-∞ (log(0) Crash!)';
+          outLog.className = 'live-val c-neg';
+        } else {
+          outLog.textContent = logFinal.toFixed(2) + ' (Stable!)';
+          outLog.className = 'live-val c-dist';
+        }
+
+        outCheese.textContent = pCheese === 0 ? '0.0000' : pCheese.toFixed(4);
+        outCheese.className = 'live-val ' + (pCheese === 0 ? 'c-neg' : 'c-pos');
+        outSmoothEq.textContent = (1 / (1 + totalTokens)).toFixed(4);
+
+        const splitX = w * 0.54;
+        ctx.strokeStyle = 'rgba(148,163,184,0.15)';
+        ctx.beginPath();
+        ctx.moveTo(splitX, 20);
+        ctx.lineTo(splitX, h - 20);
+        ctx.stroke();
+
+        // LEFT PLOT: Linear Product Collapse vs Log-Space Stability as k goes 1..d
+        const padL = 62, padR = 24, padT = 46, padB = 56;
+        const plotW = splitX - padL - padR;
+        const plotH = h - padT - padB;
+
+        ctx.fillStyle = COLORS.in;
+        ctx.font = '700 12px -apple-system, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('PRODUCT UNDERFLOW vs. LOG-SPACE SUM (k = 1 … ' + d + ')', padL, 26);
+
+        // Plot frame
+        ctx.strokeStyle = 'rgba(148,163,184,0.35)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(padL, padT);
+        ctx.lineTo(padL, padT + plotH);
+        ctx.lineTo(padL + plotW, padT + plotH);
+        ctx.stroke();
+
+        // FP64 Underflow Threshold line at log10 = -308
+        const maxExp = 400; // y-axis spans log10 from 0 down to -400
+        const ufY = padT + (308 / maxExp) * plotH;
+        ctx.strokeStyle = 'rgba(251, 113, 133, 0.55)';
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(padL, ufY);
+        ctx.lineTo(padL + plotW, ufY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = COLORS.neg;
+        ctx.font = '600 10.5px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText('10⁻³⁰⁸ FP64 Limit', padL + plotW - 4, ufY - 6);
+
+        // Y-axis ticks (log10 magnitude)
+        ctx.fillStyle = COLORS.muted;
+        ctx.font = '10px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        [0, -100, -200, -300, -400].forEach(exp => {
+          const yy = padT + (-exp / maxExp) * plotH;
+          ctx.fillText('10^' + exp, padL - 7, yy + 3);
+        });
+
+        // X-axis label
+        ctx.textAlign = 'center';
+        ctx.fillStyle = COLORS.muted;
+        ctx.font = '11px -apple-system, sans-serif';
+        ctx.fillText('Number of multiplied features (k)', padL + plotW / 2, h - 18);
+
+        // Draw Log-Space Trajectory (Purple smooth line, never underflows)
+        ctx.strokeStyle = COLORS.dist;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        const steps = 120;
+        let firstUnderflowX = null;
+        for (let s = 0; s <= steps; s++) {
+          const k = (s / steps) * d;
+          const log10Val = k * Math.log10(p);
+          const xx = padL + (s / steps) * plotW;
+          const clampedExp = Math.min(maxExp, -log10Val);
+          const yy = padT + (clampedExp / maxExp) * plotH;
+          if (s === 0) ctx.moveTo(xx, yy);
+          else ctx.lineTo(xx, yy);
+
+          if (firstUnderflowX === null && log10Val < -308) firstUnderflowX = xx;
+        }
+        ctx.stroke();
+
+        // Draw Raw Floating Point Product (Coral line that drops straight to floor at -308!)
+        ctx.strokeStyle = COLORS.neg;
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        for (let s = 0; s <= steps; s++) {
+          const k = (s / steps) * d;
+          const log10Val = k * Math.log10(p);
+          const xx = padL + (s / steps) * plotW;
+          const yy = (log10Val < -308) ? (padT + plotH) : (padT + (-log10Val / maxExp) * plotH);
+          if (s === 0) ctx.moveTo(xx, yy);
+          else ctx.lineTo(xx, yy);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (firstUnderflowX !== null) {
+          ctx.beginPath();
+          ctx.arc(firstUnderflowX, ufY, 5.5, 0, Math.PI * 2);
+          ctx.fillStyle = COLORS.neg;
+          ctx.fill();
+          ctx.fillStyle = COLORS.neg;
+          ctx.font = '700 10.5px -apple-system, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText('Snaps to 0.0!', Math.min(firstUnderflowX + 8, padL + plotW - 82), ufY + 15);
+        }
+
+        // Legend inside left chart
+        ctx.fillStyle = COLORS.dist;
+        ctx.font = '700 11px -apple-system, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('— Log-Space Sum (Finite)', padL + 10, padT + 16);
+        ctx.fillStyle = COLORS.neg;
+        ctx.fillText('--- Raw Float Product (Underflows)', padL + 10, padT + 33);
+
+        // RIGHT PLOT: y = log(x) Curve & Add-1 Smoothing Rescue of "cheese"
+        const rPadL = splitX + 52;
+        const rPadR = 24;
+        const rW = w - rPadL - rPadR;
+        const rT = 46;
+        const rH = h - rT - 56;
+
+        ctx.fillStyle = COLORS.pos;
+        ctx.font = '700 12px -apple-system, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('y = log(x) & ADD-1 SMOOTHING RESCUE', rPadL, 26);
+
+        // Map x in [0, 1.3], y in [-5.5, 0.8]
+        const mapX = x => rPadL + (x / 1.3) * rW;
+        const mapY = y => rT + ((0.8 - y) / 6.3) * rH;
+
+        // Axes (x=0 and y=0)
+        const zeroY = mapY(0);
+        const zeroX = mapX(0);
+        ctx.strokeStyle = 'rgba(148,163,184,0.45)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(zeroX, rT);
+        ctx.lineTo(zeroX, rT + rH);
+        ctx.moveTo(zeroX, zeroY);
+        ctx.lineTo(rPadL + rW, zeroY);
+        ctx.stroke();
+
+        // Plot y = ln(x)
+        ctx.strokeStyle = COLORS.in;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        let started = false;
+        for (let xi = 0.004; xi <= 1.28; xi += 0.006) {
+          const yi = Math.log(xi);
+          if (yi < -5.45) continue;
+          const px = mapX(xi);
+          const py = mapY(yi);
+          if (!started) { ctx.moveTo(px, py); started = true; }
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        // Highlight log(1) = 0
+        ctx.beginPath();
+        ctx.arc(mapX(1), mapY(0), 5, 0, Math.PI * 2);
+        ctx.fillStyle = COLORS.pos;
+        ctx.fill();
+        ctx.fillStyle = COLORS.pos;
+        ctx.font = '700 11px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('log(1) = 0', mapX(1), mapY(0) - 10);
+
+        // Highlight average feature p
+        const pyP = Math.max(-5.3, Math.log(p));
+        ctx.beginPath();
+        ctx.arc(mapX(p), mapY(pyP), 5, 0, Math.PI * 2);
+        ctx.fillStyle = COLORS.dist;
+        ctx.fill();
+        ctx.fillStyle = COLORS.dist;
+        ctx.textAlign = 'left';
+        ctx.fillText(`p=${p.toFixed(2)} → ${Math.log(p).toFixed(2)}`, mapX(p) + 9, mapY(pyP) + 4);
+
+        // Highlight "cheese" point (either x=0 crashing to -inf or smoothed x=0.0099)
+        if (hasCheese) {
+          if (!useSmooth) {
+            ctx.beginPath();
+            ctx.arc(zeroX + 2, rT + rH - 6, 6, 0, Math.PI * 2);
+            ctx.fillStyle = COLORS.neg;
+            ctx.fill();
+            ctx.fillStyle = COLORS.neg;
+            ctx.font = '700 11.5px ui-monospace, monospace';
+            ctx.textAlign = 'left';
+            ctx.fillText('"cheese": log(0) = −∞ !', zeroX + 14, rT + rH - 12);
+          } else {
+            const cx = mapX(pCheese);
+            const cy = mapY(Math.log(pCheese));
+            ctx.beginPath();
+            ctx.arc(cx + 3, cy, 6, 0, Math.PI * 2);
+            ctx.fillStyle = COLORS.pos;
+            ctx.fill();
+            ctx.strokeStyle = '#0b0e14';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            ctx.fillStyle = COLORS.pos;
+            ctx.font = '700 11px ui-monospace, monospace';
+            ctx.textAlign = 'left';
+            ctx.fillText(`Smoothed "cheese": log(${pCheese.toFixed(4)}) = ${Math.log(pCheese).toFixed(2)}`, cx + 12, cy + 4);
+          }
+        }
+
+        ctx.fillStyle = COLORS.muted;
+        ctx.font = '11px -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Probability x ∈ (0, 1]', rPadL + rW / 2, h - 18);
+      }
+
+      dimsSlider.addEventListener('input', () => {
+        dimsVal.textContent = dimsSlider.value;
+        drawCh3();
+      });
+      probSlider.addEventListener('input', () => {
+        probVal.textContent = parseFloat(probSlider.value).toFixed(2);
+        drawCh3();
+      });
+      cheeseBtn.addEventListener('click', () => {
+        hasCheese = !hasCheese;
+        cheeseBtn.textContent = hasCheese ? 'Include "cheese" (count=0)' : 'Exclude "cheese"';
+        cheeseBtn.classList.toggle('active-neg', hasCheese);
+        drawCh3();
+      });
+      smoothBtn.addEventListener('click', () => {
+        useSmooth = !useSmooth;
+        smoothBtn.textContent = useSmooth ? 'Add-1 Smoothing: ON' : 'Add-1 Smoothing: OFF';
+        smoothBtn.classList.toggle('active-pos', useSmooth);
+        drawCh3();
+      });
+
+      registerRedraw(drawCh3);
+      drawCh3();
+    } catch (e) { console.error('Ch3 error:', e); }
+
+    /* =========================================================
+       CHAPTER 4: BINARY LOGISTIC REGRESSION & GRADIENT DESCENT
+       ========================================================= */
+    try {
+      const canvas = document.getElementById('ch4Canvas');
+      const tabSig = document.getElementById('ch4TabSigmoid');
+      const tabGD = document.getElementById('ch4TabGD');
+      const ctrlSig = document.getElementById('ch4ControlsSigmoid');
+      const ctrlGD = document.getElementById('ch4ControlsGD');
+      const hintEl = document.getElementById('ch4ModeHint');
+
+      const w1El = document.getElementById('ch4W1');
+      const w2El = document.getElementById('ch4W2');
+      const w3El = document.getElementById('ch4W3');
+      const w1Val = document.getElementById('ch4W1Val');
+      const w2Val = document.getElementById('ch4W2Val');
+      const w3Val = document.getElementById('ch4W3Val');
+      const btnT1 = document.getElementById('ch4Target1');
+      const btnT0 = document.getElementById('ch4Target0');
+
+      const lrEl = document.getElementById('ch4LR');
+      const lrVal = document.getElementById('ch4LRVal');
+      const btnGdPlay = document.getElementById('ch4GdPlay');
+      const btnGdStep = document.getElementById('ch4GdStep');
+      const btnGdReset = document.getElementById('ch4GdReset');
+
+      const outScore = document.getElementById('ch4ScoreOut');
+      const outProb = document.getElementById('ch4ProbOut');
+      const outLoss = document.getElementById('ch4LossOut');
+
+      let activeMode = 'sigmoid';
+      let targetY = 1;
+
+      // Gradient Descent State: L(theta) = (theta - 1.5)^2 + 0.4, dL/dtheta = 2*(theta - 1.5)
+      let gdTheta = 6.2;
+      let gdHistory = [{ th: 6.2, loss: Math.pow(6.2 - 1.5, 2) + 0.4 }];
+      let gdPlaying = false;
+      let gdFrameCount = 0;
+
+      function gdLoss(th) { return Math.pow(th - 1.5, 2) + 0.4; }
+      function gdGrad(th) { return 2 * (th - 1.5); }
+
+      function stepGD() {
+        const lr = parseFloat(lrEl.value);
+        const next = gdTheta - lr * gdGrad(gdTheta);
+        gdTheta = Math.max(-12, Math.min(14, next));
+        gdHistory.push({ th: gdTheta, loss: gdLoss(gdTheta) });
+        if (gdHistory.length > 26) gdHistory.shift();
+        drawCh4();
+      }
+
+      function resetGD() {
+        gdTheta = 6.2;
+        gdHistory = [{ th: 6.2, loss: gdLoss(6.2) }];
+        drawCh4();
+      }
+
+      function drawCh4() {
+        const { ctx, w, h } = setupCanvas(canvas);
+        drawGrid(ctx, w, h, 32);
+
+        if (activeMode === 'sigmoid') {
+          const w1 = parseFloat(w1El.value);
+          const w2 = parseFloat(w2El.value);
+          const w3 = parseFloat(w3El.value);
+          const score = w1 + w2 + w3; // phi = [1, 1, 1]
+          const prob = sigmoid(score);
+          const eps = 1e-7;
+          const bce = -(targetY * Math.log(Math.max(eps, prob)) + (1 - targetY) * Math.log(Math.max(eps, 1 - prob)));
+
+          outScore.textContent = (score >= 0 ? '+' : '') + score.toFixed(2);
+          outProb.textContent = prob.toFixed(4);
+          outLoss.textContent = bce.toFixed(4);
+
+          const splitX = w * 0.42;
+          ctx.strokeStyle = 'rgba(148,163,184,0.14)';
+          ctx.beginPath();
+          ctx.moveTo(splitX, 18);
+          ctx.lineTo(splitX, h - 18);
+          ctx.stroke();
+
+          // LEFT: 1-Layer Neural Network Architecture
+          ctx.fillStyle = COLORS.wt;
+          ctx.font = '700 12px -apple-system, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('1-LAYER BINARY LOGISTIC NETWORK', splitX / 2, 28);
+
+          const feats = [
+            { name: 'φ_great', val: 1, wt: w1, x: splitX * 0.22 },
+            { name: 'φ_good',  val: 1, wt: w2, x: splitX * 0.50 },
+            { name: 'φ_not,so',val: 1, wt: w3, x: splitX * 0.78 }
+          ];
+          const inY = h - 76;
+          const sigX = splitX * 0.5;
+          const sigY = 178;
+          const lossY = 82;
+
+          // Draw edges from inputs -> sigma
+          feats.forEach(f => {
+            const col = f.wt >= 0 ? COLORS.pos : COLORS.neg;
+            ctx.strokeStyle = col;
+            ctx.lineWidth = Math.max(1.2, Math.min(4.5, Math.abs(f.wt)));
+            ctx.beginPath();
+            ctx.moveTo(f.x, inY - 22);
+            ctx.lineTo(sigX, sigY + 24);
+            ctx.stroke();
+
+            // Weight pill on edge
+            const mx = (f.x + sigX) / 2;
+            const my = (inY - 22 + sigY + 24) / 2;
+            roundRect(ctx, mx - 24, my - 11, 48, 22, 6);
+            ctx.fillStyle = '#0e1420';
+            ctx.fill();
+            ctx.strokeStyle = COLORS.wt;
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+            ctx.fillStyle = COLORS.wt;
+            ctx.font = '700 11px ui-monospace, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText((f.wt >= 0 ? '+' : '') + f.wt.toFixed(1), mx, my + 4);
+
+            // Input feature circle
+            ctx.beginPath();
+            ctx.arc(f.x, inY, 22, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(56,189,248,0.14)';
+            ctx.fill();
+            ctx.strokeStyle = COLORS.in;
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+            ctx.fillStyle = COLORS.text;
+            ctx.font = '700 12px ui-monospace, monospace';
+            ctx.fillText('1', f.x, inY + 4);
+
+            ctx.fillStyle = COLORS.in;
+            ctx.font = '600 11px ui-monospace, monospace';
+            ctx.fillText(f.name, f.x, inY + 38);
+          });
+
+          // Arrow sigma -> Loss
+          ctx.strokeStyle = COLORS.dist;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(sigX, sigY - 24);
+          ctx.lineTo(sigX, lossY + 24);
+          ctx.stroke();
+
+          // Sigmoid Node
+          ctx.beginPath();
+          ctx.arc(sigX, sigY, 26, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(192,132,252,0.18)';
+          ctx.fill();
+          ctx.strokeStyle = COLORS.dist;
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+          ctx.fillStyle = COLORS.text;
+          ctx.font = '700 17px Georgia, serif';
+          ctx.fillText('σ', sigX, sigY + 6);
+
+          ctx.fillStyle = COLORS.dist;
+          ctx.font = '700 11px ui-monospace, monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText('ŷ = ' + prob.toFixed(3), sigX + 34, sigY + 4);
+
+          // Loss Node
+          roundRect(ctx, sigX - 78, lossY - 22, 156, 44, 10);
+          ctx.fillStyle = bce < 0.35 ? 'rgba(52,211,153,0.14)' : 'rgba(251,113,133,0.18)';
+          ctx.fill();
+          ctx.strokeStyle = bce < 0.35 ? COLORS.pos : COLORS.neg;
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+          ctx.fillStyle = COLORS.text;
+          ctx.font = '700 12px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(`BCE Loss = ${bce.toFixed(3)}`, sigX, lossY - 1);
+          ctx.fillStyle = COLORS.muted;
+          ctx.font = '600 10.5px -apple-system, sans-serif';
+          ctx.fillText(`Target y = ${targetY} (ideal loss = 0)`, sigX, lossY + 15);
+
+          // RIGHT: Live Sigmoid Curve σ(z)
+          const pL = splitX + 54;
+          const pR = 28;
+          const pT = 46;
+          const pB = 54;
+          const pW = w - pL - pR;
+          const pH = h - pT - pB;
+
+          ctx.fillStyle = COLORS.dist;
+          ctx.font = '700 12px -apple-system, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText('SIGMOID ACTIVATION  σ(z) = 1 / (1 + e⁻ᶻ)', pL, 28);
+
+          const mapX = z => pL + ((z + 8) / 16) * pW;
+          const mapY = y => pT + (1 - y) * pH;
+
+          // Horizontal reference lines (0, 0.5, 1)
+          [0, 0.5, 1].forEach(yv => {
+            const yy = mapY(yv);
+            ctx.strokeStyle = yv === 0.5 ? 'rgba(148,163,184,0.32)' : 'rgba(148,163,184,0.18)';
+            ctx.setLineDash(yv === 0.5 ? [4, 4] : []);
+            ctx.beginPath();
+            ctx.moveTo(pL, yy);
+            ctx.lineTo(pL + pW, yy);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = COLORS.muted;
+            ctx.font = '10.5px ui-monospace, monospace';
+            ctx.textAlign = 'right';
+            ctx.fillText(yv.toFixed(1), pL - 8, yy + 4);
+          });
+
+          // Vertical z=0 axis
+          ctx.strokeStyle = 'rgba(148,163,184,0.35)';
+          ctx.beginPath();
+          ctx.moveTo(mapX(0), pT);
+          ctx.lineTo(mapX(0), pT + pH);
+          ctx.stroke();
+
+          // Sigmoid curve
+          ctx.strokeStyle = COLORS.dist;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          for (let z = -8; z <= 8; z += 0.1) {
+            const px = mapX(z);
+            const py = mapY(sigmoid(z));
+            if (z === -8) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+
+          // Current score point on sigmoid
+          const clampedZ = Math.max(-7.8, Math.min(7.8, score));
+          const cx = mapX(clampedZ);
+          const cy = mapY(prob);
+
+          // Drop guides
+          ctx.strokeStyle = COLORS.wt;
+          ctx.setLineDash([4, 4]);
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(cx, mapY(0));
+          ctx.lineTo(cx, cy);
+          ctx.lineTo(pL, cy);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Target marker on y-axis (0 or 1)
+          const ty = mapY(targetY);
+          ctx.strokeStyle = COLORS.neg;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(cx, ty);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(cx, cy, 7, 0, Math.PI * 2);
+          ctx.fillStyle = COLORS.wt;
+          ctx.fill();
+          ctx.strokeStyle = '#0b0e14';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = COLORS.wt;
+          ctx.font = '700 11.5px ui-monospace, monospace';
+          ctx.textAlign = clampedZ > 2 ? 'right' : 'left';
+          ctx.fillText(`(z=${score.toFixed(1)}, ŷ=${prob.toFixed(2)})`, cx + (clampedZ > 2 ? -12 : 12), cy - 10);
+
+          ctx.fillStyle = COLORS.muted;
+          ctx.font = '11px -apple-system, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('Linear Score z = θᵀφ(x)   (−8 to +8)', pL + pW / 2, h - 18);
+
+        } else {
+          // MODE B: GRADIENT DESCENT PARABOLA & LEARNING RATE OSCILLATION
+          const lr = parseFloat(lrEl.value);
+          const curLoss = gdLoss(gdTheta);
+          const curGrad = gdGrad(gdTheta);
+
+          outScore.textContent = 'θ = ' + gdTheta.toFixed(3);
+          outProb.textContent = '∂L/∂θ = ' + curGrad.toFixed(2);
+          outLoss.textContent = curLoss.toFixed(3);
+
+          const pL = 72, pR = 44, pT = 48, pB = 54;
+          const pW = w - pL - pR;
+          const pH = h - pT - pB;
+
+          ctx.fillStyle = COLORS.wt;
+          ctx.font = '700 12px -apple-system, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText('GRADIENT DESCENT ON LOSS LANDSCAPE:  θ ← θ − α · (∂L / ∂θ)', pL, 28);
+
+          // Domain: theta in [-7, 10], Loss in [0, 75]
+          const mapX = th => pL + ((th + 7) / 17) * pW;
+          const mapY = ls => pT + (1 - Math.min(75, ls) / 75) * pH;
+
+          // Axes
+          ctx.strokeStyle = 'rgba(148,163,184,0.35)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(pL, mapY(0));
+          ctx.lineTo(pL + pW, mapY(0));
+          ctx.moveTo(mapX(0), pT);
+          ctx.lineTo(mapX(0), mapY(0));
+          ctx.stroke();
+
+          // Minimum marker at theta* = 1.5
+          ctx.strokeStyle = 'rgba(52,211,153,0.45)';
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(mapX(1.5), pT);
+          ctx.lineTo(mapX(1.5), mapY(0));
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = COLORS.pos;
+          ctx.font = '700 11px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('Optimal θ* = 1.5', mapX(1.5), mapY(0) + 18);
+
+          // Parabola L(theta)
+          ctx.strokeStyle = COLORS.in;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          let started = false;
+          for (let th = -7; th <= 10; th += 0.1) {
+            const ls = gdLoss(th);
+            if (ls > 76) continue;
+            const px = mapX(th), py = mapY(ls);
+            if (!started) { ctx.moveTo(px, py); started = true; }
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+
+          // Draw bounce trajectory
+          if (gdHistory.length > 1) {
+            ctx.strokeStyle = 'rgba(250, 204, 21, 0.72)';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            gdHistory.forEach((pt, i) => {
+              const px = mapX(Math.max(-7, Math.min(10, pt.th)));
+              const py = mapY(pt.loss);
+              if (i === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            });
+            ctx.stroke();
+
+            gdHistory.forEach((pt, i) => {
+              const px = mapX(Math.max(-7, Math.min(10, pt.th)));
+              const py = mapY(pt.loss);
+              ctx.beginPath();
+              ctx.arc(px, py, i === gdHistory.length - 1 ? 6.5 : 3.2, 0, Math.PI * 2);
+              ctx.fillStyle = i === gdHistory.length - 1 ? COLORS.wt : 'rgba(250,204,21,0.45)';
+              ctx.fill();
+            });
+          }
+
+          // Tangent slope line at current theta
+          const clampedTh = Math.max(-6.8, Math.min(9.8, gdTheta));
+          const cx = mapX(clampedTh);
+          const cy = mapY(curLoss);
+          const dth = 1.6;
+          const t1x = mapX(clampedTh - dth), t1y = mapY(curLoss - curGrad * dth);
+          const t2x = mapX(clampedTh + dth), t2y = mapY(curLoss + curGrad * dth);
+          ctx.strokeStyle = COLORS.neg;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(t1x, t1y);
+          ctx.lineTo(t2x, t2y);
+          ctx.stroke();
+
+          // Current dot
+          ctx.beginPath();
+          ctx.arc(cx, cy, 7.5, 0, Math.PI * 2);
+          ctx.fillStyle = COLORS.wt;
+          ctx.fill();
+          ctx.strokeStyle = '#0b0e14';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          // Diagnostic badge
+          let diag = 'Smooth Convergence';
+          let dCol = COLORS.pos;
+          if (lr >= 1.0) { diag = 'DIVERGING! (α ≥ 1.0 overshoots infinitely)'; dCol = COLORS.neg; }
+          else if (lr > 0.72) { diag = 'OSCILLATING! (Too-large α bounces across valley)'; dCol = COLORS.wt; }
+          else if (lr < 0.1) { diag = 'Very Slow Progress (Tiny α)'; dCol = COLORS.in; }
+
+          roundRect(ctx, pL + pW - 310, pT + 6, 300, 32, 8);
+          ctx.fillStyle = dCol + '1f';
+          ctx.fill();
+          ctx.strokeStyle = dCol;
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+          ctx.fillStyle = dCol;
+          ctx.font = '700 11.5px -apple-system, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(diag, pL + pW - 160, pT + 26);
+
+          ctx.fillStyle = COLORS.muted;
+          ctx.font = '11px -apple-system, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('Parameter θ (Red tangent = gradient ∂L/∂θ)', pL + pW / 2, h - 14);
+        }
+      }
+
+      tabSig.addEventListener('click', () => {
+        activeMode = 'sigmoid';
+        gdPlaying = false;
+        btnGdPlay.textContent = 'Play';
+        tabSig.classList.add('active'); tabGD.classList.remove('active');
+        ctrlSig.style.display = 'flex'; ctrlGD.style.display = 'none';
+        hintEl.textContent = 'Adjust weights θ to see how score maps through σ(z) to Binary Cross-Entropy loss.';
+        drawCh4();
+      });
+      tabGD.addEventListener('click', () => {
+        activeMode = 'gd';
+        tabGD.classList.add('active'); tabSig.classList.remove('active');
+        ctrlSig.style.display = 'none'; ctrlGD.style.display = 'flex';
+        hintEl.textContent = 'Adjust learning rate α and press Play or Step to watch θ descend (or overshoot!) the loss curve.';
+        drawCh4();
+      });
+
+      [w1El, w2El, w3El].forEach((el, idx) => {
+        const out = [w1Val, w2Val, w3Val][idx];
+        el.addEventListener('input', () => {
+          const v = parseFloat(el.value);
+          out.textContent = (v >= 0 ? '+' : '') + v.toFixed(1);
+          drawCh4();
+        });
+      });
+
+      btnT1.addEventListener('click', () => {
+        targetY = 1;
+        btnT1.classList.add('active-pos'); btnT0.classList.remove('active-neg');
+        drawCh4();
+      });
+      btnT0.addEventListener('click', () => {
+        targetY = 0;
+        btnT0.classList.add('active-neg'); btnT1.classList.remove('active-pos');
+        drawCh4();
+      });
+
+      lrEl.addEventListener('input', () => {
+        lrVal.textContent = parseFloat(lrEl.value).toFixed(2);
+        drawCh4();
+      });
+      document.getElementById('ch4LrSlow').addEventListener('click', () => { lrEl.value = 0.06; lrVal.textContent = '0.06'; resetGD(); });
+      document.getElementById('ch4LrGood').addEventListener('click', () => { lrEl.value = 0.25; lrVal.textContent = '0.25'; resetGD(); });
+      document.getElementById('ch4LrHigh').addEventListener('click', () => { lrEl.value = 0.96; lrVal.textContent = '0.96'; resetGD(); });
+      document.getElementById('ch4LrDiv').addEventListener('click', () => { lrEl.value = 1.06; lrVal.textContent = '1.06'; resetGD(); });
+
+      btnGdStep.addEventListener('click', stepGD);
+      btnGdReset.addEventListener('click', resetGD);
+      btnGdPlay.addEventListener('click', () => {
+        gdPlaying = !gdPlaying;
+        btnGdPlay.textContent = gdPlaying ? 'Pause' : 'Play';
+      });
+
+      registerRedraw(drawCh4);
+      drawCh4();
+
+      function gdLoop() {
+        if (activeMode === 'gd' && gdPlaying) {
+          gdFrameCount++;
+          if (gdFrameCount % 22 === 0) {
+            stepGD();
+            if (Math.abs(gdTheta - 1.5) < 0.005 || Math.abs(gdTheta) >= 11.9) {
+              gdPlaying = false;
+              btnGdPlay.textContent = 'Play';
+            }
+          }
+        }
+        requestAnimationFrame(gdLoop);
+      }
+      requestAnimationFrame(gdLoop);
+    } catch (e) { console.error('Ch4 error:', e); }
+
+    /* =========================================================
+       CHAPTER 5: MULTINOMIAL SOFTMAX, NLL LOSS & DEEP LAYERS
+       ========================================================= */
+    try {
+      const canvas = document.getElementById('ch5Canvas');
+      const sliders = [
+        document.getElementById('ch5S0'),
+        document.getElementById('ch5S1'),
+        document.getElementById('ch5S2'),
+        document.getElementById('ch5S3')
+      ];
+      const valEls = [
+        document.getElementById('ch5S0Val'),
+        document.getElementById('ch5S1Val'),
+        document.getElementById('ch5S2Val'),
+        document.getElementById('ch5S3Val')
+      ];
+      const targetBtns = document.querySelectorAll('#ch5TargetBtns button');
+      const btnPipe = document.getElementById('ch5ViewPipe');
+      const btnDeep = document.getElementById('ch5ViewDeep');
+
+      const outZ = document.getElementById('ch5ZOut');
+      const outPushUp = document.getElementById('ch5PushUp');
+      const outPushDown = document.getElementById('ch5PushDown');
+      const outLoss = document.getElementById('ch5LossOut');
+
+      const classes = ['Sci-Fi', 'Comedy', 'Horror', 'Drama'];
+      let targetIdx = 1; // Comedy (mirroring slide page 17 where index 1 is target while Drama has huge score!)
+      let viewMode = 'pipe';
+
+      function drawCh5() {
+        const { ctx, w, h } = setupCanvas(canvas);
+        drawGrid(ctx, w, h, 32);
+
+        const scores = sliders.map(s => parseFloat(s.value));
+        const exps = scores.map(s => Math.exp(s));
+        const Z = exps.reduce((a, b) => a + b, 0);
+        const probs = exps.map(e => e / Z);
+        const logProbs = probs.map(p => Math.log(Math.max(1e-15, p)));
+        const nll = -logProbs[targetIdx];
+
+        outZ.textContent = Z > 999 ? Z.toExponential(2) : Z.toFixed(2);
+        outPushUp.textContent = (-scores[targetIdx]).toFixed(2);
+        outPushDown.textContent = '+' + Math.log(Z).toFixed(2);
+        outLoss.textContent = nll.toFixed(3);
+
+        if (viewMode === 'pipe') {
+          // 5-Stage Horizontal Pipeline: Scores -> exp(t) -> Softmax -> log(softmax) -> One-Hot Mask -> NLL Loss
+          const cols = [
+            { x: w * 0.11, title: '1. RAW SCORES t', color: COLORS.wt },
+            { x: w * 0.29, title: '2. exp(t)', color: COLORS.in },
+            { x: w * 0.49, title: '3. SOFTMAX (Σ=1)', color: COLORS.dist },
+            { x: w * 0.69, title: '4. LOG SOFTMAX', color: COLORS.in },
+            { x: w * 0.88, title: '5. MASK × yᵢ → NLL', color: COLORS.neg }
+          ];
+
+          ctx.font = '700 11px -apple-system, sans-serif';
+          ctx.textAlign = 'center';
+          cols.forEach(c => {
+            ctx.fillStyle = c.color;
+            ctx.fillText(c.title, c.x, 28);
+          });
+
+          const rowYs = [86, 152, 218, 284];
+          const maxExp = Math.max(...exps, 1);
+
+          // Connecting flow arrows between columns
+          ctx.strokeStyle = 'rgba(148,163,184,0.22)';
+          ctx.lineWidth = 1.2;
+          for (let c = 0; c < cols.length - 1; c++) {
+            const x1 = cols[c].x + 56;
+            const x2 = cols[c + 1].x - 56;
+            rowYs.forEach((ry, i) => {
+              ctx.strokeStyle = i === targetIdx ? 'rgba(52,211,153,0.45)' : 'rgba(148,163,184,0.16)';
+              ctx.beginPath();
+              ctx.moveTo(x1, ry);
+              ctx.lineTo(x2, ry);
+              ctx.stroke();
+            });
+          }
+
+          const winIdx = scores.indexOf(Math.max(...scores));
+
+          rowYs.forEach((ry, i) => {
+            const isTarget = i === targetIdx;
+            const isWin = i === winIdx;
+
+            // Col 1: Raw score box
+            roundRect(ctx, cols[0].x - 54, ry - 20, 108, 40, 8);
+            ctx.fillStyle = isTarget ? 'rgba(52,211,153,0.12)' : '#121926';
+            ctx.fill();
+            ctx.strokeStyle = isTarget ? COLORS.pos : (isWin ? COLORS.wt : '#26344d');
+            ctx.lineWidth = isTarget || isWin ? 1.8 : 1.1;
+            ctx.stroke();
+
+            ctx.fillStyle = isTarget ? COLORS.pos : COLORS.muted;
+            ctx.font = '700 10.5px -apple-system, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(classes[i] + (isTarget ? ' ★' : ''), cols[0].x, ry - 4);
+            ctx.fillStyle = COLORS.wt;
+            ctx.font = '700 12px ui-monospace, monospace';
+            ctx.fillText(scores[i].toFixed(1), cols[0].x, ry + 13);
+
+            // Col 2: exp(t) bar
+            roundRect(ctx, cols[1].x - 54, ry - 20, 108, 40, 8);
+            ctx.fillStyle = '#101624';
+            ctx.fill();
+            ctx.strokeStyle = '#243047';
+            ctx.lineWidth = 1.1;
+            ctx.stroke();
+
+            const expW = Math.max(4, (exps[i] / maxExp) * 100);
+            roundRect(ctx, cols[1].x - 50, ry + 4, expW, 11, 4);
+            ctx.fillStyle = isWin ? COLORS.in : 'rgba(56,189,248,0.35)';
+            ctx.fill();
+
+            ctx.fillStyle = COLORS.text;
+            ctx.font = '700 11px ui-monospace, monospace';
+            ctx.fillText(exps[i] >= 100 ? exps[i].toFixed(0) : exps[i].toFixed(2), cols[1].x, ry - 3);
+
+            // Col 3: Softmax Prob Bar
+            roundRect(ctx, cols[2].x - 56, ry - 20, 112, 40, 8);
+            ctx.fillStyle = '#101624';
+            ctx.fill();
+            ctx.strokeStyle = isWin ? COLORS.dist : '#243047';
+            ctx.lineWidth = isWin ? 1.8 : 1.1;
+            ctx.stroke();
+
+            const pW = Math.max(3, probs[i] * 104);
+            roundRect(ctx, cols[2].x - 52, ry + 4, pW, 11, 4);
+            ctx.fillStyle = isWin ? COLORS.dist : 'rgba(192,132,252,0.4)';
+            ctx.fill();
+
+            ctx.fillStyle = isWin ? COLORS.dist : COLORS.text;
+            ctx.font = '700 11.5px ui-monospace, monospace';
+            ctx.fillText((probs[i] * 100).toFixed(1) + '%', cols[2].x, ry - 3);
+
+            // Col 4: Log Softmax
+            roundRect(ctx, cols[3].x - 52, ry - 20, 104, 40, 8);
+            ctx.fillStyle = isTarget ? 'rgba(56,189,248,0.14)' : '#101624';
+            ctx.fill();
+            ctx.strokeStyle = isTarget ? COLORS.in : '#243047';
+            ctx.lineWidth = isTarget ? 1.8 : 1.1;
+            ctx.stroke();
+
+            ctx.fillStyle = isTarget ? COLORS.text : COLORS.muted;
+            ctx.font = '700 11.5px ui-monospace, monospace';
+            ctx.fillText(logProbs[i].toFixed(3), cols[3].x, ry + 4);
+
+            // Col 5: One-Hot Target Mask × LogProb
+            roundRect(ctx, cols[4].x - 56, ry - 20, 112, 40, 8);
+            ctx.fillStyle = isTarget ? 'rgba(251,113,133,0.16)' : '#0d121d';
+            ctx.fill();
+            ctx.strokeStyle = isTarget ? COLORS.neg : '#1e293b';
+            ctx.lineWidth = isTarget ? 1.9 : 1;
+            ctx.stroke();
+
+            ctx.fillStyle = isTarget ? COLORS.pos : COLORS.dim;
+            ctx.font = '700 10.5px ui-monospace, monospace';
+            ctx.fillText(`y=${isTarget ? 1 : 0}  →  ${isTarget ? logProbs[i].toFixed(2) : '0.00'}`, cols[4].x, ry + 4);
+          });
+
+          // Bottom Summary Bar (CrossEntropy = Softmax + Log + NLLLoss)
+          roundRect(ctx, w * 0.06, h - 66, w * 0.88, 44, 10);
+          ctx.fillStyle = nll < 0.4 ? 'rgba(52,211,153,0.12)' : 'rgba(251,113,133,0.12)';
+          ctx.fill();
+          ctx.strokeStyle = nll < 0.4 ? COLORS.pos : COLORS.neg;
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          ctx.fillStyle = COLORS.text;
+          ctx.font = '700 12px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          const verdict = winIdx === targetIdx ? '✓ Correct Argmax!' : `✗ Argmax is ${classes[winIdx]} (Target: ${classes[targetIdx]})`;
+          ctx.fillText(
+            `NLL Loss = −(Σ yᵢ · log softmax) = ${nll.toFixed(3)}   |   ${verdict}   (Try boosting ${classes[targetIdx]}'s score!)`,
+            w / 2, h - 40
+          );
+
+        } else {
+          // VIEW 2: 1-LAYER LINEAR vs MULTILAYER NETWORKS (PDF 4 Page 20)
+          const splitX = w * 0.5;
+          ctx.strokeStyle = 'rgba(148,163,184,0.15)';
+          ctx.beginPath();
+          ctx.moveTo(splitX, 20);
+          ctx.lineTo(splitX, h - 20);
+          ctx.stroke();
+
+          function drawNet(centerX, title, layers, headLabel, accent) {
+            ctx.fillStyle = accent;
+            ctx.font = '700 12.5px -apple-system, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(title, centerX, 30);
+
+            const netW = w * 0.36;
+            const topY = 92;
+            const botY = h - 76;
+            const stepY = (botY - topY) / (layers.length - 1);
+
+            const coords = layers.map((count, li) => {
+              const y = botY - li * stepY;
+              const arr = [];
+              for (let i = 0; i < count; i++) {
+                const x = count === 1 ? centerX : (centerX - netW / 2 + (i / (count - 1)) * netW);
+                arr.push({ x, y });
+              }
+              return arr;
+            });
+
+            // Edges
+            for (let li = 0; li < coords.length - 1; li++) {
+              coords[li].forEach(a => {
+                coords[li + 1].forEach(b => {
+                  ctx.strokeStyle = 'rgba(250,204,21,0.28)';
+                  ctx.lineWidth = 1.2;
+                  ctx.beginPath();
+                  ctx.moveTo(a.x, a.y);
+                  ctx.lineTo(b.x, b.y);
+                  ctx.stroke();
+                });
+              });
+            }
+
+            // Softmax Head Box above top layer
+            const topLayerY = coords[coords.length - 1][0].y;
+            roundRect(ctx, centerX - netW * 0.48, topLayerY - 46, netW * 0.96, 28, 7);
+            ctx.fillStyle = 'rgba(192,132,252,0.18)';
+            ctx.fill();
+            ctx.strokeStyle = COLORS.dist;
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+            ctx.fillStyle = COLORS.dist;
+            ctx.font = '700 11.5px ui-monospace, monospace';
+            ctx.fillText(headLabel, centerX, topLayerY - 28);
+
+            // Nodes
+            coords.forEach((layer, li) => {
+              const isIn = li === 0;
+              const isOut = li === coords.length - 1;
+              layer.forEach((pt, idx) => {
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, 13, 0, Math.PI * 2);
+                ctx.fillStyle = isIn ? 'rgba(56,189,248,0.16)' : (isOut ? 'rgba(192,132,252,0.18)' : 'rgba(52,211,153,0.14)');
+                ctx.fill();
+                ctx.strokeStyle = isIn ? COLORS.in : (isOut ? COLORS.dist : COLORS.pos);
+                ctx.lineWidth = 1.6;
+                ctx.stroke();
+
+                if (isIn) {
+                  ctx.fillStyle = COLORS.in;
+                  ctx.font = '600 10.5px ui-monospace, monospace';
+                  ctx.fillText('φ' + (idx + 1), pt.x, pt.y + 27);
+                }
+              });
+            });
+          }
+
+          drawNet(w * 0.25, 'SINGLE-LAYER MULTINOMIAL (Math-Derived)', [5, 4], 'softmax → CrossEntropyLoss', COLORS.wt);
+          drawNet(w * 0.75, 'MULTILAYER NETWORK (Richer Functions)', [5, 5, 5, 4], 'softmax → CrossEntropyLoss', COLORS.pos);
+
+          ctx.fillStyle = COLORS.muted;
+          ctx.font = '11.5px -apple-system, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('Exact linear derivation yields 1 layer (k × d weights)', w * 0.25, h - 20);
+          ctx.fillText('Stacking hidden layers captures complex non-linear interactions to lower loss', w * 0.75, h - 20);
+        }
+      }
+
+      sliders.forEach((sl, i) => {
+        sl.addEventListener('input', () => {
+          valEls[i].textContent = parseFloat(sl.value).toFixed(1);
+          drawCh5();
+        });
+      });
+
+      targetBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          targetIdx = parseInt(btn.getAttribute('data-idx'), 10);
+          targetBtns.forEach(b => b.classList.remove('active-pos'));
+          btn.classList.add('active-pos');
+          drawCh5();
+        });
+      });
+
+      btnPipe.addEventListener('click', () => {
+        viewMode = 'pipe';
+        btnPipe.classList.add('active'); btnDeep.classList.remove('active');
+        drawCh5();
+      });
+      btnDeep.addEventListener('click', () => {
+        viewMode = 'deep';
+        btnDeep.classList.add('active'); btnPipe.classList.remove('active');
+        drawCh5();
+      });
+
+      registerRedraw(drawCh5);
+      drawCh5();
+    } catch (e) { console.error('Ch5 error:', e); }
+  });
+})();
+</script>
+</body>
+</html>

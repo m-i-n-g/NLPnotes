@@ -1,0 +1,2329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Machine Reading Visualized — From Unstructured Text to Event Frames</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --bg-card: #131926;
+    --bg-elev: #182032;
+    --bg-input: #0e131e;
+    --border: rgba(148, 163, 184, 0.14);
+    --border-strong: rgba(148, 163, 184, 0.28);
+    --text: #e2e8f0;
+    --text-muted: #94a3b8;
+    --text-dim: #64748b;
+
+    /* Semantic Color System */
+    --blue: #38bdf8;
+    --blue-bg: rgba(56, 189, 248, 0.12);
+    --gold: #fbbf24;
+    --gold-bg: rgba(251, 191, 36, 0.12);
+    --green: #34d399;
+    --green-bg: rgba(52, 211, 153, 0.12);
+    --red: #fb7185;
+    --red-bg: rgba(251, 113, 133, 0.12);
+    --purple: #c084fc;
+    --purple-bg: rgba(192, 132, 252, 0.12);
+
+    --font-ui: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-math: "Cambria Math", "STIX Two Math", Georgia, "Times New Roman", serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; background: var(--bg); color: var(--text); font-family: var(--font-ui); }
+  body {
+    background: var(--bg);
+    background-image:
+      linear-gradient(rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+    background-size: 36px 36px;
+    line-height: 1.65;
+    overflow-x: hidden;
+  }
+
+  /* Semantic Color Classes */
+  .c-blue { color: var(--blue); }
+  .c-gold { color: var(--gold); }
+  .c-green { color: var(--green); }
+  .c-red { color: var(--red); }
+  .c-purple { color: var(--purple); }
+  .c-muted { color: var(--text-muted); }
+
+  /* Sticky Top Navigation */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(11, 14, 20, 0.88);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0.7rem 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-weight: 700;
+    font-size: 0.98rem;
+    letter-spacing: -0.01em;
+    color: #f8fafc;
+    text-decoration: none;
+  }
+  .brand-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--blue);
+    box-shadow: 0 0 12px var(--blue);
+  }
+  .nav-links {
+    display: flex;
+    gap: 0.25rem;
+    flex-wrap: wrap;
+  }
+  .nav-links a {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 0.8rem;
+    font-weight: 500;
+    padding: 0.35rem 0.65rem;
+    border-radius: 999px;
+    transition: all 0.2s ease;
+  }
+  .nav-links a:hover, .nav-links a.active {
+    color: #f8fafc;
+    background: rgba(56, 189, 248, 0.14);
+  }
+  .legend-pills {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .pill {
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    letter-spacing: 0.02em;
+  }
+  .pill-blue { color: var(--blue); background: var(--blue-bg); border-color: rgba(56,189,248,0.28); }
+  .pill-gold { color: var(--gold); background: var(--gold-bg); border-color: rgba(251,191,36,0.28); }
+  .pill-green { color: var(--green); background: var(--green-bg); border-color: rgba(52,211,153,0.28); }
+  .pill-red { color: var(--red); background: var(--red-bg); border-color: rgba(251,113,133,0.28); }
+  .pill-purple { color: var(--purple); background: var(--purple-bg); border-color: rgba(192,132,252,0.28); }
+
+  .progress-track {
+    width: 100%;
+    height: 3px;
+    background: rgba(148, 163, 184, 0.1);
+  }
+  .progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--blue), var(--purple), var(--gold), var(--green));
+    box-shadow: 0 0 10px var(--blue);
+    transition: width 0.08s linear;
+  }
+
+  /* Main Container */
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 2rem 1.25rem 5rem;
+  }
+
+  /* Hero Section */
+  .hero {
+    padding: 2.2rem 0 2.5rem;
+    text-align: center;
+  }
+  .hero-badge {
+    display: inline-block;
+    font-size: 0.76rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--blue);
+    background: var(--blue-bg);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    padding: 0.3rem 0.85rem;
+    border-radius: 999px;
+    margin-bottom: 1rem;
+  }
+  .hero h1 {
+    font-size: clamp(1.9rem, 4vw, 3rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    margin-bottom: 0.9rem;
+    background: linear-gradient(135deg, #f8fafc 20%, var(--blue) 60%, var(--purple) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .hero-question {
+    max-width: 780px;
+    margin: 0 auto 1.6rem;
+    font-size: 1.08rem;
+    color: var(--text-muted);
+    font-style: italic;
+  }
+  .hero-question strong { color: var(--gold); font-style: normal; }
+
+  /* Section Cards */
+  .chapter {
+    margin-top: 3rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.8rem;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    scroll-margin-top: 84px;
+  }
+  .chapter-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.85rem;
+  }
+  .chapter-num {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--gold);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 0.25rem;
+    display: block;
+  }
+  .chapter h2 {
+    font-size: clamp(1.35rem, 2.5vw, 1.75rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #f8fafc;
+  }
+  .intuition {
+    color: var(--text-muted);
+    font-size: 0.96rem;
+    margin-bottom: 1.25rem;
+  }
+  .intuition strong { color: #f8fafc; font-weight: 600; }
+
+  /* Math Typography Box */
+  .math-box {
+    background: var(--bg-input);
+    border: 1px solid var(--border-strong);
+    border-left: 3px solid var(--purple);
+    border-radius: var(--radius-sm);
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.25rem;
+    overflow-x: auto;
+  }
+  .math-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.5rem;
+    padding: 0.35rem 0;
+  }
+  .math-row + .math-row {
+    border-top: 1px dashed rgba(148, 163, 184, 0.14);
+    margin-top: 0.35rem;
+    padding-top: 0.6rem;
+  }
+  .eq {
+    font-family: var(--font-math);
+    font-size: 1.12rem;
+    letter-spacing: 0.01em;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    flex-wrap: wrap;
+    color: #f1f5f9;
+  }
+  .eq i { font-style: italic; }
+  .eq sub, .eq sup { font-size: 0.72em; line-height: 0; }
+  .eq-label {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  /* Stacked Fraction */
+  .frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    margin: 0 0.25rem;
+    font-size: 0.92em;
+    line-height: 1.15;
+  }
+  .frac .num {
+    padding: 0 0.35rem 0.15rem;
+    border-bottom: 1.5px solid rgba(226, 232, 240, 0.6);
+  }
+  .frac .den {
+    padding: 0.15rem 0.35rem 0;
+  }
+
+  /* Canvas Wrapper (Guaranteed Non-Zero Height) */
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    height: 360px;
+    background: #090c12;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    margin-bottom: 1rem;
+  }
+  .canvas-wrap.tall { height: 420px; }
+  .canvas-wrap.hero-wrap { height: 320px; }
+  .canvas-wrap canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Controls Bar */
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.85rem 1rem;
+    margin-bottom: 0.75rem;
+  }
+  .ctrl-group {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+  }
+  .ctrl-label {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .btn {
+    background: var(--bg-input);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    padding: 0.42rem 0.8rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    font-family: var(--font-ui);
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+  .btn:hover { border-color: var(--blue); color: #fff; background: rgba(56, 189, 248, 0.12); }
+  .btn.active {
+    background: rgba(56, 189, 248, 0.2);
+    border-color: var(--blue);
+    color: var(--blue);
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.2);
+  }
+  .btn.active-gold {
+    background: var(--gold-bg);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+  .btn.active-green {
+    background: var(--green-bg);
+    border-color: var(--green);
+    color: var(--green);
+  }
+  .btn.active-purple {
+    background: var(--purple-bg);
+    border-color: var(--purple);
+    color: var(--purple);
+  }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Sliders */
+  .slider-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 0.35rem 0.65rem;
+  }
+  .slider-wrap label {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .slider-wrap input[type="range"] {
+    accent-color: var(--blue);
+    cursor: pointer;
+    width: 110px;
+  }
+  .slider-val {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--gold);
+    min-width: 48px;
+    text-align: right;
+  }
+
+  /* Live Metrics / Readout Grid */
+  .readout-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+  }
+  .readout-card {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.75rem 0.95rem;
+  }
+  .readout-card .r-title {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-dim);
+    margin-bottom: 0.25rem;
+  }
+  .readout-card .r-val {
+    font-family: var(--font-mono);
+    font-size: 1.02rem;
+    font-weight: 700;
+  }
+  .readout-card .r-sub {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-top: 0.2rem;
+  }
+
+  /* Two-column sub-panels (QA & Vector plot) */
+  .split-panel {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 1rem;
+    margin-top: 0.75rem;
+  }
+  @media (max-width: 820px) {
+    .split-panel { grid-template-columns: 1fr; }
+    .chapter { padding: 1.2rem; }
+  }
+
+  /* Feedback Banner */
+  .feedback {
+    padding: 0.6rem 0.9rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.86rem;
+    font-weight: 500;
+    margin-top: 0.5rem;
+    border: 1px solid var(--border);
+    background: var(--bg-input);
+    color: var(--text-muted);
+  }
+  .feedback.ok { background: var(--green-bg); border-color: rgba(52,211,153,0.4); color: var(--green); }
+  .feedback.err { background: var(--red-bg); border-color: rgba(251,113,133,0.4); color: var(--red); }
+
+  /* Synthesis Matrix Table */
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-input);
+  }
+  table.synth {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+    text-align: left;
+  }
+  table.synth th {
+    background: var(--bg-elev);
+    color: #f8fafc;
+    font-weight: 700;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--border-strong);
+  }
+  table.synth td {
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    color: var(--text-muted);
+  }
+  table.synth tr:last-child td { border-bottom: none; }
+  table.synth tr:hover td { background: rgba(56, 189, 248, 0.04); }
+  table.synth td:first-child { color: #f8fafc; font-weight: 600; white-space: nowrap; }
+  .mono-sm { font-family: var(--font-mono); font-size: 0.8rem; }
+
+  footer {
+    text-align: center;
+    padding: 2rem 1rem 3rem;
+    color: var(--text-dim);
+    font-size: 0.82rem;
+  }
+</style>
+</head>
+<body>
+
+<!-- Sticky Navigation Bar -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <a href="index.html" class="brand" title="Back to CS 7650 Course Index">
+      <span class="brand-dot"></span>
+      <span>Machine Reading Visualized</span>
+    </a>
+    <nav class="nav-links" id="navLinks">
+      <a href="#overview">Overview</a>
+      <a href="#ch1">1. Info Extraction</a>
+      <a href="#ch2">2. DBN Tagging</a>
+      <a href="#ch3">3. Shift-Reduce</a>
+      <a href="#ch4">4. Open IE &amp; QA</a>
+      <a href="#ch5">5. Frames &amp; Events</a>
+      <a href="#synthesis">Synthesis</a>
+    </nav>
+    <div class="legend-pills">
+      <span class="pill pill-blue">Entities / States</span>
+      <span class="pill pill-gold">Relations / Arcs</span>
+      <span class="pill pill-green">Optimal / Triples</span>
+      <span class="pill pill-red">Errors / Injuries</span>
+      <span class="pill pill-purple">Tags / Frames</span>
+    </div>
+  </div>
+  <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+</header>
+
+<main class="container">
+
+  <!-- HERO SECTION -->
+  <section id="overview" class="hero">
+    <span class="hero-badge">4-Lesson NLP Visual Explainer</span>
+    <h1>From Unstructured Text to Structured Knowledge &amp; Event Frames</h1>
+    <p class="hero-question">
+      <strong>Unifying Question:</strong> "How does a machine turn flat sequences of words into structured facts, syntactic graphs, and causal world-state reasoning?"
+    </p>
+    <div class="canvas-wrap hero-wrap">
+      <canvas id="heroCanvas" width="1060" height="320"></canvas>
+    </div>
+    <div class="controls" style="justify-content:center;">
+      <span class="ctrl-label">Pipeline Stage:</span>
+      <button class="btn active" data-hero-stage="0">1. Raw Text</button>
+      <button class="btn" data-hero-stage="1">2. POS Tag Lattice</button>
+      <button class="btn" data-hero-stage="2">3. Dependency Graph</button>
+      <button class="btn" data-hero-stage="3">4. Triples &amp; Event Frame</button>
+      <button class="btn active-gold" id="heroAutoBtn">Auto-Cycle: ON</button>
+    </div>
+  </section>
+
+  <!-- CHAPTER 1: INFORMATION EXTRACTION -->
+  <section id="ch1" class="chapter">
+    <div class="chapter-header">
+      <div>
+        <span class="chapter-num">Chapter 01 · Machine Reading</span>
+        <h2>Information Extraction: Closed IE vs. Distant Supervision vs. Open IE</h2>
+      </div>
+      <span class="pill pill-blue">Unstructured → ⟨Entity₁, Relation, Entity₂⟩</span>
+    </div>
+    <p class="intuition">
+      <strong>Machine Reading</strong> converts raw text into a structured knowledge base.
+      <strong>Closed IE</strong> uses hand-authored rules or supervised binary/multinomial classifiers over a fixed schema (e.g., <code>is_a</code>, <code>established</code>, <code>Founder</code>), which breaks when new phrasing or emerging relations appear.
+      <strong>Distant Supervision</strong> auto-labels sentences using an existing KB—assuming co-occurring related entities are positive examples—which introduces label noise (e.g., <em>"Jack and Jill went up the hill"</em> does not express <code>loves</code>).
+      <strong>Open IE</strong> avoids fixed schemas altogether, using <strong>syntax</strong> to extract arbitrary <span class="c-green">⟨Entity₁, Relation, Entity₂⟩</span> triples.
+    </p>
+
+    <div class="math-box">
+      <div class="math-row">
+        <div class="eq">
+          <span class="c-red"><i>f</i><sub>closed</sub></span>(<span class="c-blue"><i>s</i></span>) → <span class="c-gold"><i>r</i></span> ∈ <span class="c-purple"><i>R</i><sub>fixed</sub></span>
+        </div>
+        <span class="eq-label">Fixed-Head Classifier (Fails on OOV Relations)</span>
+      </div>
+      <div class="math-row">
+        <div class="eq">
+          <span class="c-green"><i>f</i><sub>open</sub></span>(<span class="c-blue"><i>s</i></span>, <span class="c-purple">Syntax</span>(<span class="c-blue"><i>s</i></span>)) → { ⟨<span class="c-blue"><i>e</i><sub>1</sub></span>, <span class="c-gold"><i>r</i></span>, <span class="c-blue"><i>e</i><sub>2</sub></span>⟩ }
+        </div>
+        <span class="eq-label">Unbounded Syntactic Triple Discovery</span>
+      </div>
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas id="ch1Canvas" width="1040" height="360"></canvas>
+    </div>
+
+    <div class="controls">
+      <div class="ctrl-group">
+        <span class="ctrl-label">Extractor:</span>
+        <button class="btn active" data-ch1-mode="closed">Closed IE (Classifier)</button>
+        <button class="btn" data-ch1-mode="distant">Distant Supervision</button>
+        <button class="btn" data-ch1-mode="open">Open IE (Unsupervised)</button>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">Corpus:</span>
+        <button class="btn active-purple" data-ch1-ds="gt">Georgia Tech</button>
+        <button class="btn" data-ch1-ds="gates">Bill Gates / Microsoft</button>
+        <button class="btn" data-ch1-ds="jack">Jack &amp; Jill</button>
+      </div>
+      <div class="slider-wrap">
+        <label for="ch1Novelty">Paraphrase / Novelty:</label>
+        <input type="range" id="ch1Novelty" min="0" max="100" value="35">
+        <span class="slider-val" id="ch1NoveltyVal">35%</span>
+      </div>
+    </div>
+
+    <div class="readout-grid" id="ch1Readout">
+      <div class="readout-card">
+        <div class="r-title">Precision</div>
+        <div class="r-val c-green" id="ch1Prec">88%</div>
+        <div class="r-sub">Accuracy of extracted triples</div>
+      </div>
+      <div class="readout-card">
+        <div class="r-title">Recall / Coverage</div>
+        <div class="r-val c-gold" id="ch1Rec">62%</div>
+        <div class="r-sub">Fraction of true facts captured</div>
+      </div>
+      <div class="readout-card">
+        <div class="r-title">Primary Failure Mode</div>
+        <div class="r-val c-red" id="ch1Fail">Missed Novel Relations</div>
+        <div class="r-sub" id="ch1FailSub">Fixed schema drops unseen phrasings</div>
+      </div>
+    </div>
+
+    <div class="feedback" style="margin-top:0.85rem; border-left:3px solid var(--gold);">
+      <strong class="c-gold">Why Is It Called &ldquo;Distant&rdquo; Supervision?</strong>
+      Instead of directly annotating labels for each sentence, we write heuristic code that <em>guesses</em> labels by aligning raw text against an existing KB. That introduces a <strong>layer of indirection</strong> between human supervision intent and the noisy labels the training algorithm actually sees.
+    </div>
+  </section>
+
+  <!-- CHAPTER 2: POS TAGGING & DYNAMIC BAYESIAN NETWORKS -->
+  <section id="ch2" class="chapter">
+    <div class="chapter-header">
+      <div>
+        <span class="chapter-num">Chapter 02 · Syntax &amp; Probabilistic Inference</span>
+        <h2>Parts of Speech &amp; Dynamic Bayesian Networks (MLE + Dynamic Programming)</h2>
+      </div>
+      <span class="pill pill-purple">Latent Tags → Observed Words</span>
+    </div>
+    <p class="intuition">
+      <strong>Semantics arise from syntax</strong>—yet words are ambiguous (<em>"Jane wrote a book on the moon"</em>, <em>"Her drive was torn up"</em>). In <em>"The horse is expected to <strong>race</strong> tomorrow"</em>, <code>race</code> could be a verb (<span class="c-gold">VB</span>) or a noun (<span class="c-purple">NN</span>). A <strong>Dynamic Bayesian Network</strong> models latent POS tags emitting observed words, and <strong>Dynamic Programming</strong> finds the Most Likely Explanation (MLE) in polynomial time instead of enumerating all |<i>T</i>|<sup><i>n</i></sup> tag sequences.
+    </p>
+
+    <div class="math-box">
+      <div class="math-row">
+        <div class="eq">
+          <i>P</i>(<span class="c-purple"><i>t</i></span>, <span class="c-blue"><i>w</i></span>) =
+          <span style="font-size:1.35em;margin:0 0.15rem;">∏</span><sub><i>i</i>=1</sub><sup><i>n</i></sup>
+          <i>P</i>(<span class="c-blue"><i>w<sub>i</sub></i></span> | <span class="c-purple"><i>t<sub>i</sub></i></span>) ·
+          <span class="c-gold"><i>P</i>(<span class="c-purple"><i>t<sub>i</sub></i></span> | <span class="c-purple"><i>t<sub>i−1</sub></i></span>)</span>
+          &nbsp;&nbsp;&nbsp;and&nbsp;&nbsp;&nbsp;
+          <span class="c-green"><i>t</i>*</span> = argmax<sub><span class="c-purple"><i>t</i></span></sub> <i>P</i>(<span class="c-purple"><i>t</i></span>, <span class="c-blue"><i>w</i></span>)
+        </div>
+        <span class="eq-label">Joint Emission × Transition Likelihood</span>
+      </div>
+      <div class="math-row">
+        <div class="eq" id="ch2LiveEq">
+          <!-- Dynamically populated -->
+        </div>
+        <span class="eq-label" id="ch2WinnerBadge">Winner: VB</span>
+      </div>
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas id="ch2Canvas" width="1040" height="360"></canvas>
+    </div>
+
+    <div class="controls">
+      <div class="slider-wrap">
+        <label><i>P</i>(race|VB):</label>
+        <input type="range" id="sRaceVB" min="0.00002" max="0.00100" step="0.00001" value="0.00012">
+        <span class="slider-val" id="vRaceVB">0.00012</span>
+      </div>
+      <div class="slider-wrap">
+        <label><i>P</i>(VB|TO):</label>
+        <input type="range" id="sVBTO" min="0.01" max="0.99" step="0.01" value="0.83">
+        <span class="slider-val" id="vVBTO">0.83</span>
+      </div>
+      <div class="slider-wrap">
+        <label><i>P</i>(race|NN):</label>
+        <input type="range" id="sRaceNN" min="0.00002" max="0.00200" step="0.00001" value="0.00057">
+        <span class="slider-val" id="vRaceNN">0.00057</span>
+      </div>
+      <div class="slider-wrap">
+        <label><i>P</i>(NN|TO):</label>
+        <input type="range" id="sNNTO" min="0.0001" max="0.50" step="0.0001" value="0.00047">
+        <span class="slider-val" id="vNNTO">0.00047</span>
+      </div>
+      <button class="btn" id="ch2Reset">Reset Lecture Defaults</button>
+      <button class="btn active-purple" id="ch2DpToggle">Show Complexity: DP vs Brute Force</button>
+    </div>
+
+    <div class="readout-grid">
+      <div class="readout-card">
+        <div class="r-title">VB Branch Local Score</div>
+        <div class="r-val c-green" id="ch2ScoreVB">2.689 × 10⁻⁷</div>
+        <div class="r-sub">P(race|VB) · P(VB|TO) · P(NR|VB)</div>
+      </div>
+      <div class="readout-card">
+        <div class="r-title">NN Branch Local Score</div>
+        <div class="r-val c-red" id="ch2ScoreNN">3.215 × 10⁻¹⁰</div>
+        <div class="r-sub">P(race|NN) · P(NN|TO) · P(NR|NN)</div>
+      </div>
+      <div class="readout-card">
+        <div class="r-title">Winning Odds Ratio</div>
+        <div class="r-val c-gold" id="ch2Ratio">836.5× in favor of VB</div>
+        <div class="r-sub" id="ch2CompSub">DP: O(n·|T|²) = 9,072 ops vs Brute Force: 36⁷ ≈ 78.4B</div>
+      </div>
+    </div>
+
+    <div class="readout-grid" style="margin-top:0.85rem;">
+      <div class="readout-card">
+        <div class="r-title">Syntax → Semantics: &ldquo;Jane Loves Science&rdquo;</div>
+        <div class="r-sub" style="margin-top:0.3rem; color:var(--text-muted);">
+          Humans tolerate ill-formed sentences, whereas machines rely heavily on well-formed syntax. Even 3 simple words unpack rich semantics: <code class="c-blue">Jane</code> = entity (person), <code class="c-purple">science</code> = concept, and <code class="c-gold">love</code> = positive relation/affinity linking Jane to that concept.
+        </div>
+      </div>
+      <div class="readout-card">
+        <div class="r-title">Why Ambiguity Breaks Pure Syntax</div>
+        <div class="r-sub" style="margin-top:0.3rem; color:var(--text-muted);">
+          <strong>&ldquo;Jane wrote a book on the moon&rdquo;:</strong> PP-attachment ambiguity&mdash;is the moon the <em>topic</em> (about the moon) or the <em>location</em> (written while living on the moon)?<br>
+          <strong>&ldquo;Her drive was torn up&rdquo;:</strong> POS &amp; lexical ambiguity&mdash;is <code>drive</code> a verb (driving/car) or noun (<em>driveway</em>), and is <code>torn</code> &ldquo;ripped apart&rdquo; or &ldquo;falling apart&rdquo;?
+        </div>
+      </div>
+      <div class="readout-card">
+        <div class="r-title">DP Local-Optimality Caveat</div>
+        <div class="r-sub" style="margin-top:0.3rem; color:var(--text-muted);">
+          Dynamic Programming speeds up MLE search by assuming the globally optimal tag sequence is composed of <strong>locally optimal choices</strong> at each time slice. This strong Markov assumption is not mathematically guaranteed for long-range dependencies, though it works remarkably well in practice.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 3: SHIFT-REDUCE DEPENDENCY PARSING -->
+  <section id="ch3" class="chapter">
+    <div class="chapter-header">
+      <div>
+        <span class="chapter-num">Chapter 03 · Syntactic Structure</span>
+        <h2>Dependency Parsing &amp; Shift-Reduce Parsing (15-Step Walkthrough)</h2>
+      </div>
+      <span class="pill pill-gold">Stack (LIFO) + Buffer (FIFO) → Arcs</span>
+    </div>
+    <p class="intuition">
+      A <strong>dependency graph</strong> roots the sentence at its main verb and connects heads to dependents via typed arcs (<code>nsubj</code>, <code>dobj</code>, <code>amod</code>, <code>det</code>). <strong>Shift-Reduce Parsing</strong> builds this tree bottom-up using a <strong>Stack</strong> (initialized with <code>ROOT</code>), a <strong>Buffer</strong> of unread words, and a learned classifier choosing <code>SHIFT</code>, <code>LEFT</code>, or <code>RIGHT</code> at each step.
+    </p>
+
+    <div class="math-box">
+      <div class="math-row">
+        <div class="eq">
+          <i>C</i> = (<span class="c-blue">Σ<sub>stack</sub></span>, <span class="c-blue"><i>B</i><sub>buffer</sub></span>, <span class="c-gold"><i>A</i><sub>arcs</sub></span>)
+          &nbsp;&nbsp;|&nbsp;&nbsp;
+          <span class="c-green"><i>a</i>*</span> = argmax<sub><i>a</i> ∈ {SHIFT, LEFT, RIGHT}</sub> <i>P</i>(<i>a</i> | <span class="c-blue">Σ</span>, <span class="c-blue"><i>B</i></span>)
+        </div>
+        <span class="eq-label">Parser Configuration &amp; Classifier</span>
+      </div>
+      <div class="math-row">
+        <div class="eq" style="font-size:0.96rem;">
+          <span class="c-blue">SHIFT</span>: (Σ, <i>w</i>|<i>B</i>, <i>A</i>) → (Σ|<i>w</i>, <i>B</i>, <i>A</i>)
+          &nbsp;·&nbsp;
+          <span class="c-purple">LEFT</span>: (Σ|<i>s</i>, <i>b</i>|<i>B</i>, <i>A</i>) → (Σ, <i>b</i>|<i>B</i>, <i>A</i> ∪ {<span class="c-gold"><i>b</i> → <i>s</i></span>})
+          &nbsp;·&nbsp;
+          <span class="c-gold">RIGHT</span>: (Σ|<i>s</i>, <i>b</i>|<i>B</i>, <i>A</i>) → (Σ, <i>s</i>|<i>B</i>, <i>A</i> ∪ {<span class="c-gold"><i>s</i> → <i>b</i></span>})
+        </div>
+      </div>
+    </div>
+
+    <div class="canvas-wrap tall">
+      <canvas id="ch3Canvas" width="1040" height="420"></canvas>
+    </div>
+
+    <div class="controls">
+      <div class="ctrl-group">
+        <button class="btn" id="ch3Prev">◀ Prev</button>
+        <button class="btn active-green" id="ch3Play">▶ Play</button>
+        <button class="btn" id="ch3Next">Next ▶</button>
+        <button class="btn" id="ch3Reset">Reset</button>
+      </div>
+      <div class="slider-wrap">
+        <label>Step:</label>
+        <input type="range" id="ch3Scrub" min="0" max="15" value="0">
+        <span class="slider-val" id="ch3StepVal">0 / 15</span>
+      </div>
+      <div class="slider-wrap">
+        <label>Speed:</label>
+        <input type="range" id="ch3Speed" min="300" max="1600" step="100" value="900">
+        <span class="slider-val" id="ch3SpeedVal">0.9s</span>
+      </div>
+      <div class="ctrl-group" style="margin-left:auto;">
+        <span class="ctrl-label">Predict Next:</span>
+        <button class="btn" data-predict="SHIFT">SHIFT</button>
+        <button class="btn" data-predict="LEFT">LEFT</button>
+        <button class="btn" data-predict="RIGHT">RIGHT</button>
+      </div>
+    </div>
+    <div class="feedback" id="ch3Feedback">
+      Step 0 / 15 — Initial state: <strong>ROOT</strong> on Stack, full sentence in Buffer. Click <strong>Next</strong>, <strong>Play</strong>, or try predicting the next action!
+    </div>
+
+    <div class="math-box" style="margin-top:0.9rem; margin-bottom:0; border-left-color:var(--green);">
+      <div class="math-row">
+        <span class="eq-label" style="color:var(--green);">Learning the Shift-Reduce Classifier via Backtracking Oracle</span>
+        <span class="pill pill-green">Distant Supervision for Parsing</span>
+      </div>
+      <div class="math-row" style="font-size:0.88rem; color:var(--text-muted); display:block;">
+        How did the walkthrough know to <code>SHIFT</code> <em>&ldquo;her&rdquo;</em> instead of immediately attaching it as the direct object of <em>&ldquo;licked&rdquo;</em>? Rather than hand-coding rules, we train a classifier on <strong>inputs</strong> <code class="c-blue">X = (stack, buffer, POS tags)</code> predicting <strong>outputs</strong> <code class="c-gold">Y = (action &isin; {SHIFT, LEFT, RIGHT}, dependency relation type)</code>. To build <code>(X, Y)</code> automatically without labeling every intermediate step by hand, an <strong>oracle backtracking</strong> algorithm runs shift-reduce over human-annotated dependency graphs&mdash;backtracking whenever a branch misses the gold tree&mdash;to harvest every intermediate <code>(partial parse) &rarr; optimal action</code> training pair.
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 4: OPEN IE & DISTRIBUTIONAL QUESTION ANSWERING -->
+  <section id="ch4" class="chapter">
+    <div class="chapter-header">
+      <div>
+        <span class="chapter-num">Chapter 04 · Graph Traversal &amp; Vector Matching</span>
+        <h2>Open Information Extraction &amp; Distributional Question Answering</h2>
+      </div>
+      <span class="pill pill-green">Dependency Paths → Triples &amp; QA</span>
+    </div>
+    <p class="intuition">
+      Once a sentence is parsed into a dependency graph, <strong>Open IE</strong> finds paths between entity nodes to extract <span class="c-green">⟨Subject, Relation, Object⟩</span> triples. Structured triples make factual <strong>Question Answering</strong> straightforward; when a question uses different wording than the KB, <strong>distributional cosine similarity</strong> matches the question vector to the closest stored relation.
+    </p>
+
+    <div class="math-box">
+      <div class="math-row">
+        <div class="eq">
+          <span class="c-green"><i>T</i>(<i>G</i>)</span> = { ⟨<span class="c-blue"><i>e</i><sub>subj</sub></span>, <span class="c-gold">Path<sub><i>G</i></sub>(<i>e</i><sub>subj</sub>, <i>e</i><sub>obj</sub>)</span>, <span class="c-blue"><i>e</i><sub>obj</sub></span>⟩ }
+          &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;
+          cos(<span class="c-purple"><i>v<sub>q</sub></i></span>, <span class="c-gold"><i>v<sub>r</sub></i></span>) =
+          <span class="frac">
+            <span class="num"><span class="c-purple"><i>v<sub>q</sub></i></span> · <span class="c-gold"><i>v<sub>r</sub></i></span></span>
+            <span class="den">‖<span class="c-purple"><i>v<sub>q</sub></i></span>‖ · ‖<span class="c-gold"><i>v<sub>r</sub></i></span>‖</span>
+          </span>
+        </div>
+        <span class="eq-label">Path Extraction &amp; Cosine Fallback</span>
+      </div>
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas id="ch4Canvas" width="1040" height="360"></canvas>
+    </div>
+
+    <div class="controls">
+      <span class="ctrl-label">Trace Triple Path:</span>
+      <button class="btn active-green" data-triple="0">1. ⟨Obama, was, president⟩</button>
+      <button class="btn" data-triple="1">2. ⟨Obama, was president of, United States⟩</button>
+      <button class="btn" data-triple="2">3. ⟨Obama, was, president of US from 2009–2016⟩</button>
+      <button class="btn" data-triple="3">4. ⟨Obama, was president from, 2009 to 2016⟩</button>
+    </div>
+
+    <div class="split-panel">
+      <div class="readout-card" style="display:flex;flex-direction:column;gap:0.65rem;">
+        <div class="r-title">Interactive Question Answering &amp; Paraphrase Matching</div>
+        <div class="ctrl-group">
+          <button class="btn active" data-qa="0">What was Obama?</button>
+          <button class="btn" data-qa="1">What was he president of?</button>
+          <button class="btn" data-qa="2">When was Obama president?</button>
+          <button class="btn" data-qa="3">Which country did Obama lead?</button>
+        </div>
+        <div class="slider-wrap" style="justify-content:space-between;">
+          <label for="ch4Thresh">Cosine Similarity Threshold (τ):</label>
+          <input type="range" id="ch4Thresh" min="0.30" max="0.95" step="0.01" value="0.65">
+          <span class="slider-val" id="ch4ThreshVal">0.65</span>
+        </div>
+        <div class="feedback ok" id="ch4QaResult">
+          Matched: <strong>⟨Obama, was, ?⟩</strong> → Answer: <strong>president</strong> (cos θ = 0.96 ≥ 0.65)
+        </div>
+      </div>
+      <div class="canvas-wrap" style="height:190px;margin-bottom:0;">
+        <canvas id="ch4VecCanvas" width="420" height="190"></canvas>
+      </div>
+    </div>
+
+    <div class="readout-grid" style="margin-top:0.9rem;">
+      <div class="readout-card">
+        <div class="r-title">NER Multi-Word Boundary Ambiguity</div>
+        <div class="r-sub" style="margin-top:0.3rem; color:var(--text-muted);">
+          Multi-word noun phrases make entity boundaries ambiguous: <code>&ldquo;president&rdquo;</code>, <code>&ldquo;president of the United States&rdquo;</code>, and <code>&ldquo;president of the United States from 2009 to 2016&rdquo;</code> are all valid entity expressions. When in doubt, Open IE <strong>enumerates all candidate entity combinations</strong> and lets downstream QA filter them.
+        </div>
+      </div>
+      <div class="readout-card">
+        <div class="r-title">Skipping Intermediate Modifier Branches</div>
+        <div class="r-sub" style="margin-top:0.3rem; color:var(--text-muted);">
+          Graph traversal follows only the dependency path connecting the chosen pair of entities, <strong>skipping intermediate modifier branches</strong>. Tracing from <code>2009 to 2016</code> via <code>from &rarr; president &rarr; was &rarr; Obama</code> cleanly produces <code>&langle;Obama, was president from, 2009 to 2016&rangle;</code> without pulling in the side branch <code>of United States</code>.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 5: SEMANTIC FRAMES & EVENTS -->
+  <section id="ch5" class="chapter">
+    <div class="chapter-header">
+      <div>
+        <span class="chapter-num">Chapter 05 · World-State Reasoning</span>
+        <h2>Semantic Frames, Events &amp; Causal Inference (FrameNet &amp; VerbNet)</h2>
+      </div>
+      <span class="pill pill-purple">Events = Changes in World State</span>
+    </div>
+    <p class="intuition">
+      Fact triples answer <em>who, what, where, when</em>—but <strong>"Why?"</strong> and implicit-change questions require <strong>Events</strong> (changes in the state of the world) and <strong>Frames</strong> (systems of related concepts). <strong>FrameNet</strong> links lexical triggers (e.g., <em>"get back at"</em>) to frame elements (<code>Avenger</code>, <code>Offender</code>, <code>Injury</code>), while <strong>VerbNet</strong> maps verb syntax patterns to semantic roles, preconditions, and postconditions.
+    </p>
+
+    <div class="math-box">
+      <div class="math-row">
+        <div class="eq">
+          <span class="c-blue"><i>W</i><sub><i>t</i>+1</sub></span> = <span class="c-gold">Apply</span>(<span class="c-blue"><i>W<sub>t</sub></i></span>, <span class="c-purple">Frame</span>(<span class="c-gold"><i>L</i></span>, <span class="c-purple">Θ</span>))
+          &nbsp;&nbsp;|&nbsp;&nbsp;
+          Pre(<span class="c-blue"><i>W<sub>t</sub></i></span>) ⊨ <span class="c-gold">Required State</span>
+          &nbsp;·&nbsp;
+          Post(<span class="c-blue"><i>W</i><sub><i>t</i>+1</sub></span>) ⊨ <span class="c-green">Implied New State</span>
+        </div>
+        <span class="eq-label">World-State Transition &amp; Entailment</span>
+      </div>
+    </div>
+
+    <div class="canvas-wrap tall">
+      <canvas id="ch5Canvas" width="1040" height="420"></canvas>
+    </div>
+
+    <div class="controls">
+      <div class="ctrl-group">
+        <span class="ctrl-label">Frame:</span>
+        <button class="btn active-purple" data-frame="revenge">Revenge (FrameNet)</button>
+        <button class="btn" data-frame="send">Send (VerbNet)</button>
+        <button class="btn" data-frame="sell">Sell (Commercial Exchange)</button>
+      </div>
+      <div class="ctrl-group" id="ch5SubControls">
+        <!-- Dynamically populated per frame -->
+      </div>
+      <div class="slider-wrap" style="margin-left:auto;">
+        <label>World State:</label>
+        <input type="range" id="ch5Time" min="0" max="2" step="0.02" value="1">
+        <span class="slider-val" id="ch5TimeVal">t = 1.0</span>
+      </div>
+      <button class="btn active-green" id="ch5PlayBtn">▶ Animate</button>
+    </div>
+
+    <div class="readout-grid">
+      <div class="readout-card">
+        <div class="r-title">Why / Causal Motivation</div>
+        <div class="r-val c-red" id="ch5Why" style="font-size:0.9rem;">Jane caused the cat's death</div>
+        <div class="r-sub" id="ch5WhySub">Inferred via Revenge frame's Injury → Offender link</div>
+      </div>
+      <div class="readout-card">
+        <div class="r-title">Necessary Precondition (t = 0)</div>
+        <div class="r-val c-gold" id="ch5Pre" style="font-size:0.9rem;">Perceived injury to Sally</div>
+        <div class="r-sub" id="ch5PreSub">Must hold before event trigger occurs</div>
+      </div>
+      <div class="readout-card">
+        <div class="r-title">Implied World State After (t = 2)</div>
+        <div class="r-val c-green" id="ch5Post" style="font-size:0.9rem;">Sally seeks punishment on Jane</div>
+        <div class="r-sub" id="ch5PostSub">Not stated literally in surface text</div>
+      </div>
+    </div>
+
+    <div class="math-box" style="margin-top:0.95rem; border-left-color:var(--gold);">
+      <div class="math-row">
+        <span class="eq-label" style="color:var(--gold);">VerbNet 3-Part Schema &amp; Selectional Restrictions (Example: SEND)</span>
+        <span class="pill pill-gold">Verb-Centered Syntax → Semantics</span>
+      </div>
+      <div class="math-row" style="font-size:0.86rem; color:var(--text-muted); display:block;">
+        Because every event pivots on a <strong>verb</strong> describing the nature of the state change, VerbNet (manually curated like FrameNet) organizes verbs into a 3-part schema linking syntax directly to logical semantics:
+        <div class="readout-grid" style="margin-top:0.65rem;">
+          <div class="readout-card">
+            <div class="r-title c-blue">1. Members</div>
+            <div class="r-sub">Synonymous verbs evoking the same frame (e.g., <code>send</code>, <code>mail</code>, <code>ship</code>, <code>deliver</code>, <code>forward</code>).</div>
+          </div>
+          <div class="readout-card">
+            <div class="r-title c-gold">2. Roles &amp; Selectional Restrictions</div>
+            <div class="r-sub">
+              <code>Agent</code> (<em>+animate / +org</em>), <code>Theme</code> (<em>+concrete / abstract payload</em>), <code>Initial_Location</code> (<em>+location</em>, optional), <code>Destination</code> (<em>+animate / +location</em>, not a relation).
+            </div>
+          </div>
+          <div class="readout-card">
+            <div class="r-title c-green">3. Syntactic Frames → Logic Predicates</div>
+            <div class="r-sub">
+              <code>NP V NP</code> (<em>&ldquo;Nora sent the book&rdquo;</em>) vs. <code>NP V NP PP(location)</code> map NPs to <code>Agent</code>, <code>Theme</code>, and <code>Initial_Location</code>, entailing logical predicates <code>cause(Agent, E)</code> and <code>motion(during(E), Theme)</code>.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="readout-grid" style="margin-top:0.75rem;">
+      <div class="readout-card">
+        <div class="r-title">Revenge Frame Triggers &amp; Role Nuance</div>
+        <div class="r-sub" style="margin-top:0.3rem; color:var(--text-muted);">
+          Lexical triggers span verbs, adjectives, and nouns: <code>avenge</code>, <code>retaliate</code>, <code>get back at</code>, <code>vengeful</code>, <code>revengeful</code>, and <code>vengeance</code>. Notably, <strong class="c-purple">Avenger</strong> and <strong class="c-red">Injured Party</strong> are distinct roles&mdash;they coincide for Sally here, but need not be the same person (e.g., avenging a friend).
+        </div>
+      </div>
+      <div class="readout-card">
+        <div class="r-title">Parsing Pipelines vs. Neural / LLM Machine Reading</div>
+        <div class="r-sub" style="margin-top:0.3rem; color:var(--text-muted);">
+          <strong>BERT</strong> (blank-infilling MLM) can guess masked entities and relations, while <strong>GPT</strong> models can be directly prompted for entities, relations, and <em>who/what/when/why/how</em> answers without explicit parsers or frame dictionaries. Even so, unsupervised dependency-parsing pipelines with lightweight classifiers remain more <strong>robust and transparent</strong> for structured KB extraction at scale.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SYNTHESIS MATRIX -->
+  <section id="synthesis" class="chapter">
+    <div class="chapter-header">
+      <div>
+        <span class="chapter-num">Closing Synthesis</span>
+        <h2>Machine Reading Architecture Matrix</h2>
+      </div>
+      <span class="pill pill-green">End-to-End Comparison</span>
+    </div>
+    <div class="table-wrap">
+      <table class="synth">
+        <thead>
+          <tr>
+            <th>Layer / Paradigm</th>
+            <th>Core Formula / Representation</th>
+            <th>Questions Answered</th>
+            <th>Key Strength</th>
+            <th>Core Tradeoff / Challenge</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Closed IE (Rules / Supervised)</td>
+            <td class="mono-sm c-red">f(s) → r ∈ R<sub>fixed</sub></td>
+            <td>Targeted facts (who, when, where)</td>
+            <td>High precision on known relations</td>
+            <td>Brittle to paraphrases; cannot discover new relation types</td>
+          </tr>
+          <tr>
+            <td>Distant Supervision</td>
+            <td class="mono-sm c-gold">KB(e₁, e₂) ⇒ auto-label(s)</td>
+            <td>Targeted facts at web scale</td>
+            <td>Eliminates manual sentence labeling</td>
+            <td>Noisy labels when co-occurring entities don't express the KB relation</td>
+          </tr>
+          <tr>
+            <td>POS Tagging (DBN + DP)</td>
+            <td class="mono-sm c-purple">argmax<sub>t</sub> ∏ P(w<sub>i</sub>|t<sub>i</sub>)·P(t<sub>i</sub>|t<sub>i−1</sub>)</td>
+            <td>Lexical &amp; syntactic roles per word</td>
+            <td>Disambiguates words in O(n·|T|²) time</td>
+            <td>Markov assumption limits long-range syntactic context</td>
+          </tr>
+          <tr>
+            <td>Dependency Parsing (Shift-Reduce)</td>
+            <td class="mono-sm c-blue">C = (Σ, B, A); a* ∈ {SHIFT, LEFT, RIGHT}</td>
+            <td>Grammatical head-dependent structure</td>
+            <td>Linear-time bottom-up tree construction</td>
+            <td>Requires annotated treebanks &amp; classifier to avoid error propagation</td>
+          </tr>
+          <tr>
+            <td>Open IE + Distributional QA</td>
+            <td class="mono-sm c-green">⟨e₁, Path<sub>G</sub>(e₁,e₂), e₂⟩; cos(v<sub>q</sub>, v<sub>r</sub>)</td>
+            <td>Who, What, Where, When</td>
+            <td>Schema-free; generalizes to unseen relations</td>
+            <td>Surface triples lack causal/temporal world-state semantics</td>
+          </tr>
+          <tr>
+            <td>Semantic Frames (FrameNet / VerbNet)</td>
+            <td class="mono-sm c-purple">W<sub>t+1</sub> = Apply(W<sub>t</sub>, Frame(L, Θ))</td>
+            <td>Why? Preconditions? Implied Postconditions?</td>
+            <td>Captures unstated causal &amp; world-state changes</td>
+            <td>Manually constructed lexicons; mapping messy text to roles is hard</td>
+          </tr>
+          <tr>
+            <td>Neural / LLM Approaches</td>
+            <td class="mono-sm c-blue">P(answer | context, θ<sub>LLM</sub>)</td>
+            <td>Direct unstructured QA &amp; implicit frames</td>
+            <td>Strong fluency &amp; emergent frame-like reasoning</td>
+            <td>Less transparent/structured than explicit KBs; hallucination risk</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  Machine Reading Interactive Visual Explainer · Self-Contained HTML5 Canvas &amp; Pure CSS Math
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =========================================================
+     SHARED UTILITIES: DPR-SAFE CANVAS SETUP & DRAWING HELPERS
+     ========================================================= */
+  const COLORS = {
+    bg: '#090c12',
+    grid: 'rgba(148, 163, 184, 0.06)',
+    border: 'rgba(148, 163, 184, 0.25)',
+    text: '#e2e8f0',
+    muted: '#94a3b8',
+    blue: '#38bdf8',
+    gold: '#fbbf24',
+    green: '#34d399',
+    red: '#fb7185',
+    purple: '#c084fc',
+    card: '#131926'
+  };
+
+  function setupCanvas(canvas) {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    const w = rect.width > 0 ? rect.width : (parseInt(canvas.getAttribute('width'), 10) || 900);
+    const h = rect.height > 0 ? rect.height : (parseInt(canvas.getAttribute('height'), 10) || 360);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+
+  function drawGrid(ctx, w, h, step = 28) {
+    ctx.fillStyle = COLORS.bg;
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = COLORS.grid;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = 0; x < w; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
+    for (let y = 0; y < h; y += step) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
+    ctx.stroke();
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function drawArrow(ctx, x1, y1, x2, y2, color, width = 2, headLen = 8) {
+    const angle = Math.atan2(y2 - y1, x2 - x1);
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+    ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawCurvedArc(ctx, x1, y1, x2, y2, height, color, label, dashed = false, glow = false) {
+    const midX = (x1 + x2) / 2;
+    const ctrlY = Math.min(y1, y2) - height;
+    ctx.save();
+    if (glow) { ctx.shadowColor = color; ctx.shadowBlur = 12; }
+    if (dashed) ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = glow ? 2.8 : 2;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.quadraticCurveTo(midX, ctrlY, x2, y2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Arrowhead at (x2, y2)
+    const tx = x2 - midX;
+    const ty = y2 - ctrlY;
+    const ang = Math.atan2(ty, tx);
+    const hl = 8;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - hl * Math.cos(ang - Math.PI / 6), y2 - hl * Math.sin(ang - Math.PI / 6));
+    ctx.lineTo(x2 - hl * Math.cos(ang + Math.PI / 6), y2 - hl * Math.sin(ang + Math.PI / 6));
+    ctx.closePath();
+    ctx.fill();
+
+    if (label) {
+      const ly = 0.25 * y1 + 0.5 * ctrlY + 0.25 * y2;
+      ctx.font = '600 11px ui-monospace, monospace';
+      const tw = ctx.measureText(label).width + 10;
+      ctx.fillStyle = '#0b0e14';
+      roundRect(ctx, midX - tw / 2, ly - 9, tw, 18, 5);
+      ctx.fill();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, midX, ly);
+    }
+    ctx.restore();
+  }
+
+  /* Scroll Progress Bar */
+  window.addEventListener('scroll', () => {
+    const docH = document.documentElement.scrollHeight - window.innerHeight;
+    const pct = docH > 0 ? Math.min(100, Math.max(0, (window.scrollY / docH) * 100)) : 0;
+    const bar = document.getElementById('progressBar');
+    if (bar) bar.style.width = pct + '%';
+  }, { passive: true });
+
+  /* =========================================================
+     HERO SECTION: 4-STAGE PIPELINE CANVAS
+     ========================================================= */
+  function initHero() {
+    const canvas = document.getElementById('heroCanvas');
+    if (!canvas) return;
+    let state = setupCanvas(canvas);
+    let stage = 0;
+    let autoCycle = true;
+    let t = 0;
+    let lastSwitch = performance.now();
+
+    const btns = document.querySelectorAll('[data-hero-stage]');
+    const autoBtn = document.getElementById('heroAutoBtn');
+
+    function setStage(s) {
+      stage = s;
+      btns.forEach(b => b.classList.toggle('active', parseInt(b.dataset.heroStage, 10) === s));
+    }
+    btns.forEach(b => b.addEventListener('click', () => {
+      autoCycle = false;
+      autoBtn.textContent = 'Auto-Cycle: OFF';
+      autoBtn.classList.remove('active-gold');
+      setStage(parseInt(b.dataset.heroStage, 10));
+    }));
+    autoBtn.addEventListener('click', () => {
+      autoCycle = !autoCycle;
+      autoBtn.textContent = autoCycle ? 'Auto-Cycle: ON' : 'Auto-Cycle: OFF';
+      autoBtn.classList.toggle('active-gold', autoCycle);
+      lastSwitch = performance.now();
+    });
+
+    function draw() {
+      const { ctx, w, h } = state;
+      drawGrid(ctx, w, h);
+
+      const words = ['Sally', 'sent', 'the', 'book', 'to', 'Jane'];
+      const tags = ['NNP', 'VBD', 'DT', 'NN', 'TO', 'NNP'];
+      const padX = Math.max(55, w * 0.1);
+      const spacing = (w - padX * 2) / (words.length - 1);
+      const baseY = h * 0.72;
+
+      // Stage header
+      const titles = [
+        'Stage 1: Flat Unstructured Text — Just a sequence of characters & tokens',
+        'Stage 2: POS Tag Lattice (DBN) — Latent syntactic categories emit observed words',
+        'Stage 3: Dependency Graph — Main verb ROOT links agents, themes, and recipients',
+        'Stage 4: Knowledge Triples & Event Frame — World-state change: location(book): Sally → Jane'
+      ];
+      ctx.fillStyle = COLORS.muted;
+      ctx.font = '600 13px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(titles[stage], w / 2, 28);
+
+      // Draw words along baseline
+      words.forEach((word, i) => {
+        const x = padX + i * spacing;
+        const pulse = stage === 0 ? Math.sin(t * 3 - i * 0.6) * 3 : 0;
+        ctx.save();
+        ctx.fillStyle = COLORS.card;
+        ctx.strokeStyle = (stage >= 2 && i === 1) ? COLORS.gold : COLORS.blue;
+        ctx.lineWidth = (stage >= 2 && i === 1) ? 2.5 : 1.5;
+        roundRect(ctx, x - 34, baseY - 18 + pulse, 68, 36, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '600 14px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(word, x, baseY + pulse);
+        ctx.restore();
+      });
+
+      // Stage 1+: POS tags
+      if (stage === 1) {
+        const tagY = h * 0.34;
+        tags.forEach((tag, i) => {
+          const x = padX + i * spacing;
+          if (i < tags.length - 1) {
+            drawArrow(ctx, x + 28, tagY, x + spacing - 28, tagY, COLORS.gold, 2);
+          }
+          drawArrow(ctx, x, tagY + 18, x, baseY - 22, COLORS.purple, 1.8);
+          ctx.fillStyle = 'rgba(192,132,252,0.16)';
+          ctx.strokeStyle = COLORS.purple;
+          ctx.lineWidth = 2;
+          roundRect(ctx, x - 26, tagY - 16, 52, 32, 16);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = COLORS.purple;
+          ctx.font = '700 12px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(tag, x, tagY);
+        });
+      }
+
+      // Stage 2: Dependency Arcs
+      if (stage === 2) {
+        const xs = words.map((_, i) => padX + i * spacing);
+        drawCurvedArc(ctx, xs[1], baseY - 20, xs[0], baseY - 20, 62, COLORS.blue, 'nsubj', false, true);
+        drawCurvedArc(ctx, xs[3], baseY - 20, xs[2], baseY - 20, 48, COLORS.purple, 'det');
+        drawCurvedArc(ctx, xs[1], baseY - 20, xs[3], baseY - 20, 88, COLORS.gold, 'dobj', false, true);
+        drawCurvedArc(ctx, xs[1], baseY - 20, xs[4], baseY - 20, 125, COLORS.gold, 'prep');
+        drawCurvedArc(ctx, xs[4], baseY - 20, xs[5], baseY - 20, 56, COLORS.green, 'pobj', false, true);
+        // ROOT indicator
+        drawArrow(ctx, xs[1], 52, xs[1], baseY - 110, COLORS.gold, 2.5);
+        ctx.fillStyle = COLORS.gold;
+        ctx.font = '700 12px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('ROOT', xs[1], 45);
+      }
+
+      // Stage 3: Triple & Event Frame World State
+      if (stage === 3) {
+        const cy = h * 0.34;
+        const leftX = w * 0.25, midX = w * 0.5, rightX = w * 0.75;
+        const progress = (Math.sin(t * 2) + 1) / 2;
+
+        // Animated transfer dot (the book)
+        const bx = leftX + (rightX - leftX) * progress;
+        const by = cy - Math.sin(progress * Math.PI) * 52;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(52,211,153,0.35)';
+        ctx.setLineDash([6, 5]);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(leftX, cy);
+        ctx.quadraticCurveTo(midX, cy - 104, rightX, cy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Glowing book token
+        ctx.shadowColor = COLORS.green;
+        ctx.shadowBlur = 16;
+        ctx.fillStyle = COLORS.green;
+        ctx.beginPath();
+        ctx.arc(bx, by, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.fillStyle = COLORS.green;
+        ctx.font = '700 11px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('Theme: book', bx, by - 18);
+
+        // Agent & Recipient nodes
+        [[leftX, 'Agent: Sally', 'Before: has(book)'], [rightX, 'Recipient: Jane', 'After: has(book)']].forEach(([nx, lbl, sub], idx) => {
+          ctx.fillStyle = COLORS.card;
+          ctx.strokeStyle = idx === 0 ? COLORS.blue : COLORS.green;
+          ctx.lineWidth = 2;
+          roundRect(ctx, nx - 72, cy - 22, 144, 44, 10);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = '700 12px system-ui, sans-serif';
+          ctx.fillText(lbl, nx, cy - 4);
+          ctx.fillStyle = idx === 0 ? COLORS.gold : COLORS.green;
+          ctx.font = '600 10px ui-monospace, monospace';
+          ctx.fillText(sub, nx, cy + 12);
+        });
+
+        // Extracted Triple Pill
+        ctx.fillStyle = 'rgba(52,211,153,0.14)';
+        ctx.strokeStyle = COLORS.green;
+        ctx.lineWidth = 1.5;
+        roundRect(ctx, midX - 145, cy + 40, 290, 28, 14);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = COLORS.green;
+        ctx.font = '600 12px ui-monospace, monospace';
+        ctx.fillText('⟨Sally, sent_book_to, Jane⟩ · Frame: SEND', midX, cy + 58);
+      }
+    }
+
+    function loop(now) {
+      t += 0.016;
+      if (autoCycle && now - lastSwitch > 3600) {
+        lastSwitch = now;
+        setStage((stage + 1) % 4);
+      }
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    draw(); // Frame 0 synchronous
+    requestAnimationFrame(loop);
+
+    const ro = new ResizeObserver(() => { state = setupCanvas(canvas); draw(); });
+    ro.observe(canvas.parentElement);
+  }
+
+  /* =========================================================
+     CHAPTER 1: INFORMATION EXTRACTION SIMULATION
+     ========================================================= */
+  function initCh1() {
+    const canvas = document.getElementById('ch1Canvas');
+    if (!canvas) return;
+    let state = setupCanvas(canvas);
+    let mode = 'closed';
+    let dataset = 'gt';
+    let novelty = 35;
+    let t = 0;
+
+    const DATASETS = {
+      gt: [
+        { s: 'Georgia Tech is a public research university.', e1: 'Georgia Tech', r: 'is_a', e2: 'research university', novel: 10, trueRel: true },
+        { s: 'Established in 1885 in Atlanta, Georgia.', e1: 'Georgia Tech', r: 'established', e2: '1885', novel: 20, trueRel: true },
+        { s: 'GT operates satellite campuses in Metz & Singapore.', e1: 'Georgia Tech', r: 'has_satellite', e2: 'Metz, Singapore', novel: 55, trueRel: true },
+        { s: 'It belongs to the University System of Georgia.', e1: 'Georgia Tech', r: 'part_of', e2: 'Univ. System of GA', novel: 75, trueRel: true }
+      ],
+      gates: [
+        { s: 'Bill Gates co-founded software giant Microsoft.', e1: 'Bill Gates', r: 'Founder', e2: 'Microsoft', novel: 15, trueRel: true },
+        { s: 'Gates served as CEO until 2000.', e1: 'Bill Gates', r: 'CEO', e2: 'Microsoft', novel: 30, trueRel: true },
+        { s: 'In 1986, Bill Gates introduced Windows.', e1: 'Bill Gates', r: 'introduced', e2: 'Windows', novel: 65, trueRel: true },
+        { s: 'Gates met Steve Ballmer to grow his venture.', e1: 'Bill Gates', r: 'met', e2: 'Steve Ballmer', novel: 80, trueRel: false }
+      ],
+      jack: [
+        { s: 'Jack loved his sister, Jill, very much.', e1: 'Jack', r: 'loved', e2: 'Jill', novel: 15, trueRel: true },
+        { s: 'Jack and Jill went up the hill together.', e1: 'Jack', r: 'went_up_hill_with', e2: 'Jill', novel: 45, trueRel: false },
+        { s: 'Jill fetched a pail of water for Jack.', e1: 'Jill', r: 'fetched_water_for', e2: 'Jack', novel: 70, trueRel: true }
+      ]
+    };
+
+    const modeBtns = document.querySelectorAll('[data-ch1-mode]');
+    const dsBtns = document.querySelectorAll('[data-ch1-ds]');
+    const novSlider = document.getElementById('ch1Novelty');
+    const novVal = document.getElementById('ch1NoveltyVal');
+
+    function updateMetrics() {
+      const n = novelty / 100;
+      let prec, rec, fail, failSub;
+      if (mode === 'closed') {
+        prec = Math.round(94 - n * 12);
+        rec = Math.round(88 - n * 62);
+        fail = 'Missed Novel Relations';
+        failSub = 'Fixed classifier drops paraphrases & unseen relations';
+      } else if (mode === 'distant') {
+        prec = Math.round(74 - n * 28);
+        rec = Math.round(82 - n * 18);
+        fail = 'Noisy False Positives';
+        failSub = 'Assumes co-occurring KB entities always express the relation';
+      } else {
+        prec = Math.round(89 - n * 9);
+        rec = Math.round(92 - n * 10);
+        fail = 'Canonicalization / Coref';
+        failSub = 'Extracts free-form syntax triples without fixed schema';
+      }
+      document.getElementById('ch1Prec').textContent = prec + '%';
+      document.getElementById('ch1Rec').textContent = rec + '%';
+      document.getElementById('ch1Fail').textContent = fail;
+      document.getElementById('ch1FailSub').textContent = failSub;
+    }
+
+    modeBtns.forEach(b => b.addEventListener('click', () => {
+      mode = b.dataset.ch1Mode;
+      modeBtns.forEach(x => x.classList.toggle('active', x === b));
+      updateMetrics();
+    }));
+    dsBtns.forEach(b => b.addEventListener('click', () => {
+      dataset = b.dataset.ch1Ds;
+      dsBtns.forEach(x => x.classList.toggle('active-purple', x === b));
+    }));
+    novSlider.addEventListener('input', () => {
+      novelty = parseInt(novSlider.value, 10);
+      novVal.textContent = novelty + '%';
+      updateMetrics();
+    });
+    updateMetrics();
+
+    function draw() {
+      const { ctx, w, h } = state;
+      drawGrid(ctx, w, h);
+      const items = DATASETS[dataset];
+      const leftX = 24, boxW = Math.min(310, w * 0.32);
+      const engineX = w * 0.45, engineW = 136;
+      const rightX = engineX + engineW + 38, rightW = Math.max(200, w - rightX - 24);
+
+      // Center Engine Box
+      const engColor = mode === 'closed' ? COLORS.red : (mode === 'distant' ? COLORS.gold : COLORS.green);
+      ctx.save();
+      ctx.shadowColor = engColor;
+      ctx.shadowBlur = 16;
+      ctx.fillStyle = COLORS.card;
+      ctx.strokeStyle = engColor;
+      ctx.lineWidth = 2.2;
+      roundRect(ctx, engineX, h / 2 - 58, engineW, 116, 14);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = engColor;
+      ctx.font = '700 13px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      const engTitle = mode === 'closed' ? 'Closed IE' : (mode === 'distant' ? 'Distant Sup.' : 'Open IE');
+      const engSub = mode === 'closed' ? 'Fixed Schema' : (mode === 'distant' ? 'KB Auto-Label' : 'Syntax Parser');
+      ctx.fillText(engTitle, engineX + engineW / 2, h / 2 - 12);
+      ctx.fillStyle = COLORS.muted;
+      ctx.font = '500 11px ui-monospace, monospace';
+      ctx.fillText(engSub, engineX + engineW / 2, h / 2 + 10);
+      ctx.fillStyle = COLORS.blue;
+      ctx.fillText('Novelty: ' + novelty + '%', engineX + engineW / 2, h / 2 + 30);
+
+      // Draw sentences -> engine -> outputs
+      const rowH = (h - 50) / items.length;
+      items.forEach((item, i) => {
+        const y = 32 + i * rowH + rowH / 2;
+
+        // Sentence card
+        ctx.fillStyle = COLORS.card;
+        ctx.strokeStyle = COLORS.border;
+        ctx.lineWidth = 1.2;
+        roundRect(ctx, leftX, y - 20, boxW, 40, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = COLORS.text;
+        ctx.font = '500 11.5px system-ui, sans-serif';
+        ctx.textAlign = 'left';
+        const txt = item.s.length > 44 ? item.s.slice(0, 42) + '…' : item.s;
+        ctx.fillText(txt, leftX + 10, y + 4);
+
+        // Flow arrow to engine
+        drawArrow(ctx, leftX + boxW + 6, y, engineX - 8, h / 2 + (i - 1.5) * 20, 'rgba(56,189,248,0.45)', 1.6);
+
+        // Animated packet dot
+        const p = (t * 0.55 + i * 0.25) % 1;
+        const px = (leftX + boxW + 6) + (engineX - 8 - (leftX + boxW + 6)) * p;
+        const py = y + ((h / 2 + (i - 1.5) * 20) - y) * p;
+        ctx.fillStyle = COLORS.blue;
+        ctx.beginPath();
+        ctx.arc(px, py, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Determine extraction outcome
+        let status = 'ok', outText = `⟨${item.e1}, ${item.r}, ${item.e2}⟩`;
+        if (mode === 'closed' && item.novel > (100 - novelty)) {
+          status = 'miss';
+          outText = '✕ DROPPED (Unseen Relation)';
+        } else if (mode === 'distant' && !item.trueRel) {
+          status = 'noise';
+          outText = `⚠ NOISY: ⟨${item.e1}, loved/Founder?, ${item.e2}⟩`;
+        }
+
+        const outCol = status === 'ok' ? COLORS.green : (status === 'noise' ? COLORS.gold : COLORS.red);
+        drawArrow(ctx, engineX + engineW + 6, h / 2 + (i - 1.5) * 20, rightX - 8, y, outCol, 1.8);
+
+        ctx.fillStyle = status === 'ok' ? 'rgba(52,211,153,0.1)' : (status === 'noise' ? 'rgba(251,191,36,0.1)' : 'rgba(251,113,133,0.1)');
+        ctx.strokeStyle = outCol;
+        ctx.lineWidth = 1.4;
+        roundRect(ctx, rightX, y - 20, rightW, 40, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = outCol;
+        ctx.font = '600 11px ui-monospace, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(outText.length > 42 ? outText.slice(0, 40) + '…' : outText, rightX + 10, y + 4);
+      });
+    }
+
+    function loop() { t += 0.016; draw(); requestAnimationFrame(loop); }
+    draw();
+    requestAnimationFrame(loop);
+    new ResizeObserver(() => { state = setupCanvas(canvas); draw(); }).observe(canvas.parentElement);
+  }
+
+  /* =========================================================
+     CHAPTER 2: DYNAMIC BAYESIAN NETWORK POS TAGGING
+     ========================================================= */
+  function initCh2() {
+    const canvas = document.getElementById('ch2Canvas');
+    if (!canvas) return;
+    let state = setupCanvas(canvas);
+    let showComp = true;
+    let t = 0;
+
+    const sRaceVB = document.getElementById('sRaceVB');
+    const sVBTO = document.getElementById('sVBTO');
+    const sRaceNN = document.getElementById('sRaceNN');
+    const sNNTO = document.getElementById('sNNTO');
+    const pNRVB = 0.0027;
+    const pNRNN = 0.0012;
+
+    function getVals() {
+      return {
+        raceVB: parseFloat(sRaceVB.value),
+        vbTO: parseFloat(sVBTO.value),
+        raceNN: parseFloat(sRaceNN.value),
+        nnTO: parseFloat(sNNTO.value)
+      };
+    }
+
+    function fmtSci(num) {
+      if (num === 0) return '0';
+      const exp = Math.floor(Math.log10(num));
+      const mant = (num / Math.pow(10, exp)).toFixed(3);
+      return `${mant} × 10<sup>${exp}</sup>`;
+    }
+
+    function updateReadout() {
+      const v = getVals();
+      document.getElementById('vRaceVB').textContent = v.raceVB.toFixed(5);
+      document.getElementById('vVBTO').textContent = v.vbTO.toFixed(2);
+      document.getElementById('vRaceNN').textContent = v.raceNN.toFixed(5);
+      document.getElementById('vNNTO').textContent = v.nnTO.toFixed(4);
+
+      const scoreVB = v.raceVB * v.vbTO * pNRVB;
+      const scoreNN = v.raceNN * v.nnTO * pNRNN;
+      const vbWins = scoreVB >= scoreNN;
+      const ratio = vbWins ? (scoreVB / Math.max(scoreNN, 1e-18)) : (scoreNN / Math.max(scoreVB, 1e-18));
+
+      document.getElementById('ch2ScoreVB').innerHTML = fmtSci(scoreVB);
+      document.getElementById('ch2ScoreNN').innerHTML = fmtSci(scoreNN);
+      document.getElementById('ch2ScoreVB').className = 'r-val ' + (vbWins ? 'c-green' : 'c-red');
+      document.getElementById('ch2ScoreNN').className = 'r-val ' + (!vbWins ? 'c-green' : 'c-red');
+      document.getElementById('ch2Ratio').textContent = `${ratio.toFixed(1)}× in favor of ${vbWins ? 'VB' : 'NN'}`;
+      document.getElementById('ch2WinnerBadge').textContent = `Winner: ${vbWins ? 'VB (Verb)' : 'NN (Noun)'}`;
+      document.getElementById('ch2LiveEq').innerHTML =
+        `<span class="${vbWins ? 'c-green' : 'c-red'}">VB: ${v.raceVB.toFixed(5)} · ${v.vbTO.toFixed(2)} · ${pNRVB}</span>` +
+        ` &nbsp;vs&nbsp; ` +
+        `<span class="${!vbWins ? 'c-green' : 'c-red'}">NN: ${v.raceNN.toFixed(5)} · ${v.nnTO.toFixed(4)} · ${pNRNN}</span>`;
+    }
+
+    [sRaceVB, sVBTO, sRaceNN, sNNTO].forEach(el => el.addEventListener('input', updateReadout));
+    document.getElementById('ch2Reset').addEventListener('click', () => {
+      sRaceVB.value = 0.00012; sVBTO.value = 0.83; sRaceNN.value = 0.00057; sNNTO.value = 0.00047;
+      updateReadout();
+    });
+    document.getElementById('ch2DpToggle').addEventListener('click', (e) => {
+      showComp = !showComp;
+      e.target.classList.toggle('active-purple', showComp);
+    });
+    updateReadout();
+
+    function draw() {
+      const { ctx, w, h } = state;
+      drawGrid(ctx, w, h);
+
+      const words = ['The', 'horse', 'is', 'expected', 'to', 'race', 'tomorrow'];
+      const tags = ['DT', 'NN', 'VBZ', 'VBN', 'TO', '?', 'NR'];
+      const v = getVals();
+      const scoreVB = v.raceVB * v.vbTO * pNRVB;
+      const scoreNN = v.raceNN * v.nnTO * pNRNN;
+      const vbWins = scoreVB >= scoreNN;
+
+      const padX = Math.max(54, w * 0.075);
+      const spacing = (w - padX * 2) / (words.length - 1);
+      const tagY = h * 0.36;
+      const wordY = h * 0.76;
+
+      // Draw transitions and nodes
+      for (let i = 0; i < words.length; i++) {
+        const x = padX + i * spacing;
+
+        // Horizontal transition arrows
+        if (i < words.length - 1 && i !== 4 && i !== 5) {
+          drawArrow(ctx, x + 28, tagY, x + spacing - 28, tagY, COLORS.gold, 2);
+        }
+
+        // Branching at TAG_6 (index 5)
+        if (i === 5) {
+          const prevX = padX + 4 * spacing;
+          const nextX = padX + 6 * spacing;
+          const vbY = tagY - 38;
+          const nnY = tagY + 38;
+
+          // Arrows from TO to VB & NN
+          drawArrow(ctx, prevX + 26, tagY - 6, x - 26, vbY, vbWins ? COLORS.green : COLORS.red, vbWins ? 2.8 : 1.5);
+          drawArrow(ctx, prevX + 26, tagY + 6, x - 26, nnY, !vbWins ? COLORS.green : COLORS.red, !vbWins ? 2.8 : 1.5);
+
+          // Arrows from VB & NN to NR
+          drawArrow(ctx, x + 26, vbY, nextX - 26, tagY - 6, vbWins ? COLORS.green : COLORS.red, vbWins ? 2.8 : 1.5);
+          drawArrow(ctx, x + 26, nnY, nextX - 26, tagY + 6, !vbWins ? COLORS.green : COLORS.red, !vbWins ? 2.8 : 1.5);
+
+          // Emission arrows to "race"
+          drawArrow(ctx, x - 8, vbY + 18, x - 8, wordY - 22, vbWins ? COLORS.green : 'rgba(251,113,133,0.45)', 1.8);
+          drawArrow(ctx, x + 8, nnY + 18, x + 8, wordY - 22, !vbWins ? COLORS.green : 'rgba(251,113,133,0.45)', 1.8);
+
+          // VB node
+          ctx.save();
+          if (vbWins) { ctx.shadowColor = COLORS.green; ctx.shadowBlur = 14; }
+          ctx.fillStyle = vbWins ? 'rgba(52,211,153,0.2)' : 'rgba(251,113,133,0.12)';
+          ctx.strokeStyle = vbWins ? COLORS.green : COLORS.red;
+          ctx.lineWidth = 2;
+          roundRect(ctx, x - 26, vbY - 15, 52, 30, 15);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = vbWins ? COLORS.green : COLORS.red;
+          ctx.font = '700 12px ui-monospace, monospace';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('VB', x, vbY);
+          ctx.restore();
+
+          // NN node
+          ctx.save();
+          if (!vbWins) { ctx.shadowColor = COLORS.green; ctx.shadowBlur = 14; }
+          ctx.fillStyle = !vbWins ? 'rgba(52,211,153,0.2)' : 'rgba(251,113,133,0.12)';
+          ctx.strokeStyle = !vbWins ? COLORS.green : COLORS.red;
+          ctx.lineWidth = 2;
+          roundRect(ctx, x - 26, nnY - 15, 52, 30, 15);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = !vbWins ? COLORS.green : COLORS.red;
+          ctx.font = '700 12px ui-monospace, monospace';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('NN', x, nnY);
+          ctx.restore();
+        } else {
+          // Standard TAG node
+          drawArrow(ctx, x, tagY + 18, x, wordY - 22, COLORS.purple, 1.8);
+          ctx.fillStyle = 'rgba(192,132,252,0.15)';
+          ctx.strokeStyle = COLORS.purple;
+          ctx.lineWidth = 2;
+          roundRect(ctx, x - 26, tagY - 16, 52, 32, 16);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = COLORS.purple;
+          ctx.font = '700 12px ui-monospace, monospace';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(tags[i], x, tagY);
+        }
+
+        // Observed Word Node
+        ctx.fillStyle = COLORS.card;
+        ctx.strokeStyle = i === 5 ? COLORS.gold : COLORS.blue;
+        ctx.lineWidth = i === 5 ? 2.4 : 1.6;
+        roundRect(ctx, x - 34, wordY - 18, 68, 36, 8);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '600 12.5px system-ui, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(words[i], x, wordY);
+      }
+
+      // Complexity overlay banner
+      if (showComp) {
+        ctx.fillStyle = 'rgba(19, 25, 38, 0.9)';
+        ctx.strokeStyle = COLORS.border;
+        ctx.lineWidth = 1;
+        roundRect(ctx, 18, 14, Math.min(460, w - 36), 30, 8);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = COLORS.green;
+        ctx.font = '600 11.5px ui-monospace, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('Dynamic Programming O(n·|T|²) = 9,072 ops  vs  Brute Force O(|T|ⁿ) ≈ 78.4 Billion', 28, 33);
+      }
+    }
+
+    function loop() { t += 0.016; draw(); requestAnimationFrame(loop); }
+    draw();
+    requestAnimationFrame(loop);
+    new ResizeObserver(() => { state = setupCanvas(canvas); draw(); }).observe(canvas.parentElement);
+  }
+
+  /* =========================================================
+     CHAPTER 3: 15-STEP SHIFT-REDUCE DEPENDENCY PARSER
+     ========================================================= */
+  function initCh3() {
+    const canvas = document.getElementById('ch3Canvas');
+    if (!canvas) return;
+    let state = setupCanvas(canvas);
+
+    const TOKENS = [
+      { id: 0, w: 'ROOT', pos: 'ROOT' },
+      { id: 1, w: 'The', pos: 'DT' },
+      { id: 2, w: 'lazy', pos: 'JJ' },
+      { id: 3, w: 'cat', pos: 'NN' },
+      { id: 4, w: 'licked', pos: 'VBD' },
+      { id: 5, w: 'her', pos: 'PRP$' },
+      { id: 6, w: 'fluffy', pos: 'JJ' },
+      { id: 7, w: 'butt', pos: 'NN' },
+      { id: 8, w: '.', pos: '.' }
+    ];
+
+    const STEPS = [
+      { act: 'START', desc: 'Initial state: ROOT on Stack, full sentence in Buffer.' },
+      { act: 'SHIFT', desc: '1. SHIFT "The" (DT) from Buffer onto Stack.' },
+      { act: 'SHIFT', desc: '2. SHIFT "lazy" (JJ) from Buffer onto Stack.' },
+      { act: 'LEFT',  head: 3, dep: 2, rel: 'amod',  desc: '3. LEFT: "cat" → "lazy" (amod), pop "lazy" from Stack.' },
+      { act: 'LEFT',  head: 3, dep: 1, rel: 'det',   desc: '4. LEFT: "cat" → "The" (det), pop "The" from Stack.' },
+      { act: 'SHIFT', desc: '5. SHIFT "cat" (NN) from Buffer onto Stack.' },
+      { act: 'LEFT',  head: 4, dep: 3, rel: 'nsubj', desc: '6. LEFT: "licked" → "cat" (nsubj), pop "cat" from Stack.' },
+      { act: 'SHIFT', desc: '7. SHIFT "licked" (VBD) from Buffer onto Stack.' },
+      { act: 'SHIFT', desc: '8. SHIFT "her" (PRP$) from Buffer onto Stack.' },
+      { act: 'SHIFT', desc: '9. SHIFT "fluffy" (JJ) from Buffer onto Stack.' },
+      { act: 'LEFT',  head: 7, dep: 6, rel: 'amod',  desc: '10. LEFT: "butt" → "fluffy" (amod), pop "fluffy" from Stack.' },
+      { act: 'LEFT',  head: 7, dep: 5, rel: 'pron',  desc: '11. LEFT: "butt" → "her" (pron), pop "her" from Stack.' },
+      { act: 'RIGHT', head: 4, dep: 7, rel: 'dobj',  desc: '12. RIGHT: "licked" → "butt" (dobj), remove "butt", move "licked" to Buffer front.' },
+      { act: 'SHIFT', desc: '13. SHIFT "licked" (VBD) back onto Stack.' },
+      { act: 'RIGHT', head: 4, dep: 8, rel: 'punct', desc: '14. RIGHT: "licked" → "." (punct), remove ".", move "licked" to Buffer front.' },
+      { act: 'RIGHT', head: 0, dep: 4, rel: 'root',  desc: '15. RIGHT: "ROOT" → "licked" (root), pop ROOT — Parse Complete!' }
+    ];
+
+    function computeState(stepIdx) {
+      let stack = [0];
+      let buffer = [1, 2, 3, 4, 5, 6, 7, 8];
+      let arcs = [];
+      for (let i = 1; i <= stepIdx; i++) {
+        const st = STEPS[i];
+        if (st.act === 'SHIFT') {
+          if (buffer.length > 0) stack.push(buffer.shift());
+        } else if (st.act === 'LEFT') {
+          stack.pop();
+          arcs.push({ head: st.head, dep: st.dep, rel: st.rel });
+        } else if (st.act === 'RIGHT') {
+          const top = stack.pop();
+          buffer.shift();
+          if (i < 15) buffer.unshift(top);
+          arcs.push({ head: st.head, dep: st.dep, rel: st.rel });
+        }
+      }
+      return { stack, buffer, arcs };
+    }
+
+    let curStep = 0;
+    let playing = false;
+    let timer = null;
+    let speed = 900;
+
+    const scrub = document.getElementById('ch3Scrub');
+    const stepVal = document.getElementById('ch3StepVal');
+    const fb = document.getElementById('ch3Feedback');
+    const playBtn = document.getElementById('ch3Play');
+
+    function setStep(s, customMsg = null, msgClass = '') {
+      curStep = Math.max(0, Math.min(15, s));
+      scrub.value = curStep;
+      stepVal.textContent = `${curStep} / 15`;
+      fb.textContent = customMsg || STEPS[curStep].desc;
+      fb.className = 'feedback' + (msgClass ? ' ' + msgClass : '');
+      draw();
+    }
+
+    function stopPlay() {
+      playing = false;
+      clearInterval(timer);
+      playBtn.textContent = '▶ Play';
+    }
+
+    document.getElementById('ch3Prev').addEventListener('click', () => { stopPlay(); setStep(curStep - 1); });
+    document.getElementById('ch3Next').addEventListener('click', () => { stopPlay(); setStep(curStep + 1); });
+    document.getElementById('ch3Reset').addEventListener('click', () => { stopPlay(); setStep(0); });
+    scrub.addEventListener('input', () => { stopPlay(); setStep(parseInt(scrub.value, 10)); });
+    document.getElementById('ch3Speed').addEventListener('input', (e) => {
+      speed = parseInt(e.target.value, 10);
+      document.getElementById('ch3SpeedVal').textContent = (speed / 1000).toFixed(1) + 's';
+      if (playing) { stopPlay(); playBtn.click(); }
+    });
+    playBtn.addEventListener('click', () => {
+      if (playing) { stopPlay(); return; }
+      if (curStep >= 15) curStep = 0;
+      playing = true;
+      playBtn.textContent = '⏸ Pause';
+      timer = setInterval(() => {
+        if (curStep >= 15) { stopPlay(); return; }
+        setStep(curStep + 1);
+      }, speed);
+    });
+
+    // Predict Next Action Practice Mode
+    document.querySelectorAll('[data-predict]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        stopPlay();
+        if (curStep >= 15) {
+          setStep(15, 'Parse is already complete! Click Reset to practice again.', 'ok');
+          return;
+        }
+        const guess = btn.dataset.predict;
+        const expected = STEPS[curStep + 1].act;
+        if (guess === expected) {
+          setStep(curStep + 1, `✓ Correct (${guess})! ` + STEPS[curStep + 1].desc, 'ok');
+        } else {
+          fb.textContent = `✕ Not ${guess} — Look at Stack top & Buffer front. Hint: try ${expected}.`;
+          fb.className = 'feedback err';
+        }
+      });
+    });
+
+    function draw() {
+      const { ctx, w, h } = state;
+      drawGrid(ctx, w, h);
+      const { stack, buffer, arcs } = computeState(curStep);
+
+      // 1. Stack Box (Left)
+      const stX = 24, stY = 26, stW = 128, stH = 175;
+      ctx.fillStyle = 'rgba(19,25,38,0.85)';
+      ctx.strokeStyle = COLORS.purple;
+      ctx.lineWidth = 1.6;
+      roundRect(ctx, stX, stY, stW, stH, 10);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = COLORS.purple;
+      ctx.font = '700 11px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('STACK (LIFO)', stX + stW / 2, stY + 16);
+
+      stack.forEach((id, idx) => {
+        const y = stY + stH - 28 - idx * 28;
+        const isTop = idx === stack.length - 1;
+        ctx.fillStyle = isTop ? 'rgba(56,189,248,0.22)' : COLORS.card;
+        ctx.strokeStyle = isTop ? COLORS.blue : COLORS.border;
+        ctx.lineWidth = isTop ? 2 : 1;
+        roundRect(ctx, stX + 12, y, stW - 24, 23, 6);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '600 11.5px system-ui, sans-serif';
+        ctx.fillText(TOKENS[id].w, stX + stW / 2, y + 15);
+      });
+
+      // 2. Buffer Box (Top-Right)
+      const bfX = 176, bfY = 26, bfW = w - 200, bfH = 72;
+      ctx.fillStyle = 'rgba(19,25,38,0.85)';
+      ctx.strokeStyle = COLORS.blue;
+      ctx.lineWidth = 1.6;
+      roundRect(ctx, bfX, bfY, bfW, bfH, 10);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = COLORS.blue;
+      ctx.font = '700 11px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('BUFFER (FIFO — Front is Leftmost)', bfX + 14, bfY + 18);
+
+      buffer.forEach((id, idx) => {
+        const bx = bfX + 14 + idx * 78;
+        if (bx + 70 > bfX + bfW) return;
+        const isFront = idx === 0;
+        ctx.fillStyle = isFront ? 'rgba(251,191,36,0.2)' : COLORS.card;
+        ctx.strokeStyle = isFront ? COLORS.gold : COLORS.border;
+        ctx.lineWidth = isFront ? 2 : 1;
+        roundRect(ctx, bx, bfY + 30, 70, 28, 6);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '600 11.5px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(TOKENS[id].w, bx + 35, bfY + 48);
+      });
+
+      // 3. Dependency Graph (Bottom)
+      const baseY = h - 54;
+      const padX = Math.max(46, w * 0.06);
+      const spacing = (w - padX * 2) / (TOKENS.length - 1);
+      const xs = TOKENS.map((_, i) => padX + i * spacing);
+
+      // Draw arcs
+      arcs.forEach((arc, idx) => {
+        const isNewest = idx === arcs.length - 1 && curStep > 0;
+        const dist = Math.abs(arc.head - arc.dep);
+        const arcH = 38 + dist * 26;
+        const col = isNewest ? COLORS.green : COLORS.gold;
+        drawCurvedArc(ctx, xs[arc.head], baseY - 22, xs[arc.dep], baseY - 22, arcH, col, arc.rel, false, isNewest);
+      });
+
+      // Draw token nodes
+      TOKENS.forEach((tok, i) => {
+        const x = xs[i];
+        ctx.fillStyle = COLORS.card;
+        ctx.strokeStyle = i === 0 ? COLORS.purple : COLORS.blue;
+        ctx.lineWidth = 1.5;
+        roundRect(ctx, x - 30, baseY - 18, 60, 36, 8);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '600 12.5px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(tok.w, x, baseY + 1);
+        ctx.fillStyle = COLORS.muted;
+        ctx.font = '600 10px ui-monospace, monospace';
+        ctx.fillText(tok.pos, x, baseY + 30);
+      });
+    }
+
+    draw();
+    new ResizeObserver(() => { state = setupCanvas(canvas); draw(); }).observe(canvas.parentElement);
+  }
+
+  /* =========================================================
+     CHAPTER 4: OPEN IE & DISTRIBUTIONAL QUESTION ANSWERING
+     ========================================================= */
+  function initCh4() {
+    const canvas = document.getElementById('ch4Canvas');
+    const vecCanvas = document.getElementById('ch4VecCanvas');
+    if (!canvas || !vecCanvas) return;
+    let state = setupCanvas(canvas);
+    let vecState = setupCanvas(vecCanvas);
+    let activeTriple = 0;
+    let activeQa = 0;
+    let thresh = 0.65;
+    let t = 0;
+
+    const WORDS = ['Obama', 'was', 'president', 'of', 'the', 'United', 'States', 'from', '2009', 'to', '2016'];
+    const ARCS = [
+      { h: 1, d: 0, rel: 'nsubj' },
+      { h: 1, d: 2, rel: 'attr' },
+      { h: 2, d: 3, rel: 'prep' },
+      { h: 3, d: 6, rel: 'pobj' },
+      { h: 6, d: 5, rel: 'amod' },
+      { h: 6, d: 4, rel: 'det' },
+      { h: 2, d: 7, rel: 'prep' },
+      { h: 7, d: 8, rel: 'pobj' },
+      { h: 7, d: 9, rel: 'prep' },
+      { h: 9, d: 10, rel: 'pobj' }
+    ];
+
+    const TRIPLE_PATHS = [
+      [0, 1],             // <Obama, was, president>
+      [0, 1, 2, 3],       // <Obama, was president of, United States>
+      [0, 1, 2, 3, 6, 7], // <Obama, was, president of US from 2009 to 2016>
+      [0, 1, 6, 7, 8, 9]  // <Obama, was president from, 2009 to 2016>
+    ];
+
+    const QA_PRESETS = [
+      { q: 'What was Obama?', tripleIdx: 0, slot: '⟨Obama, was, ?⟩', ans: 'president', cos: 0.96 },
+      { q: 'What was he president of?', tripleIdx: 1, slot: '⟨Obama, was president of, ?⟩', ans: 'United States', cos: 0.94 },
+      { q: 'When was Obama president?', tripleIdx: 3, slot: '⟨Obama, was president from, ?⟩', ans: '2009 to 2016', cos: 0.89 },
+      { q: 'Which country did Obama lead?', tripleIdx: 1, slot: '⟨Obama, was president of, ?⟩ (Paraphrase)', ans: 'United States', cos: 0.72 }
+    ];
+
+    const tBtns = document.querySelectorAll('[data-triple]');
+    const qBtns = document.querySelectorAll('[data-qa]');
+    const threshSlider = document.getElementById('ch4Thresh');
+    const threshVal = document.getElementById('ch4ThreshVal');
+    const qaRes = document.getElementById('ch4QaResult');
+
+    function updateQa() {
+      const qa = QA_PRESETS[activeQa];
+      const pass = qa.cos >= thresh;
+      qaRes.className = 'feedback ' + (pass ? 'ok' : 'err');
+      qaRes.innerHTML = pass
+        ? `✓ Matched: <strong>${qa.slot}</strong> → Answer: <strong>${qa.ans}</strong> (cos θ = ${qa.cos.toFixed(2)} ≥ ${thresh.toFixed(2)})`
+        : `✕ Below Threshold: cos θ = ${qa.cos.toFixed(2)} < ${thresh.toFixed(2)} — No confident KB match.`;
+    }
+
+    tBtns.forEach(b => b.addEventListener('click', () => {
+      activeTriple = parseInt(b.dataset.triple, 10);
+      tBtns.forEach(x => x.classList.toggle('active-green', x === b));
+    }));
+    qBtns.forEach(b => b.addEventListener('click', () => {
+      activeQa = parseInt(b.dataset.qa, 10);
+      activeTriple = QA_PRESETS[activeQa].tripleIdx;
+      qBtns.forEach(x => x.classList.toggle('active', x === b));
+      tBtns.forEach((x, idx) => x.classList.toggle('active-green', idx === activeTriple));
+      updateQa();
+    }));
+    threshSlider.addEventListener('input', () => {
+      thresh = parseFloat(threshSlider.value);
+      threshVal.textContent = thresh.toFixed(2);
+      updateQa();
+    });
+    updateQa();
+
+    function drawMain() {
+      const { ctx, w, h } = state;
+      drawGrid(ctx, w, h);
+      const baseY = h * 0.76;
+      const padX = Math.max(38, w * 0.05);
+      const spacing = (w - padX * 2) / (WORDS.length - 1);
+      const xs = WORDS.map((_, i) => padX + i * spacing);
+      const activeSet = new Set(TRIPLE_PATHS[activeTriple]);
+
+      // ROOT arrow to "was"
+      drawArrow(ctx, xs[1], 24, xs[1], 60, COLORS.gold, 2);
+      ctx.fillStyle = COLORS.gold;
+      ctx.font = '700 11px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('ROOT', xs[1], 18);
+
+      ARCS.forEach((arc, idx) => {
+        const isHi = activeSet.has(idx);
+        const dist = Math.abs(arc.h - arc.d);
+        const arcH = 36 + dist * 22;
+        drawCurvedArc(ctx, xs[arc.h], baseY - 20, xs[arc.d], baseY - 20, arcH, isHi ? COLORS.green : 'rgba(148,163,184,0.35)', arc.rel, false, isHi);
+      });
+
+      WORDS.forEach((word, i) => {
+        const x = xs[i];
+        const isEnt = (i === 0 || i === 2 || i === 5 || i === 6 || i === 8 || i === 10);
+        ctx.fillStyle = COLORS.card;
+        ctx.strokeStyle = isEnt ? COLORS.blue : COLORS.border;
+        ctx.lineWidth = isEnt ? 1.8 : 1.1;
+        const bw = Math.max(48, word.length * 8 + 12);
+        roundRect(ctx, x - bw / 2, baseY - 17, bw, 34, 7);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '600 11.5px system-ui, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(word, x, baseY);
+      });
+    }
+
+    function drawVec() {
+      const { ctx, w, h } = vecState;
+      drawGrid(ctx, w, h, 22);
+      const qa = QA_PRESETS[activeQa];
+      const ox = 46, oy = h - 34, len = Math.min(w - 110, h - 60);
+      const theta = Math.acos(qa.cos);
+
+      // Axes
+      drawArrow(ctx, ox, oy, ox + len + 25, oy, 'rgba(148,163,184,0.35)', 1.2);
+      drawArrow(ctx, ox, oy, ox, oy - len - 10, 'rgba(148,163,184,0.35)', 1.2);
+
+      // Relation vector (gold, along 15 deg)
+      const baseAng = 0.22;
+      const rx = ox + Math.cos(baseAng) * len;
+      const ry = oy - Math.sin(baseAng) * len;
+      drawArrow(ctx, ox, oy, rx, ry, COLORS.gold, 2.5);
+
+      // Question vector (purple, baseAng + theta)
+      const qAng = baseAng + theta;
+      const qx = ox + Math.cos(qAng) * len;
+      const qy = oy - Math.sin(qAng) * len;
+      drawArrow(ctx, ox, oy, qx, qy, COLORS.purple, 2.5);
+
+      // Angle arc
+      ctx.strokeStyle = qa.cos >= thresh ? COLORS.green : COLORS.red;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(ox, oy, 38, -qAng, -baseAng);
+      ctx.stroke();
+
+      ctx.fillStyle = COLORS.gold;
+      ctx.font = '600 11px ui-monospace, monospace';
+      ctx.fillText('v_r (KB Relation)', rx - 10, ry + 14);
+      ctx.fillStyle = COLORS.purple;
+      ctx.fillText('v_q (Question)', qx + 6, qy - 6);
+      ctx.fillStyle = qa.cos >= thresh ? COLORS.green : COLORS.red;
+      ctx.font = '700 12px ui-monospace, monospace';
+      ctx.fillText(`cos(θ) = ${qa.cos.toFixed(2)}`, w - 125, 24);
+    }
+
+    function loop() { t += 0.016; drawMain(); drawVec(); requestAnimationFrame(loop); }
+    drawMain(); drawVec();
+    requestAnimationFrame(loop);
+    new ResizeObserver(() => { state = setupCanvas(canvas); drawMain(); }).observe(canvas.parentElement);
+    new ResizeObserver(() => { vecState = setupCanvas(vecCanvas); drawVec(); }).observe(vecCanvas.parentElement);
+  }
+
+  /* =========================================================
+     CHAPTER 5: SEMANTIC FRAMES, EVENTS & WORLD-STATE REASONING
+     ========================================================= */
+  function initCh5() {
+    const canvas = document.getElementById('ch5Canvas');
+    if (!canvas) return;
+    let state = setupCanvas(canvas);
+    let activeFrame = 'revenge';
+    let timeVal = 1.0;
+    let animating = false;
+    let triggerWord = 'get back at';
+    let sendSyntax = 'np-v-np-pp';
+    let sendTheme = 'book';
+
+    const timeSlider = document.getElementById('ch5Time');
+    const timeLabel = document.getElementById('ch5TimeVal');
+    const playBtn = document.getElementById('ch5PlayBtn');
+    const subControls = document.getElementById('ch5SubControls');
+    const frameBtns = document.querySelectorAll('[data-frame]');
+
+    function renderSubControls() {
+      if (activeFrame === 'revenge') {
+        subControls.innerHTML = `
+          <span class="ctrl-label">Trigger:</span>
+          <button class="btn ${triggerWord==='get back at'?'active-gold':''}" data-trig="get back at">"get back at"</button>
+          <button class="btn ${triggerWord==='retaliate'?'active-gold':''}" data-trig="retaliate">"retaliate"</button>
+          <button class="btn ${triggerWord==='avenge'?'active-gold':''}" data-trig="avenge">"avenge"</button>
+        `;
+        subControls.querySelectorAll('[data-trig]').forEach(b => b.addEventListener('click', () => {
+          triggerWord = b.dataset.trig;
+          renderSubControls();
+        }));
+        document.getElementById('ch5Why').textContent = 'Jane caused the cat\'s death';
+        document.getElementById('ch5Pre').textContent = 'Injury (dead cat) inflicted on Sally';
+        document.getElementById('ch5Post').textContent = 'Sally seeks punishment against Jane';
+      } else if (activeFrame === 'send') {
+        subControls.innerHTML = `
+          <span class="ctrl-label">Syntax:</span>
+          <button class="btn ${sendSyntax==='np-v-np-pp'?'active-gold':''}" data-syn="np-v-np-pp">sent the ${sendTheme} to Jane</button>
+          <button class="btn ${sendSyntax==='np-v-np-np'?'active-gold':''}" data-syn="np-v-np-np">sent Jane the ${sendTheme}</button>
+          <button class="btn ${sendTheme==='book'?'active':''}" data-thm="book">Concrete: book</button>
+          <button class="btn ${sendTheme==='message'?'active':''}" data-thm="message">Abstract: message</button>
+        `;
+        subControls.querySelectorAll('[data-syn]').forEach(b => b.addEventListener('click', () => { sendSyntax = b.dataset.syn; renderSubControls(); }));
+        subControls.querySelectorAll('[data-thm]').forEach(b => b.addEventListener('click', () => { sendTheme = b.dataset.thm; renderSubControls(); }));
+        document.getElementById('ch5Why').textContent = 'Agent (Sally) initiates transfer';
+        document.getElementById('ch5Pre').textContent = `location(${sendTheme}) = Sally + channel`;
+        document.getElementById('ch5Post').textContent = `location(${sendTheme}) = Jane`;
+      } else {
+        subControls.innerHTML = `<span class="pill pill-gold">Commercial Exchange Frame</span>`;
+        document.getElementById('ch5Why').textContent = 'Exchange of possession for value';
+        document.getElementById('ch5Pre').textContent = 'Seller has(before) Possession';
+        document.getElementById('ch5Post').textContent = 'Recipient has(after) Possession';
+      }
+    }
+
+    frameBtns.forEach(b => b.addEventListener('click', () => {
+      activeFrame = b.dataset.frame;
+      frameBtns.forEach(x => x.classList.toggle('active-purple', x === b));
+      renderSubControls();
+    }));
+    timeSlider.addEventListener('input', () => {
+      timeVal = parseFloat(timeSlider.value);
+      timeLabel.textContent = 't = ' + timeVal.toFixed(1);
+    });
+    playBtn.addEventListener('click', () => {
+      animating = !animating;
+      playBtn.textContent = animating ? '⏸ Pause' : '▶ Animate';
+    });
+    renderSubControls();
+
+    function drawNode(ctx, x, y, title, sub, color, glow = false) {
+      ctx.save();
+      if (glow) { ctx.shadowColor = color; ctx.shadowBlur = 16; }
+      ctx.fillStyle = COLORS.card;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      roundRect(ctx, x - 78, y - 26, 156, 52, 12);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '700 12.5px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(title, x, y - 4);
+      ctx.fillStyle = color;
+      ctx.font = '600 10.5px ui-monospace, monospace';
+      ctx.fillText(sub, x, y + 14);
+      ctx.restore();
+    }
+
+    function draw() {
+      const { ctx, w, h } = state;
+      drawGrid(ctx, w, h);
+
+      // Timeline phase banner
+      const phaseTxt = timeVal < 0.7 ? 't = 0 · Preconditions (Before Event)' : (timeVal < 1.4 ? 't = 1 · Event Trigger Active' : 't = 2 · Implied Postconditions (After Event)');
+      ctx.fillStyle = COLORS.gold;
+      ctx.font = '700 12.5px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(phaseTxt, w / 2, 26);
+
+      if (activeFrame === 'revenge') {
+        const cx = w / 2, cy = h / 2 + 12;
+        const leftX = w * 0.22, rightX = w * 0.78;
+
+        // Sentence banner
+        ctx.fillStyle = COLORS.muted;
+        ctx.font = '500 13px system-ui, sans-serif';
+        ctx.fillText(`"Sally wanted to [${triggerWord}] Jane after her cat died."`, cx, 54);
+
+        // Hidden causal link (Jane -> Dead Cat)
+        drawArrow(ctx, rightX - 78, cy - 35, cx + 78, cy - 60, COLORS.red, 2.2);
+        ctx.fillStyle = COLORS.red;
+        ctx.font = '600 11px ui-monospace, monospace';
+        ctx.fillText('INFERRED: caused', (rightX + cx) / 2, cy - 64);
+
+        // Punishment link (Sally -> Jane)
+        if (timeVal >= 1.0) {
+          drawArrow(ctx, leftX + 78, cy + 16, rightX - 78, cy + 16, COLORS.gold, 2.4);
+          ctx.fillStyle = COLORS.gold;
+          ctx.fillText(`Punishment (${triggerWord})`, cx, cy + 36);
+        }
+
+        drawNode(ctx, leftX, cy, 'Avenger / Injured', 'Sally', COLORS.blue, timeVal >= 1.0);
+        drawNode(ctx, cx, cy - 68, 'Injury (Trigger)', 'Dead Cat', COLORS.red, timeVal < 1.0);
+        drawNode(ctx, rightX, cy, 'Offender', 'Jane', COLORS.purple, timeVal >= 1.4);
+      } else if (activeFrame === 'send') {
+        const cx = w / 2, cy = h / 2 + 20;
+        const leftX = w * 0.22, rightX = w * 0.78;
+        const sent = sendSyntax === 'np-v-np-pp' ? `"Sally sent the ${sendTheme} to Jane."` : `"Sally sent Jane the ${sendTheme}."`;
+        ctx.fillStyle = COLORS.muted;
+        ctx.font = '500 13px system-ui, sans-serif';
+        ctx.fillText(`VerbNet SEND · ${sent}`, cx, 54);
+
+        const p = Math.min(1, Math.max(0, timeVal / 2));
+        const tx = leftX + (rightX - leftX) * p;
+        const ty = cy - Math.sin(p * Math.PI) * 85;
+
+        ctx.strokeStyle = 'rgba(251,191,36,0.35)';
+        ctx.setLineDash([6, 5]);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(leftX, cy);
+        ctx.quadraticCurveTo(cx, cy - 170, rightX, cy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        drawNode(ctx, leftX, cy, 'Agent: Sally', timeVal < 1 ? `has(${sendTheme})` : 'sent', COLORS.blue, timeVal < 0.7);
+        drawNode(ctx, rightX, cy, 'Recipient: Jane', timeVal > 1.4 ? `has(${sendTheme})` : 'waiting', COLORS.green, timeVal > 1.4);
+        drawNode(ctx, tx, ty, `Theme: ${sendTheme}`, sendTheme === 'book' ? 'Concrete' : 'Abstract', COLORS.gold, true);
+      } else {
+        const cx = w / 2, cy = h / 2 + 24;
+        const leftX = w * 0.22, rightX = w * 0.78;
+        const p = Math.min(1, Math.max(0, timeVal / 2));
+
+        drawArrow(ctx, cx, 78, leftX + 20, cy - 30, COLORS.purple, 1.8);
+        drawArrow(ctx, cx, 78, rightX - 20, cy - 30, COLORS.purple, 1.8);
+        drawNode(ctx, cx, 72, 'Frame: SELL', 'Commercial Exchange', COLORS.purple, true);
+
+        const px = leftX + (rightX - leftX) * p;
+        drawNode(ctx, leftX, cy, 'Seller', p < 0.5 ? 'has (before)' : 'transferred', COLORS.blue, p < 0.5);
+        drawNode(ctx, rightX, cy, 'Recipient', p > 0.5 ? 'has (after)' : 'buyer', COLORS.green, p > 0.5);
+        drawNode(ctx, px, cy + 88, 'Possession', 'Item of Value', COLORS.gold, true);
+      }
+    }
+
+    function loop() {
+      if (animating) {
+        timeVal = (timeVal + 0.012) % 2.02;
+        timeSlider.value = timeVal;
+        timeLabel.textContent = 't = ' + timeVal.toFixed(1);
+      }
+      draw();
+      requestAnimationFrame(loop);
+    }
+    draw();
+    requestAnimationFrame(loop);
+    new ResizeObserver(() => { state = setupCanvas(canvas); draw(); }).observe(canvas.parentElement);
+  }
+
+  /* =========================================================
+     ISOLATED INITIALIZATION ON DOMCONTENTLOADED
+     ========================================================= */
+  document.addEventListener('DOMContentLoaded', () => {
+    try { initHero(); } catch (e) { console.error('Hero init error:', e); }
+    try { initCh1(); } catch (e) { console.error('Ch1 init error:', e); }
+    try { initCh2(); } catch (e) { console.error('Ch2 init error:', e); }
+    try { initCh3(); } catch (e) { console.error('Ch3 init error:', e); }
+    try { initCh4(); } catch (e) { console.error('Ch4 init error:', e); }
+    try { initCh5(); } catch (e) { console.error('Ch5 init error:', e); }
+  });
+})();
+</script>
+</body>
+</html>

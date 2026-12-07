@@ -1,0 +1,2386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Semantics, TF-IDF &amp; Word2Vec — Interactive Visual Explainer</title>
+<style>
+  :root {
+    --bg-page: #0b0e14;
+    --bg-card: #131926;
+    --bg-card-alt: #171f30;
+    --bg-input: #0e1420;
+    --border-subtle: #1f2937;
+    --border-accent: #2c3a4f;
+    --text-main: #e5e7eb;
+    --text-muted: #9ca3af;
+    --text-dim: #6b7280;
+
+    /* Semantic Color System */
+    --c-cyan: #38bdf8;
+    --c-gold: #fbbf24;
+    --c-emerald: #34d399;
+    --c-coral: #fb7185;
+    --c-violet: #a78bfa;
+
+    --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-serif: "Cambria Math", "STIX Two Math", Georgia, "Times New Roman", serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg-page);
+    color: var(--text-main);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+  }
+
+  body {
+    background-color: var(--bg-page);
+    overflow-x: hidden;
+  }
+
+  /* Semantic Text Classes */
+  .t-cyan { color: var(--c-cyan); }
+  .t-gold { color: var(--c-gold); }
+  .t-emerald { color: var(--c-emerald); }
+  .t-coral { color: var(--c-coral); }
+  .t-violet { color: var(--c-violet); }
+  .t-muted { color: var(--text-muted); }
+
+  /* Sticky Navigation */
+  .navbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(11, 14, 20, 0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .nav-inner {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0.75rem 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .nav-brand {
+    font-weight: 700;
+    font-size: 0.95rem;
+    letter-spacing: 0.03em;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    text-decoration: none;
+  }
+
+  .nav-brand-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--c-cyan);
+    box-shadow: 0 0 10px var(--c-cyan);
+  }
+
+  .nav-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .nav-links a {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 0.82rem;
+    font-weight: 500;
+    padding: 0.35rem 0.65rem;
+    border-radius: 6px;
+    transition: color 0.2s, background 0.2s;
+  }
+
+  .nav-links a:hover,
+  .nav-links a.active {
+    color: var(--text-main);
+    background: rgba(56, 189, 248, 0.12);
+  }
+
+  .progress-track {
+    width: 100%;
+    height: 3px;
+    background: #141b29;
+  }
+
+  .progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--c-cyan), var(--c-violet), var(--c-gold), var(--c-emerald));
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
+    transition: width 0.08s linear;
+  }
+
+  /* Main Container */
+  .container {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 1.5rem 1.25rem 4rem;
+  }
+
+  /* Color Legend Bar */
+  .legend-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem 1.25rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    padding: 0.75rem 1.25rem;
+    margin-bottom: 2rem;
+    font-size: 0.82rem;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--text-muted);
+  }
+
+  .legend-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* Hero Section */
+  .hero {
+    background: radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.07), transparent 45%),
+                radial-gradient(circle at 80% 70%, rgba(251, 191, 36, 0.06), transparent 45%),
+                var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+    padding: 2rem;
+    margin-bottom: 3rem;
+  }
+
+  .hero-kicker {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--c-cyan);
+    margin-bottom: 0.5rem;
+  }
+
+  .hero h1 {
+    font-size: clamp(1.75rem, 3.6vw, 2.75rem);
+    font-weight: 800;
+    line-height: 1.18;
+    margin-bottom: 0.85rem;
+    letter-spacing: -0.02em;
+  }
+
+  .hero-question {
+    font-size: clamp(1.05rem, 1.8vw, 1.3rem);
+    color: var(--c-gold);
+    font-style: italic;
+    font-family: var(--font-serif);
+    margin-bottom: 1.5rem;
+    padding-left: 1rem;
+    border-left: 3px solid var(--c-gold);
+  }
+
+  /* Chapter Cards */
+  .chapter {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+    padding: 2rem;
+    margin-bottom: 2.75rem;
+    scroll-margin-top: 76px;
+  }
+
+  .chapter-header {
+    display: flex;
+    align-items: baseline;
+    gap: 0.85rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.85rem;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .chapter-num {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--c-cyan);
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+  }
+
+  .chapter h2 {
+    font-size: clamp(1.35rem, 2.4vw, 1.85rem);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .flow-label {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .flow-label::before {
+    content: "";
+    display: inline-block;
+    width: 14px;
+    height: 2px;
+    background: var(--c-violet);
+  }
+
+  .intuition-box {
+    background: var(--bg-card-alt);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    padding: 1.15rem 1.35rem;
+    margin-bottom: 1.35rem;
+    color: #d1d5db;
+    font-size: 0.96rem;
+  }
+
+  .intuition-box p + p {
+    margin-top: 0.65rem;
+  }
+
+  /* Pure HTML/CSS Math Typography */
+  .eq-panel {
+    background: #0d121d;
+    border: 1px solid var(--border-accent);
+    border-radius: 12px;
+    padding: 1.15rem 1.35rem;
+    margin-bottom: 1.4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .eq-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .math {
+    font-family: var(--font-serif);
+    font-size: 1.18rem;
+    line-height: 1.5;
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+
+  .math i {
+    font-style: italic;
+  }
+
+  .math sub, .math sup {
+    font-size: 0.72em;
+    line-height: 0;
+  }
+
+  .frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    margin: 0 0.25rem;
+    font-size: 0.92em;
+  }
+
+  .frac .num {
+    border-bottom: 1.5px solid #9ca3af;
+    padding: 0 0.3rem 0.1rem;
+    text-align: center;
+  }
+
+  .frac .den {
+    padding: 0.12rem 0.3rem 0;
+    text-align: center;
+  }
+
+  .vec {
+    position: relative;
+    display: inline-block;
+    font-style: italic;
+    padding-top: 0.1em;
+  }
+
+  .vec::before {
+    content: "→";
+    position: absolute;
+    top: -0.58em;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.62em;
+    font-style: normal;
+    line-height: 1;
+  }
+
+  .live-readout {
+    font-family: var(--font-mono);
+    font-size: 0.86rem;
+    background: rgba(52, 211, 153, 0.08);
+    border: 1px solid rgba(52, 211, 153, 0.25);
+    padding: 0.45rem 0.8rem;
+    border-radius: 8px;
+    color: var(--text-main);
+  }
+
+  /* Canvas Wrappers (Guaranteed Non-Zero Height) */
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    height: 360px;
+    background: var(--bg-page);
+    border: 1px solid var(--border-accent);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 1rem;
+  }
+
+  .canvas-wrap.tall {
+    height: 410px;
+  }
+
+  .canvas-wrap.hero-canvas {
+    height: 340px;
+  }
+
+  .canvas-wrap canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Controls */
+  .controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.85rem 1.25rem;
+    background: var(--bg-card-alt);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    padding: 0.9rem 1.15rem;
+    margin-bottom: 1rem;
+  }
+
+  .control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 155px;
+    flex: 1 1 170px;
+  }
+
+  .control-group label {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--c-cyan);
+    cursor: pointer;
+    height: 6px;
+    background: #1f2937;
+    border-radius: 4px;
+  }
+
+  .btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    align-items: center;
+  }
+
+  .btn {
+    background: var(--bg-input);
+    color: var(--text-main);
+    border: 1px solid var(--border-accent);
+    border-radius: 8px;
+    padding: 0.45rem 0.85rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    font-family: var(--font-sans);
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+
+  .btn:hover {
+    border-color: var(--c-cyan);
+    background: rgba(56, 189, 248, 0.12);
+  }
+
+  .btn.active {
+    background: rgba(56, 189, 248, 0.2);
+    border-color: var(--c-cyan);
+    color: var(--c-cyan);
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+  }
+
+  .btn.gold.active {
+    background: rgba(251, 191, 36, 0.18);
+    border-color: var(--c-gold);
+    color: var(--c-gold);
+    box-shadow: 0 0 12px rgba(251, 191, 36, 0.25);
+  }
+
+  .btn.emerald.active {
+    background: rgba(52, 211, 153, 0.18);
+    border-color: var(--c-emerald);
+    color: var(--c-emerald);
+  }
+
+  .btn.violet.active {
+    background: rgba(167, 139, 250, 0.18);
+    border-color: var(--c-violet);
+    color: var(--c-violet);
+  }
+
+  /* Interactive Sentence Bar (Ch 4) */
+  .sentence-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    padding: 0.85rem 1rem;
+    background: #0d121d;
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    margin-bottom: 1rem;
+    align-items: center;
+  }
+
+  .token-chip {
+    padding: 0.35rem 0.65rem;
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.86rem;
+    background: #161e2e;
+    border: 1px solid #263248;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+
+  .token-chip:hover {
+    border-color: var(--c-cyan);
+    color: var(--text-main);
+  }
+
+  .token-chip.center-tok {
+    background: rgba(56, 189, 248, 0.22);
+    border-color: var(--c-cyan);
+    color: #fff;
+    font-weight: 700;
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+  }
+
+  .token-chip.context-tok {
+    background: rgba(167, 139, 250, 0.18);
+    border-color: var(--c-violet);
+    color: var(--c-violet);
+    font-weight: 600;
+  }
+
+  /* Retrieval Test Box (Ch 5) */
+  .retrieval-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 0.85rem;
+    margin-top: 0.85rem;
+  }
+
+  .retrieval-card {
+    background: #0d121d;
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    font-size: 0.85rem;
+  }
+
+  .retrieval-card.winner {
+    border-color: rgba(52, 211, 153, 0.55);
+    background: rgba(52, 211, 153, 0.06);
+  }
+
+  .score-bar-bg {
+    width: 100%;
+    height: 8px;
+    background: #1f2937;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 0.45rem;
+  }
+
+  .score-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.35s ease;
+  }
+
+  /* Synthesis Matrix Table */
+  .table-wrap {
+    overflow-x: auto;
+    border-radius: 12px;
+    border: 1px solid var(--border-subtle);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+    min-width: 760px;
+  }
+
+  thead th {
+    background: #0e1420;
+    color: var(--text-main);
+    text-align: left;
+    padding: 0.9rem 1rem;
+    font-weight: 700;
+    border-bottom: 1px solid var(--border-accent);
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  tbody td {
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--border-subtle);
+    vertical-align: top;
+    color: #d1d5db;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  tbody tr:hover {
+    background: rgba(56, 189, 248, 0.04);
+  }
+
+  .footer-note {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 0.82rem;
+    margin-top: 2rem;
+  }
+
+  @media (max-width: 680px) {
+    .chapter, .hero {
+      padding: 1.25rem;
+    }
+    .canvas-wrap {
+      height: 300px;
+    }
+    .canvas-wrap.tall {
+      height: 350px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- Sticky Navigation -->
+<nav class="navbar">
+  <div class="nav-inner">
+    <a href="index.html" class="nav-brand" title="Back to CS 7650 Course Index">
+      <span class="nav-brand-dot"></span>
+      <span>NLP Semantics &amp; Word2Vec</span>
+    </a>
+    <div class="nav-links" id="navLinks">
+      <a href="#hero">Hero</a>
+      <a href="#ch1">1. TF-IDF</a>
+      <a href="#ch2">2. Cosine &amp; Retrieval</a>
+      <a href="#ch3">3. Embedding Layer</a>
+      <a href="#ch4">4. Word2Vec</a>
+      <a href="#ch5">5. Analogies &amp; Docs</a>
+      <a href="#matrix">Matrix</a>
+    </div>
+  </div>
+  <div class="progress-track">
+    <div class="progress-bar" id="scrollProgress"></div>
+  </div>
+</nav>
+
+<main class="container">
+
+  <!-- Semantic Color Legend -->
+  <div class="legend-bar" aria-label="Semantic Color Legend">
+    <div class="legend-item">
+      <span class="legend-swatch" style="background:var(--c-cyan);box-shadow:0 0 8px var(--c-cyan)"></span>
+      <span><strong class="t-cyan">Cyan:</strong> Words, Tokens, One-Hot / Query (<i>w</i>, <i>q</i>, <i>e<sub>i</sub></i>)</span>
+    </div>
+    <div class="legend-item">
+      <span class="legend-swatch" style="background:var(--c-gold);box-shadow:0 0 8px var(--c-gold)"></span>
+      <span><strong class="t-gold">Gold:</strong> Dense Embeddings, Matrix <i>W</i>, Latent Dim <i>d</i></span>
+    </div>
+    <div class="legend-item">
+      <span class="legend-swatch" style="background:var(--c-emerald);box-shadow:0 0 8px var(--c-emerald)"></span>
+      <span><strong class="t-emerald">Emerald:</strong> Cosine Alignment, TF-IDF Relevance, Optimal Match</span>
+    </div>
+    <div class="legend-item">
+      <span class="legend-swatch" style="background:var(--c-coral);box-shadow:0 0 8px var(--c-coral)"></span>
+      <span><strong class="t-coral">Coral:</strong> Loss, Orthogonality Gaps, Stop-Words, Subtraction</span>
+    </div>
+    <div class="legend-item">
+      <span class="legend-swatch" style="background:var(--c-violet);box-shadow:0 0 8px var(--c-violet)"></span>
+      <span><strong class="t-violet">Violet:</strong> Vocab |<i>V</i>|, Corpus |<i>D</i>|, Window <i>k</i>, Probabilities <i>P</i></span>
+    </div>
+  </div>
+
+  <!-- HERO SECTION -->
+  <section class="hero" id="hero">
+    <div class="hero-kicker">Module 5 · Interactive Mathematical Visual Explainer</div>
+    <h1>From Sparse One-Hot Axes to Continuous Semantic Geometry</h1>
+    <div class="hero-question">
+      “How do we teach a neural network what words and documents actually mean?”
+    </div>
+    <p style="color:var(--text-muted);font-size:0.95rem;margin-bottom:1.25rem;max-width:860px">
+      <strong class="t-cyan">Semantics</strong> is <em>what words and phrases mean</em>. Because neural networks only see arbitrary sparse one-hot vectors, they do not inherently know what any word means—and, by extension, do not know what an entire document is about. This module traces how we move from statistical word weighting (<strong class="t-emerald">TF-IDF</strong>) to learned geometric meaning (<strong class="t-gold">Word2Vec embeddings</strong>).
+    </p>
+    <div class="canvas-wrap hero-canvas">
+      <canvas id="heroCanvas" width="1100" height="340"></canvas>
+    </div>
+    <div class="controls-bar" style="margin-bottom:0">
+      <div class="btn-group">
+        <button class="btn active" id="heroPlayBtn">Pause Morph</button>
+        <button class="btn gold" id="heroSparseBtn">Snap: Sparse Axes</button>
+        <button class="btn emerald" id="heroDenseBtn">Snap: Dense Space</button>
+      </div>
+      <div class="control-group" style="max-width:300px">
+        <label><span>Space Morph Progress</span><span id="heroMorphVal" class="t-gold">0%</span></label>
+        <input type="range" id="heroMorphSlider" min="0" max="100" value="50">
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 1: TF-IDF -->
+  <section class="chapter" id="ch1">
+    <div class="chapter-header">
+      <span class="chapter-num">CHAPTER 01</span>
+      <h2>From Multi-Hot to TF-IDF (Word Importance in Documents)</h2>
+    </div>
+
+    <div class="flow-label">1. Intuition</div>
+    <div class="intuition-box">
+      <p>
+        <strong>Semantics</strong> is <em>what words and phrases mean</em>, yet neural networks start with words as meaningless <span class="t-cyan">one-hot vectors</span>—and therefore cannot tell what a document is about either. A <span class="t-cyan">Multi-Hot vector</span> represents a document by putting a <code>1</code> in every vocabulary slot that appears in the text (e.g., <em>"Star Trek is an American science fiction media franchise..."</em>).
+      </p>
+      <p>
+        The flaw: Multi-Hot places equal weight on rare topic words (<span class="t-emerald">"trek"</span>, <span class="t-emerald">"enterprise"</span>) and ubiquitous stop-words (<span class="t-coral">"the"</span>, <span class="t-coral">"is"</span>, <span class="t-coral">"an"</span>). <strong>TF-IDF</strong> fixes this by multiplying dampened <strong>Term Frequency</strong> (how often <i class="t-cyan">w</i> appears in document <i>d</i>) by <strong>Inverse Document Frequency</strong> (how rare <i class="t-cyan">w</i> is across the corpus <span class="t-violet"><i>D</i></span>). Notice the <strong>IDF asymptote edge case</strong>: as a common word appears in nearly every document (<span class="t-coral">count(<i>w</i>, <i>D</i>) → |<i>D</i>|</span>), the ratio <span class="t-violet">(1 + |<i>D</i>|) / (1 + count(<i>w</i>, <i>D</i>)) → 1</span>, so <code>log(1) + 1 = 1</code>—meaning IDF smoothly floors at a <strong>minimum of 1</strong> rather than collapsing to zero.
+      </p>
+    </div>
+
+    <div class="flow-label">2. Color-Coded Equations</div>
+    <div class="eq-panel">
+      <div class="eq-row">
+        <div class="math">
+          <span class="t-emerald">TF</span>(<i class="t-cyan">w</i>, <i>d</i>) = log( 1 + <span class="t-cyan">freq(<i>w</i>, <i>d</i>)</span> )
+          <span style="font-size:0.78rem;color:var(--text-dim);margin-left:0.5rem;font-family:var(--font-sans)">(grows slowly; does not strictly asymptote to 1)</span>
+        </div>
+        <div class="live-readout" id="ch1TfReadout">TF = 1.946</div>
+      </div>
+      <div class="eq-row">
+        <div class="math">
+          <span class="t-coral">IDF</span>(<i class="t-cyan">w</i>, <i class="t-violet">D</i>) = log
+          <span style="font-size:1.35em;margin:0 0.1rem">(</span>
+          <span class="frac">
+            <span class="num">1 + <span class="t-violet">|<i>D</i>|</span></span>
+            <span class="den">1 + <span class="t-coral">count(<i>w</i>, <i>D</i>)</span></span>
+          </span>
+          <span style="font-size:1.35em;margin:0 0.1rem">)</span>
+          + 1
+        </div>
+        <div class="live-readout" id="ch1IdfReadout">IDF = 4.526</div>
+      </div>
+      <div class="eq-row">
+        <div class="math">
+          <span class="t-emerald">TFIDF</span>(<i class="t-cyan">w</i>, <i>d</i>, <i class="t-violet">D</i>) = <span class="t-emerald">TF</span>(<i class="t-cyan">w</i>, <i>d</i>) · <span class="t-coral">IDF</span>(<i class="t-cyan">w</i>, <i class="t-violet">D</i>)
+        </div>
+        <div class="live-readout" id="ch1TotalReadout" style="border-color:rgba(52,211,153,0.5);color:var(--c-emerald);font-weight:700">TF-IDF = 8.807</div>
+      </div>
+    </div>
+
+    <div class="flow-label">3. Interactive Simulation</div>
+    <div class="controls-bar">
+      <div class="btn-group" id="ch1Presets">
+        <button class="btn active" data-word="trek" data-freq="6" data-count="2" data-d="100">"trek"</button>
+        <button class="btn" data-word="enterprise" data-freq="4" data-count="4" data-d="100">"enterprise"</button>
+        <button class="btn" data-word="star" data-freq="8" data-count="12" data-d="100">"star"</button>
+        <button class="btn" data-word="american" data-freq="3" data-count="45" data-d="100">"american"</button>
+        <button class="btn" data-word="the" data-freq="18" data-count="99" data-d="100">"the"</button>
+      </div>
+      <div class="control-group">
+        <label><span>freq(<i class="t-cyan">w</i>, <i>d</i>)</span><span id="ch1FreqVal" class="t-cyan">6</span></label>
+        <input type="range" id="ch1Freq" min="0" max="20" value="6">
+      </div>
+      <div class="control-group">
+        <label><span>count(<i class="t-cyan">w</i>, <i class="t-violet">D</i>)</span><span id="ch1CountVal" class="t-coral">2</span></label>
+        <input type="range" id="ch1Count" min="0" max="100" value="2">
+      </div>
+      <div class="control-group">
+        <label><span>Corpus Size <i class="t-violet">|D|</i></span><span id="ch1DVal" class="t-violet">100</span></label>
+        <input type="range" id="ch1D" min="10" max="200" value="100">
+      </div>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="ch1Canvas" width="1100" height="360"></canvas>
+    </div>
+  </section>
+
+  <!-- CHAPTER 2: COSINE SIMILARITY & RETRIEVAL -->
+  <section class="chapter" id="ch2">
+    <div class="chapter-header">
+      <span class="chapter-num">CHAPTER 02</span>
+      <h2>Vector Distance, Cosine Similarity &amp; Matrix Retrieval</h2>
+    </div>
+
+    <div class="flow-label">1. Intuition</div>
+    <div class="intuition-box">
+      <p>
+        Given two vectorized phrases, how do we measure similarity? <span class="t-coral">Euclidean distance</span> (<i>d</i> = √2) only measures straight-line separation, whereas <span class="t-emerald">Cosine Similarity</span> measures the angle <i>θ</i> between directions: <code>"hello friend"</code> (1, 1, 0) vs. <code>"hi friend"</code> (1, 0, 1) yields <span class="t-emerald">cos(60°) = 0.5</span>.
+      </p>
+      <p>
+        For document retrieval, we multiply a normalized query <span class="t-cyan"><i>q</i></span> (1 × <span class="t-violet">|<i>V</i>|</span>) by a stacked normalized document matrix <span class="t-violet"><i>M</i><sup>ᵀ</sup></span> to score every document in one pass, then take <span class="t-emerald">argmax</span> for the single best match—or <span class="t-emerald">top-<i>k</i></span> to return multiple ranked documents. Yet in sparse one-hot space, synonyms <code>"hello"</code> (1, 0) and <code>"hi"</code> (0, 1) remain orthogonal (<span class="t-coral">cos(90°) = 0.0</span>) and require huge <span class="t-violet">|<i>V</i>|</span>-length vectors.
+      </p>
+    </div>
+
+    <div class="flow-label">2. Color-Coded Equations</div>
+    <div class="eq-panel">
+      <div class="eq-row">
+        <div class="math">
+          <span class="t-coral">‖<span class="vec">a</span> − <span class="vec">b</span>‖</span> = √( ∑<sub><i>i</i></sub> (<i>a<sub>i</sub></i> − <i>b<sub>i</sub></i>)<sup>2</sup> )
+        </div>
+        <div class="live-readout" id="ch2DistReadout" style="border-color:rgba(251,113,133,0.4);color:var(--c-coral)">d = 1.414 (√2)</div>
+      </div>
+      <div class="eq-row">
+        <div class="math">
+          <span class="t-emerald">cos</span>(<span class="vec t-cyan">a</span>, <span class="vec t-gold">b</span>) =
+          <span class="frac">
+            <span class="num"><span class="vec t-cyan">a</span> · <span class="vec t-gold">b</span></span>
+            <span class="den">‖<span class="vec t-cyan">a</span>‖ · ‖<span class="vec t-gold">b</span>‖</span>
+          </span>
+        </div>
+        <div class="live-readout" id="ch2CosReadout" style="border-color:rgba(52,211,153,0.45);color:var(--c-emerald);font-weight:700">cos(90.0°) = 0.000</div>
+      </div>
+      <div class="eq-row">
+        <div class="math">
+          <span class="t-emerald">scores</span> = <span class="t-cyan"><i>q</i></span> · <span class="t-violet"><i>M</i><sup>ᵀ</sup></span>, &nbsp;&nbsp;
+          <span class="t-emerald">best_doc</span> = <span class="t-emerald">argmax</span>(<span class="t-emerald">scores</span>) &nbsp;<span style="font-size:0.85rem;color:var(--text-muted)">(or <span class="t-emerald">top-<i>k</i></span>(<span class="t-emerald">scores</span>) for multiple ranked matches)</span>
+        </div>
+        <div class="live-readout" id="ch2ArgmaxReadout">Winner: Doc 1 (Star Trek)</div>
+      </div>
+    </div>
+
+    <div class="flow-label">3. Interactive Simulation</div>
+    <div class="controls-bar">
+      <div class="btn-group" id="ch2Modes">
+        <button class="btn active" data-mode="onehot">1. One-Hot Synonyms ("hello" ⊥ "hi")</button>
+        <button class="btn" data-mode="multihot">2. Multi-Hot Phrases (60° → 0.5)</button>
+        <button class="btn emerald" data-mode="dense">3. Dense Embedding (0.989)</button>
+      </div>
+      <div class="control-group">
+        <label><span>Angle <i>θ</i> between <span class="vec t-cyan">a</span> &amp; <span class="vec t-gold">b</span></span><span id="ch2AngleVal" class="t-gold">90°</span></label>
+        <input type="range" id="ch2AngleSlider" min="0" max="180" value="90">
+      </div>
+    </div>
+    <div class="canvas-wrap tall">
+      <canvas id="ch2Canvas" width="1100" height="410"></canvas>
+    </div>
+  </section>
+
+  <!-- CHAPTER 3: EMBEDDING LAYER -->
+  <section class="chapter" id="ch3">
+    <div class="chapter-header">
+      <span class="chapter-num">CHAPTER 03</span>
+      <h2>The Embedding Layer &amp; One-Hot Row Selection</h2>
+    </div>
+
+    <div class="flow-label">1. Intuition</div>
+    <div class="intuition-box">
+      <p>
+        Instead of a massive sparse <span class="t-violet">|<i>V</i>|</span>-dimensional space, we compress a <span class="t-cyan">one-hot (or multi-hot)</span> input vector into a dense <span class="t-gold"><i>d</i></span>-dimensional space (<span class="t-gold"><i>d</i></span> ≪ <span class="t-violet">|<i>V</i>|</span>) using a linear layer with weight matrix <span class="t-gold"><i>W</i></span> of shape <span class="t-violet">|<i>V</i>|</span> × <span class="t-gold"><i>d</i></span>.
+      </p>
+      <p>
+        Multiplying a one-hot vector <span class="t-cyan"><i>e<sub>i</sub></i></span> (with a <code>1</code> only at row <i>i</i>) by <span class="t-gold"><i>W</i></span> zeroes out every other row and simply <strong>selects row <span class="t-gold"><i>W<sub>i</sub></i></span></strong>. Because we are multiplying strictly by <code>1</code>s and <code>0</code>s, those selected <span class="t-gold"><i>d</i></span> weights <span class="t-gold"><i>W<sub>i</sub></i></span> are <strong>identical to the <span class="t-gold"><i>d</i></span>-dimensional activation vector</strong> at the next layer up!
+      </p>
+      <p>
+        <strong>RNN Bottleneck Nuance:</strong> Inside an Encoder–Decoder RNN (<code>word → Embedding → sigmoid → hidden → Linear(d, V) → log softmax</code>), the embedding layer learns the weights of an <strong>affine (linear) transformation</strong> solely to reduce next-word probability loss. The bottleneck forces <em>compromises</em>—making different words produce similar activations—which we <em>hope</em> places semantically similar words nearby, yet there is <strong>still no guarantee of true semantic similarity</strong> because the representation is strictly task-specific. That motivates learning general-purpose embeddings.
+      </p>
+    </div>
+
+    <div class="flow-label">2. Color-Coded Equations</div>
+    <div class="eq-panel">
+      <div class="eq-row">
+        <div class="math">
+          <span class="vec t-gold">v</span><sub><i>i</i></sub> = <span class="t-cyan"><i>e<sub>i</sub></i></span> · <span class="t-gold"><i>W</i></span> = <span class="t-gold"><i>W<sub>i</sub></i></span> ∈ ℝ<sup><span class="t-gold"><i>d</i></span></sup>
+          &nbsp;&nbsp;<span style="font-size:0.85rem;color:var(--text-muted)">where <span class="t-gold"><i>d</i></span> ≪ <span class="t-violet">|<i>V</i>|</span></span>
+        </div>
+        <div class="live-readout" id="ch3RowReadout">Selected Row: W_0 ("hello")</div>
+      </div>
+      <div class="eq-row">
+        <div class="math">
+          <span class="t-gold"><i>h</i></span> = σ(<span class="t-gold"><i>W<sub>i</sub></i></span>), &nbsp;&nbsp;
+          <span class="t-violet"><i>P</i></span>(next) = log_softmax(<span class="t-gold">Linear</span>(<span class="t-gold"><i>h</i></span>))
+        </div>
+        <div class="live-readout" id="ch3DimReadout">Matrix W: 6 × 5 (30 params)</div>
+      </div>
+    </div>
+
+    <div class="flow-label">3. Interactive Simulation</div>
+    <div class="controls-bar">
+      <div class="btn-group" id="ch3Tokens">
+        <button class="btn active" data-idx="0">"hello" (i=0)</button>
+        <button class="btn" data-idx="1">"hi" (i=1)</button>
+        <button class="btn" data-idx="2">"king" (i=2)</button>
+        <button class="btn" data-idx="3">"queen" (i=3)</button>
+        <button class="btn" data-idx="4">"crown" (i=4)</button>
+        <button class="btn" data-idx="5">"star" (i=5)</button>
+      </div>
+      <div class="control-group" style="max-width:210px">
+        <label><span>Latent Dim <i class="t-gold">d</i></span><span id="ch3DimVal" class="t-gold">5</span></label>
+        <input type="range" id="ch3DimSlider" min="3" max="8" value="5">
+      </div>
+      <button class="btn gold active" id="ch3PulseBtn">Pause Pulse</button>
+    </div>
+    <div class="canvas-wrap tall">
+      <canvas id="ch3Canvas" width="1100" height="410"></canvas>
+    </div>
+  </section>
+
+  <!-- CHAPTER 4: WORD2VEC -->
+  <section class="chapter" id="ch4">
+    <div class="chapter-header">
+      <span class="chapter-num">CHAPTER 04</span>
+      <h2>Word2Vec — Distributional Semantics (CBOW &amp; Skip-Gram)</h2>
+    </div>
+
+    <div class="flow-label">1. Intuition</div>
+    <div class="intuition-box">
+      <p>
+        <strong>Distributional Semantics:</strong> <em>“a word is known by the company it keeps.”</em> Because <span class="t-cyan">"king"</span> and <span class="t-cyan">"queen"</span> both appear surrounded by <span class="t-violet">"crown"</span> and <span class="t-violet">"throne"</span>, we don't need dictionary definitions—we train a neural network to predict a missing center word from its <span class="t-violet">±<i>k</i></span> context window (<strong>CBOW</strong>) or predict surrounding context words from a single center word via <strong>Skip-Grams</strong>—explicitly defined as <strong>“bigrams on non-adjacent tokens”</strong> (given <i class="t-cyan">w<sub>t</sub></i>, predict <i class="t-violet">w<sub>t+j</sub></i> for <i class="t-violet">j ∈ {±1, …, ±k}</i>).
+      </p>
+      <p>
+        <strong>Position / Order Invariance:</strong> In Skip-Gram, we do not care about the exact positions or sentence order of the surrounding words—the context window can be completely <strong>“jumbled up”</strong>. Instead, we simply look for the words with the highest activations (likely to co-occur in the window around our center word) and score their cross-entropy. Crucially, after training converges, <strong>we discard the output classifier and keep the learned Embedding Layer <span class="t-gold"><i>W</i></span></strong> as our general-purpose semantic map!
+      </p>
+    </div>
+
+    <div class="flow-label">2. Color-Coded Equations</div>
+    <div class="eq-panel">
+      <div class="eq-row">
+        <div class="math" id="ch4EqDisplay">
+          <span class="t-coral"><i>L</i><sub>CBOW</sub></span> = − log <span class="t-violet"><i>P</i></span>( <span class="t-cyan">token<sub><i>n</i></sub></span> | <span class="t-violet">token<sub><i>n−k</i></sub>, …, token<sub><i>n−1</i></sub>, token<sub><i>n+1</i></sub>, …, token<sub><i>n+k</i></sub></span> )
+        </div>
+        <div class="live-readout" id="ch4LossReadout" style="border-color:rgba(251,113,133,0.45);color:var(--c-coral)">Cross-Entropy Loss: 0.42</div>
+      </div>
+      <div class="eq-row">
+        <div class="math" style="font-size:0.98rem;color:var(--text-muted)" id="ch4ArchDisplay">
+          Pipeline: <span class="t-gold">Embedding (2<i>k</i>·|<i>V</i>|, <i>d</i>)</span> → <span class="t-cyan">sigmoid</span> → <span class="t-gold">Linear (<i>d</i>, |<i>V</i>|)</span> → <span class="t-violet">log softmax</span>
+        </div>
+        <div class="live-readout" id="ch4PairReadout">Center: "king's" | Window: ±2</div>
+      </div>
+    </div>
+
+    <div class="flow-label">3. Interactive Simulation (Click any word below to shift center token<sub>n</sub>)</div>
+    <div class="sentence-bar" id="ch4SentenceBar"></div>
+    <div class="controls-bar">
+      <div class="btn-group">
+        <button class="btn active" id="ch4CbowBtn">CBOW (Context → Center)</button>
+        <button class="btn violet" id="ch4SgBtn">Skip-Gram (Center → Context)</button>
+      </div>
+      <div class="btn-group">
+        <button class="btn" id="ch4SentToggle">Switch Sentence (King / Queen)</button>
+        <button class="btn gold active" id="ch4PlayBtn">Pause Flow</button>
+        <button class="btn" id="ch4StepBtn">Step Forward →</button>
+      </div>
+      <div class="control-group" style="max-width:190px">
+        <label><span>Context Window <i class="t-violet">k</i></span><span id="ch4KVal" class="t-violet">±2</span></label>
+        <input type="range" id="ch4KSlider" min="1" max="4" value="2">
+      </div>
+    </div>
+    <div class="canvas-wrap tall">
+      <canvas id="ch4Canvas" width="1100" height="410"></canvas>
+    </div>
+  </section>
+
+  <!-- CHAPTER 5: SEMANTIC GEOMETRY -->
+  <section class="chapter" id="ch5">
+    <div class="chapter-header">
+      <span class="chapter-num">CHAPTER 05</span>
+      <h2>Semantic Geometry — Analogies &amp; Document Embeddings</h2>
+    </div>
+
+    <div class="flow-label">1. Intuition</div>
+    <div class="intuition-box">
+      <p>
+        Once extracted from Word2Vec, directions in <span class="t-gold"><i>d</i></span>-dimensional space encode semantic relationships: computing (<span class="vec t-gold">v</span><sub>king</sub> <span class="t-coral">− <span class="vec">v</span><sub>man</sub></span>) + <span class="vec t-cyan">v</span><sub>woman</sub> lands close to <span class="vec t-emerald">v</span><sub>queen</sub>. Because most points in continuous space are not exact words, we search for the <strong>nearest discrete neighbor</strong>.
+      </p>
+      <p>
+        To embed an entire document (like the <em>Star Trek</em> Wikipedia passage), we <strong>sum its word vectors</strong>—words pointing in the same direction reinforce the shared topic—and <strong>L2-normalize</strong> the resultant vector. After normalization, <strong>the value in each of the <span class="t-gold"><i>d</i></span> dimensions represents the relative strength of that abstract semantic concept</strong> in the document, and <strong>unit-length normalization is required for Cosine Similarity</strong> so document length does not bias retrieval—letting the query <code>"bank deposit"</code> retrieve <em>"Great Recession of 2017"</em> over <em>"Chattahoochee River"</em>. These embeddings can also seed downstream text-generation models.
+      </p>
+    </div>
+
+    <div class="flow-label">2. Color-Coded Equations</div>
+    <div class="eq-panel">
+      <div class="eq-row">
+        <div class="math">
+          <span class="vec t-emerald">v</span><sub>target</sub> = (<span class="vec t-gold">v</span><sub>king</sub> <span class="t-coral">− <span class="vec">v</span><sub>man</sub></span>) + <span class="vec t-cyan">v</span><sub>woman</sub>, &nbsp;&nbsp;
+          <i class="t-emerald">w</i>* = <span class="t-emerald">argmax</span><sub><i>w</i> ∈ <i class="t-violet">V</i></sub> <span class="t-emerald">cos</span>(<span class="vec t-emerald">v</span><sub>target</sub>, <span class="vec t-gold">v</span><sub><i>w</i></sub>)
+        </div>
+        <div class="live-readout" id="ch5EqReadout">Nearest: "queen" (cos = 0.984)</div>
+      </div>
+      <div class="eq-row">
+        <div class="math">
+          <span class="vec t-gold">v</span><sub>doc</sub> =
+          <span class="frac">
+            <span class="num">∑<sub><i>w</i> ∈ doc</sub> <span class="vec t-cyan">v</span><sub><i>w</i></sub></span>
+            <span class="den">‖ ∑<sub><i>w</i> ∈ doc</sub> <span class="vec t-cyan">v</span><sub><i>w</i></sub> ‖</span>
+          </span>
+        </div>
+        <div class="live-readout" id="ch5DocReadout">Norm: 1.00 (Unit Circle)</div>
+      </div>
+    </div>
+
+    <div class="flow-label">3. Interactive Simulation</div>
+    <div class="controls-bar">
+      <div class="btn-group">
+        <button class="btn active" id="ch5ModeAnalogy">1. Vector Analogies</button>
+        <button class="btn emerald" id="ch5ModeDoc">2. Document Sum &amp; Retrieval</button>
+      </div>
+      <!-- Analogy Sub-Controls -->
+      <div class="btn-group" id="ch5AnalogyControls">
+        <button class="btn gold active" id="ch5PresetRoyalty">king − man + woman</button>
+        <button class="btn gold" id="ch5PresetStates">Georgia − California + peaches</button>
+        <button class="btn" id="ch5StepBtn">Step (1/4)</button>
+        <button class="btn active" id="ch5PlayBtn">Pause</button>
+      </div>
+      <!-- Doc Sub-Controls -->
+      <div class="btn-group" id="ch5DocControls" style="display:none">
+        <div class="control-group" style="min-width:170px">
+          <label><span>Words Summed</span><span id="ch5WordCountVal" class="t-cyan">4 / 6</span></label>
+          <input type="range" id="ch5WordSlider" min="1" max="6" value="4">
+        </div>
+        <button class="btn emerald active" id="ch5NormBtn">L2 Normalize: ON</button>
+      </div>
+    </div>
+
+    <div class="canvas-wrap tall">
+      <canvas id="ch5Canvas" width="1100" height="410"></canvas>
+    </div>
+
+    <!-- Live Semantic Retrieval Test (visible in Document Mode) -->
+    <div id="ch5RetrievalPanel" style="display:none">
+      <div class="flow-label" style="margin-top:0.5rem">Live Semantic Retrieval Test — Query: <span class="t-cyan">"bank deposit"</span></div>
+      <div class="retrieval-grid">
+        <div class="retrieval-card winner">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong class="t-emerald">Doc B: Great Recession of 2017</strong>
+            <span class="t-emerald" style="font-family:var(--font-mono);font-weight:700">cos = 0.89</span>
+          </div>
+          <p class="t-muted" style="font-size:0.8rem;margin-top:0.25rem">Financial context ("credit", "assets", "loans") aligns tightly with "bank deposit" in dense embedding space.</p>
+          <div class="score-bar-bg"><div class="score-bar-fill" style="width:89%;background:var(--c-emerald)"></div></div>
+        </div>
+        <div class="retrieval-card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong class="t-coral">Doc A: Chattahoochee River</strong>
+            <span class="t-coral" style="font-family:var(--font-mono);font-weight:700">cos = 0.21</span>
+          </div>
+          <p class="t-muted" style="font-size:0.8rem;margin-top:0.25rem">Shares the lexical word "bank" (riverbank), but summing document context shifts it far away from finance.</p>
+          <div class="score-bar-bg"><div class="score-bar-fill" style="width:21%;background:var(--c-coral)"></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CLOSING SYNTHESIS MATRIX -->
+  <section class="chapter" id="matrix">
+    <div class="chapter-header">
+      <span class="chapter-num">SYNTHESIS</span>
+      <h2>Module Synthesis Matrix — Concepts, Formulas &amp; Tradeoffs</h2>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Concept / Method</th>
+            <th>Core Equation / Architecture</th>
+            <th>Space / Geometry</th>
+            <th>Core Strength</th>
+            <th>Primary Tradeoff</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong class="t-cyan">1. One-Hot / Multi-Hot Vectors</strong></td>
+            <td class="math" style="font-size:0.95rem"><i>e<sub>i</sub></i> ∈ {0, 1}<sup>|<i>V</i>|</sup></td>
+            <td>Sparse <span class="t-violet">|<i>V</i>|</span>-dim orthogonal axes</td>
+            <td>Simple, exact lexical lookup; zero training required</td>
+            <td>Huge dimension; treats stop-words equally; synonyms are orthogonal (<span class="t-coral">cos = 0</span>)</td>
+          </tr>
+          <tr>
+            <td><strong class="t-emerald">2. TF-IDF Weighting</strong></td>
+            <td class="math" style="font-size:0.95rem">log(1+freq) · (log(<span class="frac"><span class="num">1+|<i>D</i>|</span><span class="den">1+count</span></span>)+1)</td>
+            <td>Weighted sparse <span class="t-violet">|<i>V</i>|</span>-dim space</td>
+            <td>Suppresses stop-words ("the", "is") and boosts rare topic words</td>
+            <td>Still bag-of-words; cannot connect synonyms ("hi" vs "hello")</td>
+          </tr>
+          <tr>
+            <td><strong class="t-coral">3. Euclidean Distance</strong></td>
+            <td class="math" style="font-size:0.95rem">‖<span class="vec">a</span> − <span class="vec">b</span>‖ = √(∑(<i>a<sub>i</sub></i>−<i>b<sub>i</sub></i>)<sup>2</sup>)</td>
+            <td>Cartesian chord length</td>
+            <td>Intuitive geometric distance in low-dimensional space</td>
+            <td>Sensitive to document length / magnitude; poor for sparse high-dim text</td>
+          </tr>
+          <tr>
+            <td><strong class="t-emerald">4. Cosine Similarity &amp; Retrieval</strong></td>
+            <td class="math" style="font-size:0.95rem">(<span class="vec">a</span>·<span class="vec">b</span>)/(‖<span class="vec">a</span>‖‖<span class="vec">b</span>‖); &nbsp;<i>q</i>·<i>M</i><sup>ᵀ</sup></td>
+            <td>Angular alignment on unit hypersphere</td>
+            <td>Length-invariant; fast parallel retrieval via matrix multiply + argmax / top-<i>k</i></td>
+            <td>Depends entirely on the quality of the underlying vector representation</td>
+          </tr>
+          <tr>
+            <td><strong class="t-gold">5. Linear Embedding Layer (<i>W</i>)</strong></td>
+            <td class="math" style="font-size:0.95rem"><span class="vec">v</span><sub><i>i</i></sub> = <i>e<sub>i</sub></i> · <i>W</i> = <i>W<sub>i</sub></i> ∈ ℝ<sup><i>d</i></sup></td>
+            <td>Dense compressed <span class="t-gold"><i>d</i></span>-dim space (<i>d</i> ≪ |<i>V</i>|)</td>
+            <td>One-hot selects row <i>W<sub>i</sub></i>; maps similar words nearby</td>
+            <td>Individual dimensions lose human interpretability; task-specific in RNNs</td>
+          </tr>
+          <tr>
+            <td><strong class="t-violet">6. Word2Vec — CBOW</strong></td>
+            <td class="math" style="font-size:0.95rem">−log <i>P</i>(tok<sub><i>n</i></sub> | tok<sub><i>n±1..k</i></sub>)</td>
+            <td>Embedding (2<i>k</i>|<i>V</i>|, <i>d</i>) → σ → Linear</td>
+            <td>Fast training; smooths over context to predict missing center word</td>
+            <td>Averages context together; slightly weaker on rare words than Skip-Gram</td>
+          </tr>
+          <tr>
+            <td><strong class="t-violet">7. Word2Vec — Skip-Gram</strong></td>
+            <td class="math" style="font-size:0.95rem">−∑<sub><i>j</i></sub> log <i>P</i>(tok<sub><i>n+j</i></sub> | tok<sub><i>n</i></sub>)</td>
+            <td>Embedding (|<i>V</i>|, <i>d</i>) → σ → Linear</td>
+            <td>Excels at rare words and fine-grained semantic relationships</td>
+            <td>More training pairs per window; slower per pass than CBOW</td>
+          </tr>
+          <tr>
+            <td><strong class="t-gold">8. Normalized Doc Embeddings</strong></td>
+            <td class="math" style="font-size:0.95rem">(∑<sub><i>w</i></sub> <span class="vec">v</span><sub><i>w</i></sub>) / ‖∑<sub><i>w</i></sub> <span class="vec">v</span><sub><i>w</i></sub>‖</td>
+            <td>Unit vector in <span class="t-gold"><i>d</i></span>-dim semantic space</td>
+            <td>Reinforces shared topic directions; enables semantic retrieval &amp; analogies</td>
+            <td>Ignores word order and syntax; long docs can dilute subtle subtopics</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <p class="footer-note">
+    Self-contained Interactive Mathematical Visual Explainer · Zero External Dependencies · Pure HTML5 Canvas &amp; CSS Math
+  </p>
+</main>
+
+<script>
+(function() {
+  'use strict';
+
+  // =========================================================================
+  // SHARED CANVAS & DRAWING UTILITIES (Guaranteed Frame-0 + DPR Scaling)
+  // =========================================================================
+  const COLORS = {
+    bg: '#0b0e14',
+    grid: 'rgba(148, 163, 184, 0.08)',
+    axis: 'rgba(148, 163, 184, 0.35)',
+    text: '#e5e7eb',
+    muted: '#9ca3af',
+    cyan: '#38bdf8',
+    gold: '#fbbf24',
+    emerald: '#34d399',
+    coral: '#fb7185',
+    violet: '#a78bfa'
+  };
+
+  function setupCanvas(canvas) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    const w = rect.width > 0 ? rect.width : (parseInt(canvas.getAttribute('width'), 10) || 900);
+    const h = rect.height > 0 ? rect.height : (parseInt(canvas.getAttribute('height'), 10) || 360);
+    const targetW = Math.round(w * dpr);
+    const targetH = Math.round(h * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+
+  function drawGrid(ctx, w, h, step = 40) {
+    ctx.save();
+    ctx.fillStyle = COLORS.bg;
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = COLORS.grid;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = step; x < w; x += step) {
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+    }
+    for (let y = step; y < h; y += step) {
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawArrow(ctx, x1, y1, x2, y2, color, width = 2.5, dashed = false, glow = false) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    if (len < 1) return;
+    const angle = Math.atan2(dy, dx);
+    const headLen = Math.min(11, len * 0.35);
+
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    if (dashed) ctx.setLineDash([6, 5]);
+    if (glow) {
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 10;
+    }
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+    ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawDot(ctx, x, y, r, color, glow = true) {
+    ctx.save();
+    ctx.fillStyle = color;
+    if (glow) {
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 12;
+    }
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawRoundedRect(ctx, x, y, w, h, r, fill, stroke) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.stroke(); }
+    ctx.restore();
+  }
+
+  const resizeCallbacks = [];
+  function registerResize(canvas, fn) {
+    resizeCallbacks.push(fn);
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(() => fn());
+      ro.observe(canvas);
+    }
+  }
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => resizeCallbacks.forEach(fn => { try { fn(); } catch (e) {} }), 80);
+  });
+
+  // =========================================================================
+  // NAVIGATION SCROLL PROGRESS
+  // =========================================================================
+  document.addEventListener('DOMContentLoaded', () => {
+    try {
+      const bar = document.getElementById('scrollProgress');
+      const navLinks = Array.from(document.querySelectorAll('#navLinks a'));
+      const sections = navLinks.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+
+      function updateScroll() {
+        const scrollTop = window.scrollY || document.documentElement.scrollTop;
+        const docH = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docH > 0 ? Math.min(100, Math.max(0, (scrollTop / docH) * 100)) : 0;
+        if (bar) bar.style.width = pct.toFixed(1) + '%';
+
+        let currentId = 'hero';
+        for (const sec of sections) {
+          if (sec.getBoundingClientRect().top <= 140) currentId = sec.id;
+        }
+        navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + currentId));
+      }
+      window.addEventListener('scroll', updateScroll, { passive: true });
+      updateScroll();
+    } catch (e) { console.error('Nav error:', e); }
+
+    // =======================================================================
+    // HERO ANIMATION: SPARSE ORTHOGONAL -> DENSE SEMANTIC SPACE
+    // =======================================================================
+    try {
+      const canvas = document.getElementById('heroCanvas');
+      const slider = document.getElementById('heroMorphSlider');
+      const valLabel = document.getElementById('heroMorphVal');
+      const playBtn = document.getElementById('heroPlayBtn');
+      const sparseBtn = document.getElementById('heroSparseBtn');
+      const denseBtn = document.getElementById('heroDenseBtn');
+
+      let playing = true;
+      let tPhase = 0;
+      let morph = 0.5;
+
+      const words = [
+        { label: 'hello', cluster: 'greet', color: COLORS.cyan, sx: 0.18, sy: 0.24, dx: 0.25, dy: 0.34 },
+        { label: 'hi',    cluster: 'greet', color: COLORS.cyan, sx: 0.42, sy: 0.78, dx: 0.31, dy: 0.39 },
+        { label: 'king',  cluster: 'royal', color: COLORS.gold, sx: 0.28, sy: 0.78, dx: 0.62, dy: 0.28 },
+        { label: 'queen', cluster: 'royal', color: COLORS.emerald, sx: 0.18, sy: 0.50, dx: 0.76, dy: 0.33 },
+        { label: 'crown', cluster: 'royal', color: COLORS.gold, sx: 0.52, sy: 0.22, dx: 0.70, dy: 0.21 },
+        { label: 'throne',cluster: 'royal', color: COLORS.violet, sx: 0.68, sy: 0.78, dx: 0.67, dy: 0.44 },
+        { label: 'star',  cluster: 'scifi', color: COLORS.violet, sx: 0.80, sy: 0.26, dx: 0.84, dy: 0.72 },
+        { label: 'trek',  cluster: 'scifi', color: COLORS.violet, sx: 0.86, sy: 0.68, dx: 0.90, dy: 0.77 }
+      ];
+
+      function drawHero() {
+        const { ctx, w, h } = setupCanvas(canvas);
+        drawGrid(ctx, w, h, 40);
+
+        const m = morph;
+        const ox = w * 0.18;
+        const oy = h * 0.78;
+
+        // Rigid orthogonal sparse axes (fade out as m -> 1)
+        const sparseAlpha = Math.max(0, 1 - m * 1.15);
+        if (sparseAlpha > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = sparseAlpha;
+          drawArrow(ctx, ox, oy, ox, h * 0.16, COLORS.coral, 2);
+          drawArrow(ctx, ox, oy, w * 0.48, oy, COLORS.coral, 2);
+          ctx.strokeStyle = COLORS.coral;
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(ox, oy - 16, 16, 16);
+          ctx.fillStyle = COLORS.coral;
+          ctx.font = '600 12px ' + getComputedStyle(document.body).fontFamily;
+          ctx.fillText('90° Orthogonal (cos = 0.0)', ox + 26, oy - 12);
+          ctx.fillText('"hello" axis', ox - 74, h * 0.20);
+          ctx.fillText('"hi" axis', w * 0.43, oy + 20);
+          ctx.restore();
+        }
+
+        // Dense semantic cluster halos (fade in as m -> 1)
+        const denseAlpha = Math.max(0, (m - 0.2) / 0.8);
+        if (denseAlpha > 0.01) {
+          const clusters = [
+            { x: w * 0.28, y: h * 0.36, r: 58, color: COLORS.cyan, label: 'Greetings Cluster' },
+            { x: w * 0.69, y: h * 0.32, r: 92, color: COLORS.gold, label: 'Royalty Cluster' },
+            { x: w * 0.87, y: h * 0.74, r: 54, color: COLORS.violet, label: 'Sci-Fi Cluster' }
+          ];
+          clusters.forEach(c => {
+            ctx.save();
+            ctx.globalAlpha = denseAlpha * 0.14;
+            ctx.fillStyle = c.color;
+            ctx.beginPath();
+            ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = denseAlpha * 0.5;
+            ctx.strokeStyle = c.color;
+            ctx.setLineDash([4, 4]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.font = '600 11px monospace';
+            ctx.fillStyle = c.color;
+            ctx.fillText(c.label, c.x - c.r * 0.65, c.y - c.r - 6);
+            ctx.restore();
+          });
+
+          // Analogy vector arrow: king -> queen
+          const king = words[2], queen = words[3];
+          const kx = w * (king.sx + (king.dx - king.sx) * m);
+          const ky = h * (king.sy + (king.dy - king.sy) * m);
+          const qx = w * (queen.sx + (queen.dx - queen.sx) * m);
+          const qy = h * (queen.sy + (queen.dy - queen.sy) * m);
+          ctx.save();
+          ctx.globalAlpha = denseAlpha;
+          drawArrow(ctx, kx, ky, qx - 8, qy - 2, COLORS.emerald, 2, true, true);
+          ctx.fillStyle = COLORS.emerald;
+          ctx.font = '600 11px monospace';
+          ctx.fillText('+gender', (kx + qx) / 2 - 22, (ky + qy) / 2 - 10);
+          ctx.restore();
+        }
+
+        // Draw word points
+        words.forEach((pt, idx) => {
+          const driftX = Math.sin(tPhase * 1.4 + idx) * 4 * m;
+          const driftY = Math.cos(tPhase * 1.2 + idx * 1.3) * 4 * m;
+          const x = w * (pt.sx + (pt.dx - pt.sx) * m) + driftX;
+          const y = h * (pt.sy + (pt.dy - pt.sy) * m) + driftY;
+          drawDot(ctx, x, y, 6, pt.color, true);
+          ctx.fillStyle = COLORS.text;
+          ctx.font = '600 13px monospace';
+          ctx.fillText(pt.label, x + 10, y + 4);
+        });
+
+        // Mode Badge
+        ctx.fillStyle = m < 0.5 ? COLORS.coral : COLORS.emerald;
+        ctx.font = '700 12px monospace';
+        ctx.fillText(m < 0.5 ? 'SPARSE ONE-HOT SPACE (|V|-dim)' : 'DENSE SEMANTIC SPACE (d-dim)', 18, 26);
+      }
+
+      function animateHero() {
+        tPhase += 0.018;
+        if (playing) {
+          morph = 0.5 - 0.5 * Math.cos(tPhase * 0.65);
+          slider.value = Math.round(morph * 100);
+          valLabel.textContent = Math.round(morph * 100) + '%';
+        }
+        drawHero();
+        requestAnimationFrame(animateHero);
+      }
+
+      slider.addEventListener('input', () => {
+        playing = false;
+        playBtn.textContent = 'Play Morph';
+        playBtn.classList.remove('active');
+        morph = slider.value / 100;
+        valLabel.textContent = slider.value + '%';
+        drawHero();
+      });
+      playBtn.addEventListener('click', () => {
+        playing = !playing;
+        playBtn.textContent = playing ? 'Pause Morph' : 'Play Morph';
+        playBtn.classList.toggle('active', playing);
+      });
+      sparseBtn.addEventListener('click', () => {
+        playing = false; playBtn.textContent = 'Play Morph'; playBtn.classList.remove('active');
+        morph = 0; slider.value = 0; valLabel.textContent = '0%'; drawHero();
+      });
+      denseBtn.addEventListener('click', () => {
+        playing = false; playBtn.textContent = 'Play Morph'; playBtn.classList.remove('active');
+        morph = 1; slider.value = 100; valLabel.textContent = '100%'; drawHero();
+      });
+
+      registerResize(canvas, drawHero);
+      drawHero();
+      requestAnimationFrame(animateHero);
+    } catch (e) { console.error('Hero error:', e); }
+
+    // =======================================================================
+    // CHAPTER 1: TF-IDF
+    // =======================================================================
+    try {
+      const canvas = document.getElementById('ch1Canvas');
+      const freqSlider = document.getElementById('ch1Freq');
+      const countSlider = document.getElementById('ch1Count');
+      const dSlider = document.getElementById('ch1D');
+      const freqVal = document.getElementById('ch1FreqVal');
+      const countVal = document.getElementById('ch1CountVal');
+      const dVal = document.getElementById('ch1DVal');
+      const tfReadout = document.getElementById('ch1TfReadout');
+      const idfReadout = document.getElementById('ch1IdfReadout');
+      const totalReadout = document.getElementById('ch1TotalReadout');
+      const presetBtns = Array.from(document.querySelectorAll('#ch1Presets button'));
+
+      let activeWord = 'trek';
+      const sampleWords = [
+        { w: 'trek', freq: 6, count: 2 },
+        { w: 'enterprise', freq: 4, count: 4 },
+        { w: 'star', freq: 8, count: 12 },
+        { w: 'american', freq: 3, count: 45 },
+        { w: 'the', freq: 18, count: 99 }
+      ];
+
+      function computeTF(f) { return Math.log(1 + f); }
+      function computeIDF(c, D) { return Math.log((1 + D) / (1 + Math.min(c, D))) + 1; }
+
+      function drawCh1() {
+        const { ctx, w, h } = setupCanvas(canvas);
+        drawGrid(ctx, w, h, 36);
+
+        const f = parseInt(freqSlider.value, 10);
+        const D = parseInt(dSlider.value, 10);
+        const c = Math.min(parseInt(countSlider.value, 10), D);
+        countSlider.max = D;
+        if (parseInt(countSlider.value, 10) > D) countSlider.value = D;
+
+        freqVal.textContent = f;
+        countVal.textContent = c;
+        dVal.textContent = D;
+
+        const tf = computeTF(f);
+        const idf = computeIDF(c, D);
+        const tfidf = tf * idf;
+
+        tfReadout.textContent = `TF = log(1 + ${f}) = ${tf.toFixed(3)}`;
+        idfReadout.textContent = `IDF = log((1+${D})/(1+${c})) + 1 = ${idf.toFixed(3)}`;
+        totalReadout.textContent = `TF-IDF("${activeWord}") = ${tfidf.toFixed(3)}`;
+
+        // Layout: 3 panels
+        const pad = 26;
+        const gap = 28;
+        const pw = (w - pad * 2 - gap * 2) / 3;
+        const ph = h - pad * 2 - 22;
+        const topY = pad + 18;
+
+        // --- Panel 1: TF Curve ---
+        const p1x = pad;
+        ctx.fillStyle = COLORS.emerald;
+        ctx.font = '700 12px monospace';
+        ctx.fillText('1. Term Frequency: log(1 + freq)', p1x, topY - 8);
+        drawArrow(ctx, p1x, topY + ph, p1x + pw, topY + ph, COLORS.axis, 1.5);
+        drawArrow(ctx, p1x, topY + ph, p1x, topY, COLORS.axis, 1.5);
+
+        const maxTF = Math.log(21);
+        ctx.save();
+        ctx.strokeStyle = COLORS.emerald;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        for (let i = 0; i <= 40; i++) {
+          const fv = (i / 40) * 20;
+          const px = p1x + (fv / 20) * (pw - 12);
+          const py = topY + ph - (computeTF(fv) / maxTF) * (ph - 16);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        const dot1x = p1x + (f / 20) * (pw - 12);
+        const dot1y = topY + ph - (tf / maxTF) * (ph - 16);
+        drawDot(ctx, dot1x, dot1y, 6, COLORS.cyan, true);
+        ctx.fillStyle = COLORS.text;
+        ctx.font = '600 11px monospace';
+        ctx.fillText(`(${f}, ${tf.toFixed(2)})`, Math.min(dot1x + 8, p1x + pw - 70), Math.max(dot1y - 8, topY + 14));
+
+        // --- Panel 2: IDF Curve ---
+        const p2x = p1x + pw + gap;
+        ctx.fillStyle = COLORS.coral;
+        ctx.font = '700 12px monospace';
+        ctx.fillText('2. Inverse Doc Freq (Rarity)', p2x, topY - 8);
+        drawArrow(ctx, p2x, topY + ph, p2x + pw, topY + ph, COLORS.axis, 1.5);
+        drawArrow(ctx, p2x, topY + ph, p2x, topY, COLORS.axis, 1.5);
+
+        const maxIDF = Math.log(1 + D) + 1;
+        ctx.save();
+        ctx.strokeStyle = COLORS.coral;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        for (let i = 0; i <= 50; i++) {
+          const cv = (i / 50) * D;
+          const px = p2x + (cv / D) * (pw - 12);
+          const py = topY + ph - (computeIDF(cv, D) / maxIDF) * (ph - 16);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        const dot2x = p2x + (c / D) * (pw - 12);
+        const dot2y = topY + ph - (idf / maxIDF) * (ph - 16);
+        drawDot(ctx, dot2x, dot2y, 6, COLORS.coral, true);
+        ctx.fillStyle = COLORS.text;
+        ctx.font = '600 11px monospace';
+        ctx.fillText(`(${c}, ${idf.toFixed(2)})`, Math.min(dot2x + 8, p2x + pw - 74), Math.max(dot2y - 8, topY + 14));
+
+        // --- Panel 3: Multi-Hot vs TF-IDF Bars ---
+        const p3x = p2x + pw + gap;
+        ctx.fillStyle = COLORS.gold;
+        ctx.font = '700 12px monospace';
+        ctx.fillText('3. Multi-Hot (1.0) vs TF-IDF', p3x, topY - 8);
+
+        const barH = 22;
+        const rowStep = ph / sampleWords.length;
+        const maxScore = 10;
+
+        sampleWords.forEach((item, idx) => {
+          const isCur = item.w === activeWord;
+          const curF = isCur ? f : item.freq;
+          const curC = isCur ? c : Math.min(item.count, D);
+          const score = computeTF(curF) * computeIDF(curC, D);
+          const ry = topY + idx * rowStep + 10;
+
+          ctx.fillStyle = isCur ? COLORS.cyan : COLORS.muted;
+          ctx.font = (isCur ? '700 ' : '500 ') + '12px monospace';
+          ctx.fillText(item.w, p3x, ry + 14);
+
+          const barStart = p3x + 76;
+          const maxBarW = Math.max(40, pw - 82);
+
+          // Multi-hot baseline marker (1.0)
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
+          ctx.fillRect(barStart, ry, maxBarW * 0.22, barH);
+          ctx.strokeStyle = COLORS.cyan;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(barStart + maxBarW * 0.22, ry - 2);
+          ctx.lineTo(barStart + maxBarW * 0.22, ry + barH + 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // TF-IDF bar
+          const fillW = Math.min(maxBarW, (score / maxScore) * maxBarW);
+          const barColor = score < 2.2 ? COLORS.coral : COLORS.emerald;
+          drawRoundedRect(ctx, barStart, ry + 3, Math.max(4, fillW), barH - 6, 4, barColor, null);
+
+          ctx.fillStyle = COLORS.text;
+          ctx.font = '600 11px monospace';
+          ctx.fillText(score.toFixed(2), barStart + Math.min(fillW + 6, maxBarW - 28), ry + 15);
+        });
+      }
+
+      presetBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          presetBtns.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          activeWord = btn.dataset.word;
+          dSlider.value = btn.dataset.d;
+          countSlider.max = btn.dataset.d;
+          freqSlider.value = btn.dataset.freq;
+          countSlider.value = btn.dataset.count;
+          drawCh1();
+        });
+      });
+      [freqSlider, countSlider, dSlider].forEach(el => el.addEventListener('input', drawCh1));
+      registerResize(canvas, drawCh1);
+      drawCh1();
+    } catch (e) { console.error('Ch1 error:', e); }
+
+    // =======================================================================
+    // CHAPTER 2: COSINE SIMILARITY & MATRIX RETRIEVAL
+    // =======================================================================
+    try {
+      const canvas = document.getElementById('ch2Canvas');
+      const angleSlider = document.getElementById('ch2AngleSlider');
+      const angleVal = document.getElementById('ch2AngleVal');
+      const distReadout = document.getElementById('ch2DistReadout');
+      const cosReadout = document.getElementById('ch2CosReadout');
+      const argmaxReadout = document.getElementById('ch2ArgmaxReadout');
+      const modeBtns = Array.from(document.querySelectorAll('#ch2Modes button'));
+
+      let mode = 'onehot';
+      let angleDeg = 90;
+
+      function drawCh2() {
+        const { ctx, w, h } = setupCanvas(canvas);
+        drawGrid(ctx, w, h, 36);
+
+        const rad = (angleDeg * Math.PI) / 180;
+        const cosVal = Math.cos(rad);
+        const distVal = Math.sqrt(2 - 2 * cosVal);
+
+        angleVal.textContent = angleDeg.toFixed(1) + '°';
+        distReadout.textContent = `‖a − b‖ = ${distVal.toFixed(3)}`;
+        cosReadout.textContent = `cos(${angleDeg.toFixed(1)}°) = ${cosVal.toFixed(3)}`;
+
+        // Left half: Vector Geometry
+        const splitX = w * 0.54;
+        const ox = splitX * 0.34;
+        const oy = h * 0.72;
+        const vecLen = Math.min(splitX * 0.44, h * 0.48);
+
+        // Coordinate Axes
+        drawArrow(ctx, ox - 20, oy, ox + vecLen + 36, oy, COLORS.axis, 1.5);
+        drawArrow(ctx, ox, oy + 20, ox, oy - vecLen - 30, COLORS.axis, 1.5);
+
+        // Vector a (fixed along +x or 45° depending on mode, here +y for 90° feel)
+        const baseAngle = -Math.PI / 2; // pointing up
+        const ax = ox + Math.cos(baseAngle) * vecLen;
+        const ay = oy + Math.sin(baseAngle) * vecLen;
+
+        const bAngle = baseAngle + rad;
+        const bx = ox + Math.cos(bAngle) * vecLen;
+        const by = oy + Math.sin(bAngle) * vecLen;
+
+        // Angle Arc
+        ctx.save();
+        ctx.strokeStyle = cosVal > 0.7 ? COLORS.emerald : (cosVal < 0.2 ? COLORS.coral : COLORS.gold);
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(ox, oy, vecLen * 0.34, baseAngle, bAngle, false);
+        ctx.stroke();
+        ctx.restore();
+
+        // Euclidean chord
+        drawArrow(ctx, ax, ay, bx, by, COLORS.coral, 2, true, false);
+        ctx.fillStyle = COLORS.coral;
+        ctx.font = '600 12px monospace';
+        ctx.fillText(`d = ${distVal.toFixed(2)}`, (ax + bx) / 2 + 8, (ay + by) / 2 - 6);
+
+        // Vectors a and b
+        drawArrow(ctx, ox, oy, ax, ay, COLORS.cyan, 3, false, true);
+        drawArrow(ctx, ox, oy, bx, by, COLORS.gold, 3, false, true);
+        drawDot(ctx, ax, ay, 5, COLORS.cyan, true);
+        drawDot(ctx, bx, by, 5, COLORS.gold, true);
+
+        const labels = mode === 'onehot'
+          ? { a: '"hello" (1, 0)', b: '"hi" (0, 1)' }
+          : mode === 'multihot'
+          ? { a: '"hello friend" (1,1,0)', b: '"hi friend" (1,0,1)' }
+          : { a: '"hello" (0.7, 0.3, 0.1)', b: '"hi" (0.6, 0.35, 0.15)' };
+
+        ctx.fillStyle = COLORS.cyan;
+        ctx.font = '700 12px monospace';
+        ctx.fillText(labels.a, ax + 10, ay + 4);
+        ctx.fillStyle = COLORS.gold;
+        ctx.fillText(labels.b, bx + 10, by + 4);
+
+        // Angle label
+        const midAng = baseAngle + rad / 2;
+        ctx.fillStyle = COLORS.emerald;
+        ctx.font = '700 12px monospace';
+        ctx.fillText(`θ=${angleDeg.toFixed(0)}°`, ox + Math.cos(midAng) * (vecLen * 0.45) - 14, oy + Math.sin(midAng) * (vecLen * 0.45));
+
+        // Right half: Matrix Retrieval q · M^T
+        const rx = splitX + 18;
+        const rw = w - rx - 20;
+        ctx.fillStyle = COLORS.text;
+        ctx.font = '700 13px monospace';
+        ctx.fillText('Matrix Retrieval: q (1×|V|) · Mᵀ (|V|×|D|)', rx, 34);
+
+        const docs = [
+          { name: 'Doc 1: Star Trek', score: Math.max(0.05, Math.min(0.98, 0.52 + cosVal * 0.44)) },
+          { name: 'Doc 2: Star Wars', score: Math.max(0.05, Math.min(0.95, 0.48 + cosVal * 0.31)) },
+          { name: 'Doc 3: USS Enterprise', score: Math.max(0.05, Math.min(0.95, 0.35 - cosVal * 0.15 + 0.18)) },
+          { name: 'Doc 4: Cooking Recipe', score: 0.08 }
+        ];
+
+        let bestIdx = 0;
+        docs.forEach((d, i) => { if (d.score > docs[bestIdx].score) bestIdx = i; });
+        argmaxReadout.textContent = `argmax → ${docs[bestIdx].name} (${docs[bestIdx].score.toFixed(2)})`;
+
+        // Draw mini q vector
+        ctx.fillStyle = COLORS.cyan;
+        ctx.font = '600 11px monospace';
+        ctx.fillText('Query q:', rx, 66);
+        for (let c = 0; c < 5; c++) {
+          const val = c === 1 || c === 3 ? 0.7 : 0.1;
+          drawRoundedRect(ctx, rx + 62 + c * 28, 52, 24, 20, 4, `rgba(56,189,248,${val})`, COLORS.cyan);
+        }
+
+        // Draw M rows & live dot-product score bars
+        docs.forEach((doc, i) => {
+          const y = 104 + i * 68;
+          const isWin = i === bestIdx;
+          drawRoundedRect(ctx, rx, y, rw, 54, 8, isWin ? 'rgba(52,211,153,0.12)' : '#131926', isWin ? COLORS.emerald : '#263248');
+          ctx.fillStyle = isWin ? COLORS.emerald : COLORS.text;
+          ctx.font = (isWin ? '700 ' : '500 ') + '12px monospace';
+          ctx.fillText(doc.name + (isWin ? '  ★ ARGMAX' : ''), rx + 12, y + 20);
+
+          const barW = Math.max(10, (rw - 86) * doc.score);
+          drawRoundedRect(ctx, rx + 12, y + 30, barW, 12, 4, isWin ? COLORS.emerald : COLORS.violet, null);
+          ctx.fillStyle = COLORS.text;
+          ctx.font = '700 12px monospace';
+          ctx.fillText(doc.score.toFixed(2), rx + rw - 46, y + 40);
+        });
+      }
+
+      modeBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          modeBtns.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          mode = btn.dataset.mode;
+          if (mode === 'onehot') angleDeg = 90;
+          else if (mode === 'multihot') angleDeg = 60;
+          else angleDeg = 8.5; // cos(8.5°) ≈ 0.989
+          angleSlider.value = Math.round(angleDeg);
+          drawCh2();
+        });
+      });
+
+      angleSlider.addEventListener('input', () => {
+        angleDeg = parseFloat(angleSlider.value);
+        drawCh2();
+      });
+
+      registerResize(canvas, drawCh2);
+      drawCh2();
+    } catch (e) { console.error('Ch2 error:', e); }
+
+    // =======================================================================
+    // CHAPTER 3: EMBEDDING LAYER & ONE-HOT ROW SELECTION
+    // =======================================================================
+    try {
+      const canvas = document.getElementById('ch3Canvas');
+      const tokenBtns = Array.from(document.querySelectorAll('#ch3Tokens button'));
+      const dimSlider = document.getElementById('ch3DimSlider');
+      const dimVal = document.getElementById('ch3DimVal');
+      const pulseBtn = document.getElementById('ch3PulseBtn');
+      const rowReadout = document.getElementById('ch3RowReadout');
+      const dimReadout = document.getElementById('ch3DimReadout');
+
+      const vocab = ['hello', 'hi', 'king', 'queen', 'crown', 'star'];
+      // Pre-designed 8-dim semantic embeddings
+      const W_full = [
+        [ 0.85,  0.72,  0.12, -0.20,  0.15,  0.60, -0.10,  0.40], // hello
+        [ 0.80,  0.76,  0.18, -0.15,  0.12,  0.55, -0.05,  0.38], // hi
+        [-0.20,  0.15,  0.90,  0.82,  0.45, -0.30,  0.75,  0.22], // king
+        [-0.15,  0.20,  0.88, -0.78,  0.50, -0.25,  0.72,  0.25], // queen
+        [-0.10,  0.10,  0.84,  0.05,  0.78, -0.10,  0.68,  0.15], // crown
+        [ 0.15, -0.75, -0.20,  0.10, -0.65,  0.82, -0.55,  0.90]  // star
+      ];
+
+      let selIdx = 0;
+      let dim = 5;
+      let pulseOn = true;
+      let pulseT = 0;
+
+      function drawCh3() {
+        const { ctx, w, h } = setupCanvas(canvas);
+        drawGrid(ctx, w, h, 36);
+
+        dimVal.textContent = dim;
+        rowReadout.textContent = `Selected Row: W_${selIdx} ("${vocab[selIdx]}")`;
+        dimReadout.textContent = `Matrix W: ${vocab.length} × ${dim} (${vocab.length * dim} params)`;
+
+        const rowH = 44;
+        const startY = 64;
+        const col1X = 32; // one-hot
+        const col2X = Math.max(170, w * 0.22); // Matrix W
+        const cellW = Math.min(44, (w * 0.36) / dim);
+        const col3X = col2X + dim * cellW + 56; // Extracted vector + scatter
+
+        // Titles
+        ctx.font = '700 12px monospace';
+        ctx.fillStyle = COLORS.cyan;
+        ctx.fillText('One-Hot e_i', col1X, 40);
+        ctx.fillStyle = COLORS.gold;
+        ctx.fillText(`Weight Matrix W (|V|=${vocab.length} × d=${dim})`, col2X, 40);
+        ctx.fillStyle = COLORS.emerald;
+        ctx.fillText('Extracted Embedding v_i & Space', col3X, 40);
+
+        // Draw one-hot & Matrix W
+        vocab.forEach((word, r) => {
+          const y = startY + r * rowH;
+          const isSel = r === selIdx;
+
+          // Token label
+          ctx.fillStyle = isSel ? COLORS.cyan : COLORS.muted;
+          ctx.font = (isSel ? '700 ' : '500 ') + '12px monospace';
+          ctx.fillText(word, col1X, y + 24);
+
+          // One-hot cell
+          const ohX = col1X + 58;
+          drawRoundedRect(ctx, ohX, y + 4, 34, 32, 6, isSel ? 'rgba(56,189,248,0.28)' : '#131926', isSel ? COLORS.cyan : '#263248');
+          ctx.fillStyle = isSel ? '#fff' : COLORS.muted;
+          ctx.font = '700 13px monospace';
+          ctx.fillText(isSel ? '1' : '0', ohX + 13, y + 25);
+
+          // Signal beam for selected row
+          if (isSel) {
+            const beamEnd = col2X - 8;
+            drawArrow(ctx, ohX + 38, y + 20, beamEnd, y + 20, COLORS.cyan, 2.5, false, true);
+            if (pulseOn) {
+              const px = ohX + 38 + ((pulseT % 1) * (beamEnd - (ohX + 38)));
+              drawDot(ctx, px, y + 20, 4.5, '#fff', true);
+            }
+          }
+
+          // Matrix W row cells
+          for (let c = 0; c < dim; c++) {
+            const val = W_full[r][c];
+            const cx = col2X + c * cellW;
+            const alpha = isSel ? 0.25 + Math.abs(val) * 0.55 : 0.06;
+            const fill = isSel ? `rgba(251,191,36,${alpha})` : `rgba(148,163,184,${alpha})`;
+            const stroke = isSel ? COLORS.gold : '#1f2937';
+            drawRoundedRect(ctx, cx, y + 4, cellW - 4, 32, 5, fill, stroke);
+            ctx.fillStyle = isSel ? '#fff' : '#4b5563';
+            ctx.font = '600 10px monospace';
+            ctx.fillText(val.toFixed(1), cx + 4, y + 24);
+          }
+        });
+
+        // Right panel: Extracted vector bar chart + 2D semantic preview
+        const rw = Math.max(160, w - col3X - 24);
+        const vec = W_full[selIdx].slice(0, dim);
+
+        // Bar chart of extracted d-dim vector
+        const barBaseY = 120;
+        const barUnitW = Math.min(32, rw / dim);
+        vec.forEach((v, c) => {
+          const bx = col3X + c * barUnitW;
+          const bh = v * 46;
+          drawRoundedRect(ctx, bx, bh >= 0 ? barBaseY - bh : barBaseY, barUnitW - 6, Math.abs(bh), 4, v >= 0 ? COLORS.gold : COLORS.coral, null);
+          ctx.fillStyle = COLORS.muted;
+          ctx.font = '600 10px monospace';
+          ctx.fillText(`d${c + 1}`, bx + 4, barBaseY + 60);
+        });
+        ctx.strokeStyle = COLORS.axis;
+        ctx.beginPath();
+        ctx.moveTo(col3X, barBaseY);
+        ctx.lineTo(col3X + dim * barUnitW, barBaseY);
+        ctx.stroke();
+
+        // 2D Semantic Scatter Preview (using dim 1 & dim 3)
+        const scX = col3X;
+        const scY = 205;
+        const scW = rw;
+        const scH = h - scY - 24;
+        drawRoundedRect(ctx, scX, scY, scW, scH, 10, '#0e1420', '#263248');
+
+        vocab.forEach((word, r) => {
+          const px = scX + scW * 0.5 + W_full[r][0] * (scW * 0.36);
+          const py = scY + scH * 0.5 - W_full[r][2] * (scH * 0.36);
+          const isSel = r === selIdx;
+          drawDot(ctx, px, py, isSel ? 7 : 4.5, isSel ? COLORS.gold : COLORS.cyan, isSel);
+          ctx.fillStyle = isSel ? COLORS.gold : COLORS.muted;
+          ctx.font = (isSel ? '700 ' : '500 ') + '11px monospace';
+          ctx.fillText(word, px + 9, py + 4);
+        });
+      }
+
+      function animCh3() {
+        if (pulseOn) {
+          pulseT += 0.025;
+          drawCh3();
+        }
+        requestAnimationFrame(animCh3);
+      }
+
+      tokenBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          tokenBtns.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          selIdx = parseInt(btn.dataset.idx, 10);
+          drawCh3();
+        });
+      });
+      dimSlider.addEventListener('input', () => { dim = parseInt(dimSlider.value, 10); drawCh3(); });
+      pulseBtn.addEventListener('click', () => {
+        pulseOn = !pulseOn;
+        pulseBtn.textContent = pulseOn ? 'Pause Pulse' : 'Play Pulse';
+        pulseBtn.classList.toggle('active', pulseOn);
+        drawCh3();
+      });
+
+      registerResize(canvas, drawCh3);
+      drawCh3();
+      requestAnimationFrame(animCh3);
+    } catch (e) { console.error('Ch3 error:', e); }
+
+    // =======================================================================
+    // CHAPTER 4: WORD2VEC (CBOW & SKIP-GRAM)
+    // =======================================================================
+    try {
+      const canvas = document.getElementById('ch4Canvas');
+      const sentBar = document.getElementById('ch4SentenceBar');
+      const cbowBtn = document.getElementById('ch4CbowBtn');
+      const sgBtn = document.getElementById('ch4SgBtn');
+      const sentToggle = document.getElementById('ch4SentToggle');
+      const playBtn = document.getElementById('ch4PlayBtn');
+      const stepBtn = document.getElementById('ch4StepBtn');
+      const kSlider = document.getElementById('ch4KSlider');
+      const kVal = document.getElementById('ch4KVal');
+      const eqDisplay = document.getElementById('ch4EqDisplay');
+      const archDisplay = document.getElementById('ch4ArchDisplay');
+      const lossReadout = document.getElementById('ch4LossReadout');
+      const pairReadout = document.getElementById('ch4PairReadout');
+
+      const sentences = [
+        ['The', 'crown', 'slipped', 'down', 'the', "king's", 'head', 'as', 'he', 'slept', 'on', 'the', 'throne'],
+        ['It', "wasn't", 'the', 'throne', 'but', 'the', "queen's", 'crown', 'that', 'people', 'saw', 'first']
+      ];
+
+      let sentIdx = 0;
+      let centerIdx = 5;
+      let arch = 'cbow'; // 'cbow' | 'sg'
+      let kWin = 2;
+      let playing = true;
+      let flowT = 0;
+
+      function renderSentenceBar() {
+        const toks = sentences[sentIdx];
+        if (centerIdx >= toks.length) centerIdx = Math.floor(toks.length / 2);
+        sentBar.innerHTML = '';
+        toks.forEach((tok, i) => {
+          const span = document.createElement('button');
+          span.type = 'button';
+          span.className = 'token-chip';
+          if (i === centerIdx) span.classList.add('center-tok');
+          else if (Math.abs(i - centerIdx) <= kWin) span.classList.add('context-tok');
+          span.textContent = tok;
+          span.addEventListener('click', () => {
+            centerIdx = i;
+            renderSentenceBar();
+            drawCh4();
+          });
+          sentBar.appendChild(span);
+        });
+      }
+
+      function updateCh4Text() {
+        const toks = sentences[sentIdx];
+        const centerWord = toks[centerIdx];
+        kVal.textContent = '±' + kWin;
+        pairReadout.textContent = `Center: "${centerWord}" | Window: ±${kWin}`;
+
+        if (arch === 'cbow') {
+          eqDisplay.innerHTML = `<span class="t-coral"><i>L</i><sub>CBOW</sub></span> = − log <span class="t-violet"><i>P</i></span>( <span class="t-cyan">token<sub><i>n</i></sub></span> | <span class="t-violet">token<sub><i>n−k</i></sub>, …, token<sub><i>n−1</i></sub>, token<sub><i>n+1</i></sub>, …, token<sub><i>n+k</i></sub></span> )`;
+          archDisplay.innerHTML = `Pipeline: <span class="t-gold">Embedding (2<i>k</i>·|<i>V</i>|, <i>d</i>)</span> → <span class="t-cyan">sigmoid</span> → <span class="t-gold">Linear (<i>d</i>, |<i>V</i>|)</span> → <span class="t-violet">log softmax</span>`;
+        } else {
+          eqDisplay.innerHTML = `<span class="t-coral"><i>L</i><sub>SG</sub></span> = − ∑<sub><i>j</i> ∈ {±1,…,±<i>k</i>}</sub> log <span class="t-violet"><i>P</i></span>( <span class="t-violet">token<sub><i>n+j</i></sub></span> | <span class="t-cyan">token<sub><i>n</i></sub></span> )`;
+          archDisplay.innerHTML = `Pipeline: <span class="t-gold">Embedding (|<i>V</i>|, <i>d</i>)</span> → <span class="t-cyan">sigmoid</span> → <span class="t-gold">Linear (<i>d</i>, |<i>V</i>|)</span> → <span class="t-violet">log softmax</span>`;
+        }
+        const simLoss = (0.28 + 0.11 * kWin + (arch === 'sg' ? 0.14 : 0)).toFixed(2);
+        lossReadout.textContent = `Cross-Entropy Loss: ${simLoss}`;
+      }
+
+      function drawCh4() {
+        const { ctx, w, h } = setupCanvas(canvas);
+        drawGrid(ctx, w, h, 36);
+        updateCh4Text();
+
+        const toks = sentences[sentIdx];
+        const contextWords = [];
+        for (let j = -kWin; j <= kWin; j++) {
+          if (j !== 0 && centerIdx + j >= 0 && centerIdx + j < toks.length) {
+            contextWords.push({ word: toks[centerIdx + j], offset: j });
+          }
+        }
+
+        const cx = w * 0.5;
+        const boxW = Math.min(340, w * 0.42);
+        const boxH = 38;
+
+        // Vertical layer positions (Bottom -> Top)
+        const yInput = h - 42;
+        const yEmb = h - 115;
+        const ySig = h - 182;
+        const yLin = h - 249;
+        const ySoft = h - 316;
+        const yOut = 32;
+
+        // Draw Neural Network Layers
+        const layers = [
+          { y: yEmb, label: arch === 'cbow' ? `Embedding Layer (2k·|V|, d)` : `Embedding Layer (|V|, d)`, color: COLORS.gold },
+          { y: ySig, label: 'sigmoid activation', color: COLORS.cyan },
+          { y: yLin, label: 'Linear (d, |V|)', color: COLORS.gold },
+          { y: ySoft, label: 'log softmax', color: COLORS.violet }
+        ];
+
+        layers.forEach((ly, i) => {
+          drawRoundedRect(ctx, cx - boxW / 2, ly.y - boxH / 2, boxW, boxH, 8, 'rgba(19,25,38,0.95)', ly.color);
+          ctx.fillStyle = ly.color;
+          ctx.font = '700 13px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(ly.label, cx, ly.y + 5);
+
+          if (i < layers.length - 1) {
+            drawArrow(ctx, cx, ly.y - boxH / 2, cx, layers[i + 1].y + boxH / 2 + 2, COLORS.axis, 2);
+            const pulseY = (ly.y - boxH / 2) - ((flowT + i * 0.25) % 1) * (ly.y - layers[i + 1].y - boxH);
+            drawDot(ctx, cx, pulseY, 4, ly.color, true);
+          }
+        });
+
+        // Input tokens at bottom
+        ctx.textAlign = 'center';
+        if (arch === 'cbow') {
+          const spread = Math.min(w * 0.72, contextWords.length * 105);
+          contextWords.forEach((cw, idx) => {
+            const tx = cx - spread / 2 + (contextWords.length > 1 ? (idx / (contextWords.length - 1)) * spread : spread / 2);
+            drawRoundedRect(ctx, tx - 44, yInput - 16, 88, 30, 6, 'rgba(167,139,250,0.18)', COLORS.violet);
+            ctx.fillStyle = COLORS.violet;
+            ctx.font = '700 12px monospace';
+            ctx.fillText(cw.word, tx, yInput + 3);
+            drawArrow(ctx, tx, yInput - 16, cx, yEmb + boxH / 2 + 2, COLORS.violet, 1.8);
+          });
+        } else {
+          drawRoundedRect(ctx, cx - 54, yInput - 16, 108, 30, 6, 'rgba(56,189,248,0.22)', COLORS.cyan);
+          ctx.fillStyle = '#fff';
+          ctx.font = '700 13px monospace';
+          ctx.fillText(toks[centerIdx], cx, yInput + 4);
+          drawArrow(ctx, cx, yInput - 16, cx, yEmb + boxH / 2 + 2, COLORS.cyan, 2.2);
+        }
+
+        // Output probability bar at top
+        drawArrow(ctx, cx, ySoft - boxH / 2, cx, yOut + 22, COLORS.emerald, 2);
+        const outSlots = 8;
+        const slotW = Math.min(44, (w * 0.56) / outSlots);
+        const outStartX = cx - (outSlots * slotW) / 2;
+        for (let s = 0; s < outSlots; s++) {
+          const isHigh = arch === 'cbow' ? (s === 3) : (s === 1 || s === 3 || s === 5 || s === 6);
+          drawRoundedRect(ctx, outStartX + s * slotW, yOut - 8, slotW - 4, 24, 4, isHigh ? 'rgba(52,211,153,0.45)' : '#131926', isHigh ? COLORS.emerald : '#263248');
+        }
+        ctx.fillStyle = COLORS.emerald;
+        ctx.font = '700 12px monospace';
+        ctx.fillText(
+          arch === 'cbow' ? `Target Output: log P("${toks[centerIdx]}")` : `Top-k Targets: log P(token_{n±1..${kWin}})`,
+          cx, yOut - 14
+        );
+
+        // Side callout: Keep W!
+        ctx.textAlign = 'left';
+        const callX = cx + boxW / 2 + 22;
+        if (callX + 140 < w) {
+          drawArrow(ctx, callX - 4, yEmb, cx + boxW / 2 + 6, yEmb, COLORS.gold, 2);
+          ctx.fillStyle = COLORS.gold;
+          ctx.font = '700 12px monospace';
+          ctx.fillText('KEEP THIS LAYER!', callX + 4, yEmb - 4);
+          ctx.fillStyle = COLORS.muted;
+          ctx.font = '500 11px sans-serif';
+          ctx.fillText('Discard output head', callX + 4, yEmb + 14);
+          ctx.fillText('after training.', callX + 4, yEmb + 28);
+        }
+      }
+
+      function animCh4() {
+        if (playing) {
+          flowT += 0.016;
+          drawCh4();
+        }
+        requestAnimationFrame(animCh4);
+      }
+
+      cbowBtn.addEventListener('click', () => {
+        arch = 'cbow'; cbowBtn.classList.add('active'); sgBtn.classList.remove('active'); drawCh4();
+      });
+      sgBtn.addEventListener('click', () => {
+        arch = 'sg'; sgBtn.classList.add('active'); cbowBtn.classList.remove('active'); drawCh4();
+      });
+      sentToggle.addEventListener('click', () => {
+        sentIdx = (sentIdx + 1) % sentences.length;
+        centerIdx = sentIdx === 0 ? 5 : 6;
+        renderSentenceBar();
+        drawCh4();
+      });
+      kSlider.addEventListener('input', () => {
+        kWin = parseInt(kSlider.value, 10);
+        renderSentenceBar();
+        drawCh4();
+      });
+      playBtn.addEventListener('click', () => {
+        playing = !playing;
+        playBtn.textContent = playing ? 'Pause Flow' : 'Play Flow';
+        playBtn.classList.toggle('active', playing);
+      });
+      stepBtn.addEventListener('click', () => {
+        const toks = sentences[sentIdx];
+        centerIdx = (centerIdx + 1) % toks.length;
+        renderSentenceBar();
+        drawCh4();
+      });
+
+      renderSentenceBar();
+      registerResize(canvas, drawCh4);
+      drawCh4();
+      requestAnimationFrame(animCh4);
+    } catch (e) { console.error('Ch4 error:', e); }
+
+    // =======================================================================
+    // CHAPTER 5: SEMANTIC GEOMETRY (ANALOGIES & DOCUMENT EMBEDDINGS)
+    // =======================================================================
+    try {
+      const canvas = document.getElementById('ch5Canvas');
+      const modeAnalogyBtn = document.getElementById('ch5ModeAnalogy');
+      const modeDocBtn = document.getElementById('ch5ModeDoc');
+      const analogyControls = document.getElementById('ch5AnalogyControls');
+      const docControls = document.getElementById('ch5DocControls');
+      const retrievalPanel = document.getElementById('ch5RetrievalPanel');
+
+      const presetRoyaltyBtn = document.getElementById('ch5PresetRoyalty');
+      const presetStatesBtn = document.getElementById('ch5PresetStates');
+      const stepBtn = document.getElementById('ch5StepBtn');
+      const playBtn = document.getElementById('ch5PlayBtn');
+      const wordSlider = document.getElementById('ch5WordSlider');
+      const wordCountVal = document.getElementById('ch5WordCountVal');
+      const normBtn = document.getElementById('ch5NormBtn');
+      const eqReadout = document.getElementById('ch5EqReadout');
+      const docReadout = document.getElementById('ch5DocReadout');
+
+      let mode = 'analogy'; // 'analogy' | 'doc'
+      let preset = 'royalty'; // 'royalty' | 'states'
+      let step = 4; // 1..4
+      let playing = true;
+      let stepTimer = 0;
+      let docWordsCount = 4;
+      let normalizeOn = true;
+
+      const presets = {
+        royalty: {
+          a: { label: 'v_king', x: 0.42, y: 0.72 },
+          b: { label: 'v_man',  x: 0.64, y: 0.20 },
+          c: { label: 'v_woman',x: 0.50, y: 0.36 },
+          targetLabel: '(v_king − v_man) + v_woman',
+          nearest: { label: 'v_queen', x: 0.31, y: 0.85, cos: '0.984' }
+        },
+        states: {
+          a: { label: 'v_georgia',    x: 0.46, y: 0.68 },
+          b: { label: 'v_california', x: 0.66, y: 0.24 },
+          c: { label: 'v_peaches',    x: 0.48, y: 0.38 },
+          targetLabel: '(v_georgia − v_california) + v_peaches',
+          nearest: { label: 'v_avocados', x: 0.30, y: 0.80, cos: '0.962' }
+        }
+      };
+
+      const docTokens = [
+        { label: 'v_star',       dx: 0.38, dy: 0.24 },
+        { label: '+ v_trek',     dx: 0.22, dy: 0.36 },
+        { label: '+ v_is',       dx: 0.08, dy: 0.06 },
+        { label: '+ v_an',       dx: -0.04, dy: 0.09 },
+        { label: '+ v_space',    dx: 0.26, dy: 0.28 },
+        { label: '+ v_enterprise', dx: 0.24, dy: 0.18 }
+      ];
+
+      function drawCh5() {
+        const { ctx, w, h } = setupCanvas(canvas);
+        drawGrid(ctx, w, h, 36);
+
+        if (mode === 'analogy') {
+          const p = presets[preset];
+          const ox = w * 0.28;
+          const oy = h * 0.82;
+          const scaleX = w * 0.52;
+          const scaleY = h * 0.76;
+
+          // Axes
+          drawArrow(ctx, ox - 80, oy, ox + scaleX, oy, COLORS.axis, 1.5);
+          drawArrow(ctx, ox, oy + 40, ox, oy - scaleY, COLORS.axis, 1.5);
+
+          const pt = (v) => ({ x: ox + v.x * scaleX, y: oy - v.y * scaleY });
+          const A = pt(p.a);
+          const B = pt(p.b);
+          const C = pt(p.c);
+          const N = pt(p.nearest);
+
+          // Step 1: v_king
+          drawArrow(ctx, ox, oy, A.x, A.y, COLORS.gold, 2.8, false, true);
+          drawDot(ctx, A.x, A.y, 5, COLORS.gold, true);
+          ctx.fillStyle = COLORS.gold;
+          ctx.font = '700 12px monospace';
+          ctx.fillText(p.a.label, A.x + 10, A.y + 4);
+
+          // Reference vectors B & C
+          drawArrow(ctx, ox, oy, B.x, B.y, COLORS.coral, 2, false, false);
+          ctx.fillStyle = COLORS.coral;
+          ctx.fillText(p.b.label, B.x + 10, B.y + 4);
+
+          drawArrow(ctx, ox, oy, C.x, C.y, COLORS.cyan, 2, false, false);
+          ctx.fillStyle = COLORS.cyan;
+          ctx.fillText(p.c.label, C.x + 10, C.y + 4);
+
+          // Step 2: - v_man
+          const diffX = A.x - (B.x - ox);
+          const diffY = A.y - (B.y - oy);
+          if (step >= 2) {
+            drawArrow(ctx, A.x, A.y, diffX, diffY, COLORS.coral, 2.5, true, true);
+            drawDot(ctx, diffX, diffY, 5, COLORS.coral, true);
+            ctx.fillStyle = COLORS.coral;
+            ctx.fillText(`− ${p.b.label}`, diffX - 68, diffY - 10);
+          }
+
+          // Step 3: + v_woman
+          const resX = diffX + (C.x - ox);
+          const resY = diffY + (C.y - oy);
+          if (step >= 3) {
+            drawArrow(ctx, diffX, diffY, resX, resY, COLORS.cyan, 2.5, false, true);
+            drawDot(ctx, resX, resY, 6, COLORS.violet, true);
+            ctx.fillStyle = COLORS.violet;
+            ctx.fillText(p.targetLabel, resX + 12, resY - 12);
+          }
+
+          // Step 4: Nearest Neighbor circle
+          if (step >= 4) {
+            drawArrow(ctx, ox, oy, N.x, N.y, COLORS.emerald, 2.8, false, true);
+            drawDot(ctx, N.x, N.y, 6.5, COLORS.emerald, true);
+            ctx.fillStyle = COLORS.emerald;
+            ctx.font = '700 13px monospace';
+            ctx.fillText(`${p.nearest.label} (cos=${p.nearest.cos})`, N.x + 12, N.y + 4);
+
+            ctx.save();
+            ctx.strokeStyle = COLORS.emerald;
+            ctx.setLineDash([5, 4]);
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.arc((resX + N.x) / 2, (resY + N.y) / 2, 34, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          stepBtn.textContent = `Step (${step}/4)`;
+          eqReadout.textContent = `Nearest: "${p.nearest.label.replace('v_', '')}" (cos = ${p.nearest.cos})`;
+        } else {
+          // Document Embedding Mode: Head-to-tail chaining + L2 Normalization
+          const ox = w * 0.22;
+          const oy = h * 0.80;
+          const unitR = Math.min(w * 0.28, h * 0.52);
+
+          drawArrow(ctx, ox - 30, oy, ox + unitR * 1.9, oy, COLORS.axis, 1.5);
+          drawArrow(ctx, ox, oy + 30, ox, oy - unitR * 1.35, COLORS.axis, 1.5);
+
+          // Unit circle arc
+          ctx.save();
+          ctx.strokeStyle = 'rgba(52, 211, 153, 0.35)';
+          ctx.setLineDash([5, 5]);
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(ox, oy, unitR, -Math.PI * 0.55, 0.08);
+          ctx.stroke();
+          ctx.fillStyle = COLORS.emerald;
+          ctx.font = '600 11px monospace';
+          ctx.fillText('Unit Circle (‖v‖ = 1.0)', ox + unitR * 0.72, oy - unitR * 0.82);
+          ctx.restore();
+
+          // Chain vectors head-to-tail
+          let curX = 0, curY = 0;
+          for (let i = 0; i < docWordsCount; i++) {
+            const tok = docTokens[i];
+            const x1 = ox + curX * unitR;
+            const y1 = oy - curY * unitR;
+            curX += tok.dx;
+            curY += tok.dy;
+            const x2 = ox + curX * unitR;
+            const y2 = oy - curY * unitR;
+
+            drawArrow(ctx, x1, y1, x2, y2, COLORS.cyan, 2.5, false, true);
+            drawDot(ctx, x2, y2, 4.5, COLORS.cyan, true);
+            ctx.fillStyle = COLORS.text;
+            ctx.font = '600 11px monospace';
+            ctx.fillText(tok.label, x2 + 8, y2 - 4);
+          }
+
+          const rawNorm = Math.hypot(curX, curY);
+          const rawEndX = ox + curX * unitR;
+          const rawEndY = oy - curY * unitR;
+
+          // Raw resultant
+          drawArrow(ctx, ox, oy, rawEndX, rawEndY, COLORS.gold, 2.2, true, false);
+
+          if (normalizeOn && rawNorm > 0.001) {
+            const nx = ox + (curX / rawNorm) * unitR;
+            const ny = oy - (curY / rawNorm) * unitR;
+            drawArrow(ctx, ox, oy, nx, ny, COLORS.emerald, 3.2, false, true);
+            drawDot(ctx, nx, ny, 7, COLORS.emerald, true);
+            ctx.fillStyle = COLORS.emerald;
+            ctx.font = '700 12px monospace';
+            ctx.fillText('v_doc (Normalized, ‖v‖ = 1.00)', nx + 12, ny + 4);
+            docReadout.textContent = `Raw ‖v‖ = ${rawNorm.toFixed(2)} → Normalized = 1.00`;
+          } else {
+            docReadout.textContent = `Raw ‖v‖ = ${rawNorm.toFixed(2)} (Unnormalized)`;
+          }
+        }
+      }
+
+      function animCh5() {
+        if (mode === 'analogy' && playing) {
+          stepTimer++;
+          if (stepTimer > 95) {
+            stepTimer = 0;
+            step = (step % 4) + 1;
+            drawCh5();
+          }
+        }
+        requestAnimationFrame(animCh5);
+      }
+
+      modeAnalogyBtn.addEventListener('click', () => {
+        mode = 'analogy';
+        modeAnalogyBtn.classList.add('active'); modeDocBtn.classList.remove('active');
+        analogyControls.style.display = 'flex';
+        docControls.style.display = 'none';
+        retrievalPanel.style.display = 'none';
+        drawCh5();
+      });
+      modeDocBtn.addEventListener('click', () => {
+        mode = 'doc';
+        modeDocBtn.classList.add('active'); modeAnalogyBtn.classList.remove('active');
+        analogyControls.style.display = 'none';
+        docControls.style.display = 'flex';
+        retrievalPanel.style.display = 'block';
+        drawCh5();
+      });
+
+      presetRoyaltyBtn.addEventListener('click', () => {
+        preset = 'royalty'; presetRoyaltyBtn.classList.add('active'); presetStatesBtn.classList.remove('active');
+        step = 4; drawCh5();
+      });
+      presetStatesBtn.addEventListener('click', () => {
+        preset = 'states'; presetStatesBtn.classList.add('active'); presetRoyaltyBtn.classList.remove('active');
+        step = 4; drawCh5();
+      });
+      stepBtn.addEventListener('click', () => {
+        playing = false; playBtn.textContent = 'Play'; playBtn.classList.remove('active');
+        step = (step % 4) + 1; drawCh5();
+      });
+      playBtn.addEventListener('click', () => {
+        playing = !playing;
+        playBtn.textContent = playing ? 'Pause' : 'Play';
+        playBtn.classList.toggle('active', playing);
+      });
+      wordSlider.addEventListener('input', () => {
+        docWordsCount = parseInt(wordSlider.value, 10);
+        wordCountVal.textContent = `${docWordsCount} / 6`;
+        drawCh5();
+      });
+      normBtn.addEventListener('click', () => {
+        normalizeOn = !normalizeOn;
+        normBtn.textContent = normalizeOn ? 'L2 Normalize: ON' : 'L2 Normalize: OFF';
+        normBtn.classList.toggle('active', normalizeOn);
+        drawCh5();
+      });
+
+      registerResize(canvas, drawCh5);
+      drawCh5();
+      requestAnimationFrame(animCh5);
+    } catch (e) { console.error('Ch5 error:', e); }
+  });
+})();
+</script>
+</body>
+</html>

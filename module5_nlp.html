@@ -709,7 +709,10 @@
         <strong>Semantics</strong> is <em>what words and phrases mean</em>, yet neural networks start with words as meaningless <span class="t-cyan">one-hot vectors</span>—and therefore cannot tell what a document is about either. A <span class="t-cyan">Multi-Hot vector</span> represents a document by putting a <code>1</code> in every vocabulary slot that appears in the text (e.g., <em>"Star Trek is an American science fiction media franchise..."</em>).
       </p>
       <p>
-        The flaw: Multi-Hot places equal weight on rare topic words (<span class="t-emerald">"trek"</span>, <span class="t-emerald">"enterprise"</span>) and ubiquitous stop-words (<span class="t-coral">"the"</span>, <span class="t-coral">"is"</span>, <span class="t-coral">"an"</span>). <strong>TF-IDF</strong> fixes this by multiplying dampened <strong>Term Frequency</strong> (how often <i class="t-cyan">w</i> appears in document <i>d</i>) by <strong>Inverse Document Frequency</strong> (how rare <i class="t-cyan">w</i> is across the corpus <span class="t-violet"><i>D</i></span>). Notice the <strong>IDF asymptote edge case</strong>: as a common word appears in nearly every document (<span class="t-coral">count(<i>w</i>, <i>D</i>) → |<i>D</i>|</span>), the ratio <span class="t-violet">(1 + |<i>D</i>|) / (1 + count(<i>w</i>, <i>D</i>)) → 1</span>, so <code>log(1) + 1 = 1</code>—meaning IDF smoothly floors at a <strong>minimum of 1</strong> rather than collapsing to zero.
+        <strong>3-Document Motivating Contrast:</strong> Compare Wikipedia intros for <em>Star Trek</em>, <em>Star Wars</em>, and <em>USS Enterprise (CVN-65)</em> (a real military aircraft carrier). <em>Star Trek</em> and <em>Star Wars</em> belong together—sharing topic-defining terms like <span class="t-emerald">"franchise"</span> and <span class="t-emerald">"science fiction"</span>—yet raw Multi-Hot word overlap can be misled by ubiquitous stop-words (<span class="t-coral">"the"</span>, <span class="t-coral">"is"</span>, <span class="t-coral">"an"</span>) or incidental shared nouns (<span class="t-gold">"Enterprise"</span>, <span class="t-gold">"American"</span>) that also appear in the real military aircraft carrier article.
+      </p>
+      <p>
+        The flaw: Multi-Hot places equal weight on rare topic words (<span class="t-emerald">"trek"</span>, <span class="t-emerald">"franchise"</span>) and ubiquitous stop-words (<span class="t-coral">"the"</span>, <span class="t-coral">"is"</span>, <span class="t-coral">"an"</span>). <strong>TF-IDF</strong> fixes this by multiplying dampened <strong>Term Frequency</strong> (how often <i class="t-cyan">w</i> appears in document <i>d</i>) by <strong>Inverse Document Frequency</strong> (how rare <i class="t-cyan">w</i> is across the corpus <span class="t-violet"><i>D</i></span>). Notice the <strong>IDF asymptote edge case</strong>: as a common word appears in nearly every document (<span class="t-coral">count(<i>w</i>, <i>D</i>) → |<i>D</i>|</span>), the ratio <span class="t-violet">(1 + |<i>D</i>|) / (1 + count(<i>w</i>, <i>D</i>)) → 1</span>, so <code>log(1) + 1 = 1</code>—meaning IDF smoothly floors at a <strong>minimum of 1</strong> rather than collapsing to zero.
       </p>
     </div>
 
@@ -733,13 +736,13 @@
           <span style="font-size:1.35em;margin:0 0.1rem">)</span>
           + 1
         </div>
-        <div class="live-readout" id="ch1IdfReadout">IDF = 4.526</div>
+        <div class="live-readout" id="ch1IdfReadout">IDF = 4.517</div>
       </div>
       <div class="eq-row">
         <div class="math">
           <span class="t-emerald">TFIDF</span>(<i class="t-cyan">w</i>, <i>d</i>, <i class="t-violet">D</i>) = <span class="t-emerald">TF</span>(<i class="t-cyan">w</i>, <i>d</i>) · <span class="t-coral">IDF</span>(<i class="t-cyan">w</i>, <i class="t-violet">D</i>)
         </div>
-        <div class="live-readout" id="ch1TotalReadout" style="border-color:rgba(52,211,153,0.5);color:var(--c-emerald);font-weight:700">TF-IDF = 8.807</div>
+        <div class="live-readout" id="ch1TotalReadout" style="border-color:rgba(52,211,153,0.5);color:var(--c-emerald);font-weight:700">TF-IDF = 8.789</div>
       </div>
     </div>
 
@@ -780,7 +783,7 @@
     <div class="flow-label">1. Intuition</div>
     <div class="intuition-box">
       <p>
-        Given two vectorized phrases, how do we measure similarity? <span class="t-coral">Euclidean distance</span> (<i>d</i> = √2) only measures straight-line separation, whereas <span class="t-emerald">Cosine Similarity</span> measures the angle <i>θ</i> between directions: <code>"hello friend"</code> (1, 1, 0) vs. <code>"hi friend"</code> (1, 0, 1) yields <span class="t-emerald">cos(60°) = 0.5</span>.
+        Given two vectorized phrases, how do we measure similarity? Both <code>"hello"</code> (1, 0) vs. <code>"hi"</code> (0, 1) and <code>"hello friend"</code> (1, 1, 0) vs. <code>"hi friend"</code> (1, 0, 1) share the exact same <span class="t-coral">Euclidean distance</span> (<i>d</i> = √2 ≈ 1.414), whereas <span class="t-emerald">Cosine Similarity</span> distinguishes their directions via angle <i>θ</i>: <span class="t-coral">cos(90°) = 0.0</span> vs. <span class="t-emerald">cos(60°) = 0.5</span>.
       </p>
       <p>
         For document retrieval, we multiply a normalized query <span class="t-cyan"><i>q</i></span> (1 × <span class="t-violet">|<i>V</i>|</span>) by a stacked normalized document matrix <span class="t-violet"><i>M</i><sup>ᵀ</sup></span> to score every document in one pass, then take <span class="t-emerald">argmax</span> for the single best match—or <span class="t-emerald">top-<i>k</i></span> to return multiple ranked documents. Yet in sparse one-hot space, synonyms <code>"hello"</code> (1, 0) and <code>"hi"</code> (0, 1) remain orthogonal (<span class="t-coral">cos(90°) = 0.0</span>) and require huge <span class="t-violet">|<i>V</i>|</span>-length vectors.
@@ -958,7 +961,10 @@
         Once extracted from Word2Vec, directions in <span class="t-gold"><i>d</i></span>-dimensional space encode semantic relationships: computing (<span class="vec t-gold">v</span><sub>king</sub> <span class="t-coral">− <span class="vec">v</span><sub>man</sub></span>) + <span class="vec t-cyan">v</span><sub>woman</sub> lands close to <span class="vec t-emerald">v</span><sub>queen</sub>. Because most points in continuous space are not exact words, we search for the <strong>nearest discrete neighbor</strong>.
       </p>
       <p>
-        To embed an entire document (like the <em>Star Trek</em> Wikipedia passage), we <strong>sum its word vectors</strong>—words pointing in the same direction reinforce the shared topic—and <strong>L2-normalize</strong> the resultant vector. After normalization, <strong>the value in each of the <span class="t-gold"><i>d</i></span> dimensions represents the relative strength of that abstract semantic concept</strong> in the document, and <strong>unit-length normalization is required for Cosine Similarity</strong> so document length does not bias retrieval—letting the query <code>"bank deposit"</code> retrieve <em>"Great Recession of 2017"</em> over <em>"Chattahoochee River"</em>. These embeddings can also seed downstream text-generation models.
+        To embed an entire document (like the <em>Star Trek</em> Wikipedia passage), we <strong>sum its word vectors</strong>—words pointing in the same direction reinforce the shared topic—and <strong>L2-normalize</strong> the resultant vector. After normalization, <strong>the value in each of the <span class="t-gold"><i>d</i></span> dimensions represents the relative strength of that abstract semantic concept</strong> in the document, and <strong>unit-length normalization is required for Cosine Similarity</strong> so document length does not bias retrieval—letting the query <code>"bank deposit"</code> retrieve <em>"Great Recession of 2007–2009"</em> over <em>"Chattahoochee River"</em>.
+      </p>
+      <p>
+        <strong>Pre-Seeding &amp; Fine-Tuning (Drifting) Word2Vec in Downstream RNNs:</strong> Instead of training a downstream task RNN (e.g., text generation, sentiment, or translation) from randomly initialized embedding weights—which burns massive startup compute just to re-learn basic word semantics—we <strong>pre-seed</strong> its Embedding Layer <span class="t-gold"><i>W</i></span> with pre-trained Word2Vec vectors. During downstream task training, we can either keep <span class="t-gold"><i>W</i></span> frozen or allow the weights to <strong>fine-tune (drift)</strong> slightly via backpropagation so embeddings adapt to task-specific nuances while retaining their pre-trained semantic geometry.
       </p>
     </div>
 
@@ -992,7 +998,7 @@
       <!-- Analogy Sub-Controls -->
       <div class="btn-group" id="ch5AnalogyControls">
         <button class="btn gold active" id="ch5PresetRoyalty">king − man + woman</button>
-        <button class="btn gold" id="ch5PresetStates">Georgia − California + peaches</button>
+        <button class="btn gold" id="ch5PresetStates">peaches − Georgia + California</button>
         <button class="btn" id="ch5StepBtn">Step (1/4)</button>
         <button class="btn active" id="ch5PlayBtn">Pause</button>
       </div>
@@ -1016,7 +1022,7 @@
       <div class="retrieval-grid">
         <div class="retrieval-card winner">
           <div style="display:flex;justify-content:space-between;align-items:center">
-            <strong class="t-emerald">Doc B: Great Recession of 2017</strong>
+            <strong class="t-emerald">Doc B: Great Recession of 2007–2009</strong>
             <span class="t-emerald" style="font-family:var(--font-mono);font-weight:700">cos = 0.89</span>
           </div>
           <p class="t-muted" style="font-size:0.8rem;margin-top:0.25rem">Financial context ("credit", "assets", "loans") aligns tightly with "bank deposit" in dense embedding space.</p>
@@ -1554,7 +1560,8 @@
           const isCur = item.w === activeWord;
           const curF = isCur ? f : item.freq;
           const curC = isCur ? c : Math.min(item.count, D);
-          const score = computeTF(curF) * computeIDF(curC, D);
+          const curIdf = computeIDF(curC, D);
+          const score = computeTF(curF) * curIdf;
           const ry = topY + idx * rowStep + 10;
 
           ctx.fillStyle = isCur ? COLORS.cyan : COLORS.muted;
@@ -1563,21 +1570,23 @@
 
           const barStart = p3x + 76;
           const maxBarW = Math.max(40, pw - 82);
+          const mhW = (1.0 / maxScore) * maxBarW;
 
-          // Multi-hot baseline marker (1.0)
+          // Multi-hot baseline marker (1.0 on 0..maxScore scale = 0.10 * maxBarW)
           ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
-          ctx.fillRect(barStart, ry, maxBarW * 0.22, barH);
+          ctx.fillRect(barStart, ry, mhW, barH);
           ctx.strokeStyle = COLORS.cyan;
           ctx.setLineDash([3, 3]);
           ctx.beginPath();
-          ctx.moveTo(barStart + maxBarW * 0.22, ry - 2);
-          ctx.lineTo(barStart + maxBarW * 0.22, ry + barH + 2);
+          ctx.moveTo(barStart + mhW, ry - 2);
+          ctx.lineTo(barStart + mhW, ry + barH + 2);
           ctx.stroke();
           ctx.setLineDash([]);
 
-          // TF-IDF bar
+          // TF-IDF bar: coral for common/stop-words (suppressed IDF or low score), emerald for topic words
           const fillW = Math.min(maxBarW, (score / maxScore) * maxBarW);
-          const barColor = score < 2.2 ? COLORS.coral : COLORS.emerald;
+          const isSuppressed = curIdf < 1.85 || score < 3.2;
+          const barColor = isSuppressed ? COLORS.coral : COLORS.emerald;
           drawRoundedRect(ctx, barStart, ry + 3, Math.max(4, fillW), barH - 6, 4, barColor, null);
 
           ctx.fillStyle = COLORS.text;
@@ -1615,6 +1624,28 @@
       const argmaxReadout = document.getElementById('ch2ArgmaxReadout');
       const modeBtns = Array.from(document.querySelectorAll('#ch2Modes button'));
 
+      const ch2Presets = {
+        onehot: {
+          a: [1, 0], b: [0, 1],
+          labelA: '"hello" (1, 0)', labelB: '"hi" (0, 1)'
+        },
+        multihot: {
+          a: [1, 1, 0], b: [1, 0, 1],
+          labelA: '"hello friend" (1,1,0)', labelB: '"hi friend" (1,0,1)'
+        },
+        dense: {
+          a: [0.7, 0.3, 0.1], b: [0.6, 0.35, 0.15],
+          labelA: '"hello" (0.7, 0.3, 0.1)', labelB: '"hi" (0.6, 0.35, 0.15)'
+        }
+      };
+
+      function vecNorm(v) {
+        return Math.sqrt(v.reduce((s, x) => s + x * x, 0));
+      }
+      function vecDot(a, b) {
+        return a.reduce((s, x, i) => s + x * b[i], 0);
+      }
+
       let mode = 'onehot';
       let angleDeg = 90;
 
@@ -1622,9 +1653,14 @@
         const { ctx, w, h } = setupCanvas(canvas);
         drawGrid(ctx, w, h, 36);
 
+        const preset = ch2Presets[mode];
+        const normA = vecNorm(preset.a);
+        const normB = vecNorm(preset.b);
         const rad = (angleDeg * Math.PI) / 180;
         const cosVal = Math.cos(rad);
-        const distVal = Math.sqrt(2 - 2 * cosVal);
+        // True Euclidean distance via law of cosines: ‖a − b‖ = √(‖a‖² + ‖b‖² − 2‖a‖‖b‖cos θ)
+        const distSq = Math.max(0, normA * normA + normB * normB - 2 * normA * normB * cosVal);
+        const distVal = Math.sqrt(distSq);
 
         angleVal.textContent = angleDeg.toFixed(1) + '°';
         distReadout.textContent = `‖a − b‖ = ${distVal.toFixed(3)}`;
@@ -1635,19 +1671,22 @@
         const ox = splitX * 0.34;
         const oy = h * 0.72;
         const vecLen = Math.min(splitX * 0.44, h * 0.48);
+        const maxNorm = Math.max(normA, normB) || 1;
+        const lenA = vecLen * (normA / maxNorm);
+        const lenB = vecLen * (normB / maxNorm);
 
         // Coordinate Axes
         drawArrow(ctx, ox - 20, oy, ox + vecLen + 36, oy, COLORS.axis, 1.5);
         drawArrow(ctx, ox, oy + 20, ox, oy - vecLen - 30, COLORS.axis, 1.5);
 
-        // Vector a (fixed along +x or 45° depending on mode, here +y for 90° feel)
-        const baseAngle = -Math.PI / 2; // pointing up
-        const ax = ox + Math.cos(baseAngle) * vecLen;
-        const ay = oy + Math.sin(baseAngle) * vecLen;
+        // Vector a (pointing up) & Vector b (rotated by θ)
+        const baseAngle = -Math.PI / 2;
+        const ax = ox + Math.cos(baseAngle) * lenA;
+        const ay = oy + Math.sin(baseAngle) * lenA;
 
         const bAngle = baseAngle + rad;
-        const bx = ox + Math.cos(bAngle) * vecLen;
-        const by = oy + Math.sin(bAngle) * vecLen;
+        const bx = ox + Math.cos(bAngle) * lenB;
+        const by = oy + Math.sin(bAngle) * lenB;
 
         // Angle Arc
         ctx.save();
@@ -1662,7 +1701,7 @@
         drawArrow(ctx, ax, ay, bx, by, COLORS.coral, 2, true, false);
         ctx.fillStyle = COLORS.coral;
         ctx.font = '600 12px monospace';
-        ctx.fillText(`d = ${distVal.toFixed(2)}`, (ax + bx) / 2 + 8, (ay + by) / 2 - 6);
+        ctx.fillText(`d = ${distVal.toFixed(3)}`, (ax + bx) / 2 + 8, (ay + by) / 2 - 6);
 
         // Vectors a and b
         drawArrow(ctx, ox, oy, ax, ay, COLORS.cyan, 3, false, true);
@@ -1670,17 +1709,11 @@
         drawDot(ctx, ax, ay, 5, COLORS.cyan, true);
         drawDot(ctx, bx, by, 5, COLORS.gold, true);
 
-        const labels = mode === 'onehot'
-          ? { a: '"hello" (1, 0)', b: '"hi" (0, 1)' }
-          : mode === 'multihot'
-          ? { a: '"hello friend" (1,1,0)', b: '"hi friend" (1,0,1)' }
-          : { a: '"hello" (0.7, 0.3, 0.1)', b: '"hi" (0.6, 0.35, 0.15)' };
-
         ctx.fillStyle = COLORS.cyan;
         ctx.font = '700 12px monospace';
-        ctx.fillText(labels.a, ax + 10, ay + 4);
+        ctx.fillText(preset.labelA, ax + 10, ay + 4);
         ctx.fillStyle = COLORS.gold;
-        ctx.fillText(labels.b, bx + 10, by + 4);
+        ctx.fillText(preset.labelB, bx + 10, by + 4);
 
         // Angle label
         const midAng = baseAngle + rad / 2;
@@ -1737,9 +1770,9 @@
           modeBtns.forEach(b => b.classList.remove('active'));
           btn.classList.add('active');
           mode = btn.dataset.mode;
-          if (mode === 'onehot') angleDeg = 90;
-          else if (mode === 'multihot') angleDeg = 60;
-          else angleDeg = 8.5; // cos(8.5°) ≈ 0.989
+          const p = ch2Presets[mode];
+          const trueCos = Math.max(-1, Math.min(1, vecDot(p.a, p.b) / (vecNorm(p.a) * vecNorm(p.b))));
+          angleDeg = (Math.acos(trueCos) * 180) / Math.PI;
           angleSlider.value = Math.round(angleDeg);
           drawCh2();
         });
@@ -2161,10 +2194,10 @@
           nearest: { label: 'v_queen', x: 0.31, y: 0.85, cos: '0.984' }
         },
         states: {
-          a: { label: 'v_georgia',    x: 0.46, y: 0.68 },
-          b: { label: 'v_california', x: 0.66, y: 0.24 },
-          c: { label: 'v_peaches',    x: 0.48, y: 0.38 },
-          targetLabel: '(v_georgia − v_california) + v_peaches',
+          a: { label: 'v_peaches',    x: 0.46, y: 0.68 },
+          b: { label: 'v_georgia',    x: 0.66, y: 0.24 },
+          c: { label: 'v_california', x: 0.48, y: 0.38 },
+          targetLabel: '(v_peaches − v_georgia) + v_california',
           nearest: { label: 'v_avocados', x: 0.30, y: 0.80, cos: '0.962' }
         }
       };

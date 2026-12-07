@@ -623,6 +623,33 @@
       <strong class="c-gold">Why Is It Called &ldquo;Distant&rdquo; Supervision?</strong>
       Instead of directly annotating labels for each sentence, we write heuristic code that <em>guesses</em> labels by aligning raw text against an existing KB. That introduces a <strong>layer of indirection</strong> between human supervision intent and the noisy labels the training algorithm actually sees.
     </div>
+
+    <div class="math-box" style="margin-top:0.85rem; border-left-color:var(--red);">
+      <div class="math-row">
+        <span class="eq-label" style="color:var(--red);">The Supervised IE Bottleneck: Binary vs. Multinomial Classifiers</span>
+        <span class="pill pill-blue">Why Open IE Exists</span>
+      </div>
+      <div class="readout-grid" style="margin-top:0.55rem;">
+        <div class="readout-card">
+          <div class="r-title c-red">Binary Supervised IE</div>
+          <div class="r-sub" style="margin-top:0.3rem; color:var(--text-muted);">
+            Trains an independent yes/no classifier <code>f<sub>r</sub>(s) &isin; {0, 1}</code> for each relation. Adding every new relation demands curating a <strong>separate labeled dataset and classifier</strong>, making web-scale coverage prohibitively expensive.
+          </div>
+        </div>
+        <div class="readout-card">
+          <div class="r-title c-gold">Multinomial Supervised IE</div>
+          <div class="r-sub" style="margin-top:0.3rem; color:var(--text-muted);">
+            Consolidates training into one multi-class head <code>f(s) &isin; R<sub>fixed</sub> &cup; {None}</code>, yet still locks extraction to a <strong>fixed, pre-specified relation vocabulary</strong>&mdash;any novel or emerging relation outside <code>R<sub>fixed</sub></code> is dropped or misclassified.
+          </div>
+        </div>
+        <div class="readout-card">
+          <div class="r-title c-green">Open IE Motivation</div>
+          <div class="r-sub" style="margin-top:0.3rem; color:var(--text-muted);">
+            Because natural language expresses unbounded relations, <strong>Open IE</strong> discards fixed relation sets altogether and uses universal <strong>syntactic structure</strong> (POS tags &amp; dependency graphs) to discover arbitrary <code>&langle;e<sub>1</sub>, r, e<sub>2</sub>&rangle;</code> triples.
+          </div>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- CHAPTER 2: POS TAGGING & DYNAMIC BAYESIAN NETWORKS -->
@@ -720,9 +747,30 @@
         </div>
       </div>
       <div class="readout-card">
-        <div class="r-title">DP Local-Optimality Caveat</div>
+        <div class="r-title">Viterbi DP Exactness vs. Markov Caveat</div>
         <div class="r-sub" style="margin-top:0.3rem; color:var(--text-muted);">
-          Dynamic Programming speeds up MLE search by assuming the globally optimal tag sequence is composed of <strong>locally optimal choices</strong> at each time slice. This strong Markov assumption is not mathematically guaranteed for long-range dependencies, though it works remarkably well in practice.
+          <strong>Viterbi Dynamic Programming IS mathematically exact</strong> for finding the global optimum of the first-order DBN objective (thanks to optimal substructure). The approximation lies in the <strong>first-order Markov modeling assumption</strong> itself, which conditions <code>t<sub>i</sub></code> only on <code>t<sub>i&minus;1</sub></code> and ignores long-range syntactic dependencies&mdash;yet it works remarkably well in practice.
+        </div>
+      </div>
+    </div>
+
+    <div class="math-box" style="margin-top:0.85rem; border-left-color:var(--purple);">
+      <div class="math-row">
+        <span class="eq-label" style="color:var(--purple);">English POS Tagset Overview &amp; One-to-Many Mapping Rule</span>
+        <span class="pill pill-purple">Broad Category &rarr; Fine-Grained Tags</span>
+      </div>
+      <div class="readout-grid" style="margin-top:0.55rem;">
+        <div class="readout-card">
+          <div class="r-title c-blue">One-to-Many Mapping Rule</div>
+          <div class="r-sub" style="margin-top:0.3rem; color:var(--text-muted);">
+            Each broad POS family maps to <strong>multiple fine-grained tags</strong> capturing tense, number, or degree (e.g., Noun &rarr; <code>NN, NNS, NNP, NNPS</code>; Verb &rarr; <code>VB, VBD, VBG, VBN, VBP, VBZ</code>; Adj &rarr; <code>JJ, JJR, JJS</code>), while <strong>every tag uniquely identifies one syntactic category</strong> (never ambiguous across broad families).
+          </div>
+        </div>
+        <div class="readout-card">
+          <div class="r-title c-gold">Tagset Conventions: Brown vs. Penn Treebank</div>
+          <div class="r-sub" style="margin-top:0.3rem; color:var(--text-muted);">
+            Standard English tagsets differ in granularity: the classic <em>&ldquo;race tomorrow&rdquo;</em> lattice above uses the <strong>Brown Corpus</strong> tag <code>NR</code> (adverbial noun for <em>tomorrow</em>), whereas modern parsers and Ch. 3 use the ~36-tag <strong>Penn Treebank (PTB)</strong> convention such as <code>VBD</code> (past-tense verb, <em>licked</em>) and <code>PRP$</code> (possessive pronoun, <em>her</em>).
+          </div>
         </div>
       </div>
     </div>
@@ -962,15 +1010,15 @@
             <div class="r-sub">Synonymous verbs evoking the same frame (e.g., <code>send</code>, <code>mail</code>, <code>ship</code>, <code>deliver</code>, <code>forward</code>).</div>
           </div>
           <div class="readout-card">
-            <div class="r-title c-gold">2. Roles &amp; Selectional Restrictions</div>
+            <div class="r-title c-gold">2. Roles &amp; Selectional Restrictions (<code>send-11.1</code>)</div>
             <div class="r-sub">
-              <code>Agent</code> (<em>+animate / +org</em>), <code>Theme</code> (<em>+concrete / abstract payload</em>), <code>Initial_Location</code> (<em>+location</em>, optional), <code>Destination</code> (<em>+animate / +location</em>, not a relation).
+              <code>Agent</code> (<em>+animate / +org</em>), <code>Theme</code> (<em>+concrete</em> &mdash; physical, tangible object), <code>Initial_Location</code> (<em>+location</em>, optional), <code>Destination</code> (<em>+animate | [+location &amp; &minus;region]</em>, i.e., animate or a location that is <strong>not a region</strong>).
             </div>
           </div>
           <div class="readout-card">
             <div class="r-title c-green">3. Syntactic Frames → Logic Predicates</div>
             <div class="r-sub">
-              <code>NP V NP</code> (<em>&ldquo;Nora sent the book&rdquo;</em>) vs. <code>NP V NP PP(location)</code> map NPs to <code>Agent</code>, <code>Theme</code>, and <code>Initial_Location</code>, entailing logical predicates <code>cause(Agent, E)</code> and <code>motion(during(E), Theme)</code>.
+              <code>NP V NP</code> (<em>&ldquo;Nora sent the book&rdquo;</em>) vs. <code>NP V NP PP(location)</code> map NPs to <code>Agent</code>, <code>Theme</code>, <code>Initial_Location</code>, and <code>Destination</code>, entailing the full state-change predicates: <code>location(start(E), Theme, Initial_Location)</code>, <code>cause(Agent, E)</code>, <code>motion(during(E), Theme)</code>, and <code>location(end(E), Theme, Destination)</code>.
             </div>
           </div>
         </div>
@@ -1786,11 +1834,11 @@
       { act: 'SHIFT', desc: '8. SHIFT "her" (PRP$) from Buffer onto Stack.' },
       { act: 'SHIFT', desc: '9. SHIFT "fluffy" (JJ) from Buffer onto Stack.' },
       { act: 'LEFT',  head: 7, dep: 6, rel: 'amod',  desc: '10. LEFT: "butt" → "fluffy" (amod), pop "fluffy" from Stack.' },
-      { act: 'LEFT',  head: 7, dep: 5, rel: 'pron',  desc: '11. LEFT: "butt" → "her" (pron), pop "her" from Stack.' },
+      { act: 'LEFT',  head: 7, dep: 5, rel: 'poss',  desc: '11. LEFT: "butt" → "her" (poss / nmod:poss), pop "her" from Stack.' },
       { act: 'RIGHT', head: 4, dep: 7, rel: 'dobj',  desc: '12. RIGHT: "licked" → "butt" (dobj), remove "butt", move "licked" to Buffer front.' },
       { act: 'SHIFT', desc: '13. SHIFT "licked" (VBD) back onto Stack.' },
       { act: 'RIGHT', head: 4, dep: 8, rel: 'punct', desc: '14. RIGHT: "licked" → "." (punct), remove ".", move "licked" to Buffer front.' },
-      { act: 'RIGHT', head: 0, dep: 4, rel: 'root',  desc: '15. RIGHT: "ROOT" → "licked" (root), pop ROOT — Parse Complete!' }
+      { act: 'RIGHT', head: 0, dep: 4, rel: 'root',  desc: '15. RIGHT: "ROOT" → "licked" (root), remove "licked", move ROOT to Buffer (Stack empty, Buffer = [ROOT]) — Parse Complete!' }
     ];
 
     function computeState(stepIdx) {
@@ -1807,7 +1855,7 @@
         } else if (st.act === 'RIGHT') {
           const top = stack.pop();
           buffer.shift();
-          if (i < 15) buffer.unshift(top);
+          buffer.unshift(top);
           arcs.push({ head: st.head, dep: st.dep, rel: st.rel });
         }
       }
@@ -2003,7 +2051,7 @@
     const TRIPLE_PATHS = [
       [0, 1],             // <Obama, was, president>
       [0, 1, 2, 3],       // <Obama, was president of, United States>
-      [0, 1, 2, 3, 6, 7], // <Obama, was, president of US from 2009 to 2016>
+      [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], // <Obama, was, president of US from 2009 to 2016>
       [0, 1, 6, 7, 8, 9]  // <Obama, was president from, 2009 to 2016>
     ];
 
@@ -2173,14 +2221,16 @@
           <span class="ctrl-label">Syntax:</span>
           <button class="btn ${sendSyntax==='np-v-np-pp'?'active-gold':''}" data-syn="np-v-np-pp">sent the ${sendTheme} to Jane</button>
           <button class="btn ${sendSyntax==='np-v-np-np'?'active-gold':''}" data-syn="np-v-np-np">sent Jane the ${sendTheme}</button>
-          <button class="btn ${sendTheme==='book'?'active':''}" data-thm="book">Concrete: book</button>
-          <button class="btn ${sendTheme==='message'?'active':''}" data-thm="message">Abstract: message</button>
+          <button class="btn ${sendTheme==='book'?'active':''}" data-thm="book">Theme [+concrete]: book</button>
+          <button class="btn ${sendTheme==='message'?'active-purple':''}" data-thm="message">Abstract Contrast: message</button>
         `;
         subControls.querySelectorAll('[data-syn]').forEach(b => b.addEventListener('click', () => { sendSyntax = b.dataset.syn; renderSubControls(); }));
         subControls.querySelectorAll('[data-thm]').forEach(b => b.addEventListener('click', () => { sendTheme = b.dataset.thm; renderSubControls(); }));
-        document.getElementById('ch5Why').textContent = 'Agent (Sally) initiates transfer';
-        document.getElementById('ch5Pre').textContent = `location(${sendTheme}) = Sally + channel`;
-        document.getElementById('ch5Post').textContent = `location(${sendTheme}) = Jane`;
+        document.getElementById('ch5Why').textContent = sendTheme === 'book'
+          ? 'cause(Sally, E) · Theme [+concrete] valid for send-11.1'
+          : 'Metaphorical transfer · violates send-11.1 strict [+concrete]';
+        document.getElementById('ch5Pre').textContent = `location(start(E), ${sendTheme}, Sally)`;
+        document.getElementById('ch5Post').textContent = `location(end(E), ${sendTheme}, Jane)`;
       } else {
         subControls.innerHTML = `<span class="pill pill-gold">Commercial Exchange Frame</span>`;
         document.getElementById('ch5Why').textContent = 'Exchange of possession for value';
@@ -2281,7 +2331,7 @@
 
         drawNode(ctx, leftX, cy, 'Agent: Sally', timeVal < 1 ? `has(${sendTheme})` : 'sent', COLORS.blue, timeVal < 0.7);
         drawNode(ctx, rightX, cy, 'Recipient: Jane', timeVal > 1.4 ? `has(${sendTheme})` : 'waiting', COLORS.green, timeVal > 1.4);
-        drawNode(ctx, tx, ty, `Theme: ${sendTheme}`, sendTheme === 'book' ? 'Concrete' : 'Abstract', COLORS.gold, true);
+        drawNode(ctx, tx, ty, `Theme: ${sendTheme}`, sendTheme === 'book' ? '+concrete (valid)' : 'Abstract (!+concrete)', sendTheme === 'book' ? COLORS.gold : COLORS.red, true);
       } else {
         const cx = w / 2, cy = h / 2 + 24;
         const leftX = w * 0.22, rightX = w * 0.78;

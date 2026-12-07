@@ -488,13 +488,13 @@
   <section id="ch3">
     <div class="chapter-header">
       <span class="chapter-num">CHAPTER 03</span>
-      <h2 class="chapter-title">Dialogue Management &amp; End-to-End Neural Architecture (Wen et al. 2018)</h2>
+      <h2 class="chapter-title">Dialogue Management &amp; End-to-End Neural Architecture (Wen et al. 2017)</h2>
     </div>
 
     <div class="card">
       <div class="card-label">Intuition</div>
       <p>
-        Handcrafted <strong>Finite State Automaton Task Trees</strong> (e.g., VoiceXML) enforce rigid question flows that break on non-understanding, whereas <strong>Hierarchical Frames</strong> support multi-domain intents. To handle noisy speech robustly, modern systems replace rule-based overwrites with a <strong>Probabilistic Belief Tracker</strong> and a <strong>Statistical Policy</strong> (RL / POMDP). Wen et al. (2018) unified five modules end-to-end: an <strong>Intent Network</strong>, per-slot <strong>Belief Tracker</strong>, <strong>Database Operator</strong>, <strong>Policy Network</strong> binding gradients together, and a delexicalized <strong>Generation Network</strong>.
+        Handcrafted <strong>Finite State Automaton Task Trees</strong> (e.g., VoiceXML) enforce rigid question flows that break on non-understanding, whereas <strong>Hierarchical Frames</strong> support multi-domain intents. To handle noisy speech robustly, modern systems replace rule-based overwrites with a <strong>Probabilistic Belief Tracker</strong> and a <strong>Statistical Policy</strong> (RL / POMDP). Wen et al. (2017, EACL) unified five modules end-to-end: an <strong>Intent Network</strong>, per-slot <strong>Belief Tracker</strong>, <strong>Database Operator</strong>, <strong>Policy Network</strong> binding gradients together, and a delexicalized <strong>Generation Network</strong>.
       </p>
 
       <div class="eq-block" style="flex-direction:column; gap:0.85rem;">
@@ -765,7 +765,7 @@
     <div class="card">
       <div class="card-label">Intuition</div>
       <p>
-        Task-oriented dialogue is evaluated across empirical metrics (<strong>Task Success</strong>, <strong>Dialogue Turns</strong>, <strong>SER</strong>), NLU metrics (<strong>Slot F1</strong>, <strong>Intent Accuracy</strong>), NLG metrics (<strong>BLEU / METEOR</strong> vs. information accuracy), and <strong>Human Ratings</strong> (Likert scales with multi-reference denoising). Because reference-based NLG metrics can miss conversational quality, <strong>FED</strong> uses DialoGPT to score the likelihood of positive vs. negative follow-up utterances. Benchmarks have evolved from single-domain corpora (DSTC 1&ndash;5, CMU Communicator, ATIS, MATCH) to multi-domain <strong>MultiWOZ</strong> (7 domains, Wizard-of-Oz) and <strong>DialoGLUE</strong>, where task-adaptive MLM pre-training and multi-tasking boost transfer and few-shot learning.
+        Task-oriented dialogue is evaluated across empirical metrics (<strong>Task Success</strong>, <strong>Dialogue Turns</strong>, <strong>SER</strong>), NLU metrics (<strong>Slot F1</strong>, <strong>Intent Accuracy</strong>), NLG metrics (<strong>BLEU / METEOR</strong> vs. information accuracy), and <strong>Human Ratings</strong> (Likert scales with multi-reference denoising). Because reference-based NLG metrics can miss conversational quality, <strong>FED</strong> uses DialoGPT to score the likelihood of positive vs. negative follow-up utterances. Benchmarks have evolved from single-domain spoken corpora (DSTC 1&ndash;5, CMU Communicator, ATIS, RITEL, MATCH) to multi-domain <strong>MultiWOZ</strong> (text, 7 domains, Wizard-of-Oz) and <strong>DialoGLUE</strong>, where task-adaptive MLM pre-training and multi-tasking boost transfer and few-shot learning.
       </p>
 
       <div class="eq-block">
@@ -815,12 +815,14 @@
       <div class="card-label">DialoGLUE Dataset &amp; Model Legend + Key Empirical Findings</div>
       <div class="intuition-grid" style="margin-top:0;">
         <div class="mini-box">
-          <h4><span class="c-state">Core DialoGLUE Datasets</span></h4>
+          <h4><span class="c-state">Core DialoGLUE Datasets (All 7)</span></h4>
           <p style="margin-bottom:0.35rem;"><strong>BANKING77:</strong> ~13K banking queries across 77 fine-grained intents.</p>
           <p style="margin-bottom:0.35rem;"><strong>CLINC150:</strong> 150 intent classes spanning 10 domains (plus out-of-scope detection).</p>
           <p style="margin-bottom:0.35rem;"><strong>HWU64:</strong> 64 intents across 21 assistant domains (alarm, music, IoT, news, calendar, etc.).</p>
           <p style="margin-bottom:0.35rem;"><strong>REST8K:</strong> ~8K restaurant-booking utterances for slot filling.</p>
-          <p><strong>DSTC8:</strong> Multi-domain dialogue state tracking slot annotations spanning 4 domains.</p>
+          <p style="margin-bottom:0.35rem;"><strong>DSTC8:</strong> Multi-domain dialogue state tracking slot annotations spanning 4 domains.</p>
+          <p style="margin-bottom:0.35rem;"><strong>TOP:</strong> Task-Oriented Parsing &mdash; compositional hierarchical semantic parsing of nested intents and slots.</p>
+          <p><strong>MultiWOZ:</strong> Multi-domain Wizard-of-Oz dialogue state tracking spanning 7 domains (restaurant, hotel, train, attraction, taxi, hospital, police).</p>
         </div>
         <div class="mini-box">
           <h4><span class="c-policy">Benchmark Models</span></h4>
@@ -833,6 +835,31 @@
           <p style="margin-bottom:0.4rem;"><strong>1. Poor Cross-Dataset Transfer:</strong> Fine-tuning on one dialogue dataset often <em>fails to generalize</em> to other dialogue datasets, even in similar domains.</p>
           <p style="margin-bottom:0.4rem;"><strong>2. Task-Adaptive SSL Wins:</strong> Domain/task-adaptive self-supervised pre-training beats generic open-domain dialogue pre-training.</p>
           <p><strong>3. Few-Shot Boost:</strong> Self-supervised training on target-domain data yields major gains in <em>few-shot</em> low-label regimes.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Classic Task-Oriented Dialogue Corpora &mdash; Domains &amp; Modalities</div>
+      <div class="intuition-grid" style="margin-top:0;">
+        <div class="mini-box">
+          <h4><span class="c-state">DSTC Series (1&ndash;5)</span></h4>
+          <p style="margin-bottom:0.35rem;"><strong>DSTC 1:</strong> Spoken &mdash; Pittsburgh bus schedules (ASR N-best belief tracking).</p>
+          <p style="margin-bottom:0.35rem;"><strong>DSTC 2:</strong> Spoken &mdash; Cambridge restaurant search (changing user goals).</p>
+          <p style="margin-bottom:0.35rem;"><strong>DSTC 3:</strong> Spoken &mdash; Cambridge tourist info (<em>domain adaptation</em> from DSTC 2).</p>
+          <p><strong>DSTC 4 / 5:</strong> Spoken (Skype human&ndash;human) &mdash; Singapore tourist info (cross-lingual adaptation in DSTC 5).</p>
+        </div>
+        <div class="mini-box">
+          <h4><span class="c-policy">Classic Spoken Corpora</span></h4>
+          <p style="margin-bottom:0.35rem;"><strong>CMU Communicator:</strong> Spoken &mdash; multi-turn travel planning (flights, hotels, rental cars).</p>
+          <p style="margin-bottom:0.35rem;"><strong>ATIS:</strong> Spoken &mdash; Air Travel Information System flight reservations (benchmark for NLU intent &amp; slot filling).</p>
+          <p style="margin-bottom:0.35rem;"><strong>RITEL:</strong> Spoken &mdash; open-domain interactive question answering.</p>
+          <p><strong>MATCH:</strong> Spoken &mdash; appointment scheduling &amp; multimodal restaurant/subway info.</p>
+        </div>
+        <div class="mini-box">
+          <h4><span class="c-opt">Modern Multi-Domain Text</span></h4>
+          <p style="margin-bottom:0.45rem;"><strong>MultiWOZ:</strong> Text (Wizard-of-Oz, ~10K dialogues) &mdash; 7 interleaved domains (restaurant, hotel, attraction, train, taxi, hospital, police) with full belief-state &amp; dialogue-act annotations.</p>
+          <p><strong>Evolutionary Arc:</strong> Shifted evaluation from narrow single-domain spoken pipelines (noisy ASR) to rich multi-domain cross-turn state tracking and zero-/few-shot transfer.</p>
         </div>
       </div>
     </div>
@@ -908,7 +935,7 @@
             <td><span class="math"><i class="c-policy">o</i><sub><i>t</i></sub> = <span class="fn">tanh</span>(<i class="c-policy">W</i><sub><i>zo</i></sub><i class="c-state">z</i><sub><i>t</i></sub> + <i class="c-policy">W</i><sub><i>po</i></sub><i class="c-policy">p&#770;</i><sub><i>t</i></sub> + <i class="c-policy">W</i><sub><i>xo</i></sub><i class="c-reward">x&#770;</i><sub><i>t</i></sub>)</span></td>
             <td>Binds gradients end-to-end across NLU, belief state, and SQL DB hits.</td>
             <td>Non-differentiable <code>argmax</code> SQL query requires careful coupling.</td>
-            <td>Wen et al. (2018) <code>food=Korean</code></td>
+            <td>Wen et al. (2017) <code>food=Korean</code></td>
           </tr>
           <tr>
             <td><strong>6. MMI Decoding &amp; Delex</strong></td>
@@ -1565,7 +1592,7 @@ document.addEventListener('DOMContentLoaded', () => {
   } catch (err) { console.error('Chapter 2 error:', err); }
 
   /* -----------------------------------------------------------------------
-     CHAPTER 3: End-to-End Neural Architecture (Wen et al. 2018)
+     CHAPTER 3: End-to-End Neural Architecture (Wen et al. 2017)
      ----------------------------------------------------------------------- */
   try {
     const canvas = document.getElementById('ch3Canvas');

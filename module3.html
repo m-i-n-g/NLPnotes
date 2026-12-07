@@ -889,6 +889,30 @@
         </div>
       </div>
 
+      <div class="deriv-card">
+        <div class="step-tag">3 &bull; The 3 Naive Bayes Training Frequency Tables &amp; Zero-Count Risk</div>
+        <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:0.55rem;">
+          Training Naive Bayes requires no gradient descent&mdash;just counting frequencies over the corpus to populate <strong>three probability tables</strong>:
+        </p>
+        <div class="deriv-list">
+          <div class="deriv-row">
+            <span><span class="deriv-step-num">1</span><span class="c-dist"><i>P</i>(<span class="c-in">&phi;<sub><i>i</i></sub></span> &mid; <span class="c-pos">&#8466;</span>)</span> &mdash; Feature Likelihood Table</span>
+            <span class="deriv-why">How often word &phi;<sub><i>i</i></sub> appears in documents of each class &#8466;</span>
+          </div>
+          <div class="deriv-row">
+            <span><span class="deriv-step-num">2</span><span class="c-dist"><i>P</i>(<span class="c-pos">&#8466;</span>)</span> &mdash; Label Prior Table</span>
+            <span class="deriv-why">Base rate of each class across the training corpus</span>
+          </div>
+          <div class="deriv-row">
+            <span><span class="deriv-step-num">3</span><span class="c-dist"><i>P</i>(<span class="c-in">&phi;<sub><i>i</i></sub></span>)</span> &mdash; Marginal Feature Evidence Table</span>
+            <span class="deriv-why">Overall word frequency used in the normalization denominator (1/&alpha;)</span>
+          </div>
+        </div>
+        <p style="font-size:0.88rem; color:var(--text-muted); margin-top:0.6rem; margin-bottom:0;">
+          <strong class="c-neg">Zero-Count Failure Mode:</strong> If a test document contains an unseen word with count 0, its likelihood <span class="math-inline c-neg"><i>P</i>(&phi;<sub><i>i</i></sub> &mid; &#8466;) = 0</span> collapses the entire numerator product to zero <em>and</em> <span class="math-inline c-neg"><i>P</i>(&phi;<sub><i>i</i></sub>) = 0</span> causes a <strong>divide-by-zero</strong> error in the normalization denominator&mdash;solved by Add-1 smoothing in Chapter 3.
+        </p>
+      </div>
+
       <div class="canvas-shell">
         <div class="canvas-wrap tall-wrap">
           <canvas id="ch2Canvas" width="1080" height="400"></canvas>
@@ -978,6 +1002,16 @@
             </span>
             <span>=</span>
             <span class="live-val c-pos" id="ch3SmoothEqVal">0.0099</span>
+            <span style="font-family:var(--font-sans); font-size:0.74rem; color:var(--text-dim); margin-left:0.35rem;">(lecture shorthand)</span>
+          </div>
+          <div class="math-box" style="font-size:0.96rem;">
+            <span class="c-pos"><i>P</i><sub>Laplace</sub>(<span class="c-in">&phi;<sub><i>i</i></sub></span>)</span>
+            <span>=</span>
+            <span class="frac">
+              <span class="num"><span class="c-wt">1</span> + count(<span class="c-in">&phi;<sub><i>i</i></sub></span>)</span>
+              <span class="den"><span class="c-wt"><i>d</i></span> + &sum;<sub><i>j</i>=1..<i>d</i></sub> count(<span class="c-in">&phi;<sub><i>j</i></sub></span>)</span>
+            </span>
+            <span style="font-family:var(--font-sans); font-size:0.74rem; color:var(--text-dim); margin-left:0.4rem;">(true normalized Laplace: adding <i>d</i> = |<i>V</i>| ensures &sum;<sub><i>i</i></sub> <i>P</i> = 1)</span>
           </div>
         </div>
       </div>
@@ -1043,7 +1077,7 @@
             The <strong>sigmoid function</strong> <span class="math-inline c-dist">&sigma;(<i>z</i>)</span> squashes any real score into <span class="math-inline">[0, 1]</span>, pushing extremes sharply toward 0 or 1. To learn optimal weights <span class="math-inline c-wt">&theta;<sup>*</sup></span>, we minimize <strong>Negative Log Loss</strong> across mini-batches of <span class="math-inline"><i>m</i></span> documents via gradient descent.
           </p>
           <p>
-            <strong>Target Encoding Shift (<span class="math-inline c-pos">y &isin; {&minus;1, +1}</span> &rarr; <span class="math-inline c-pos">y &isin; {0, 1}</span>):</strong> In classical logistic regression, labels are <span class="math-inline">{&minus;1, +1}</span> and we multiply the score by <span class="math-inline"><i>y</i></span> inside <span class="math-inline">&sigma;(<i>y</i> &middot; score)</span>. In a 1-layer neural network with a sigmoid output head, targets shift to <span class="math-inline">{0, 1}</span> and we use <strong>Binary Cross-Entropy (BCE)</strong>: when <span class="math-inline"><i>y</i> = 1</span> we maximize <span class="math-inline">log(<i>p</i>(<i>&ycirc;</i>))</span>; when <span class="math-inline"><i>y</i> = 0</span> we maximize <span class="math-inline">log(1 &minus; <i>p</i>(<i>&ycirc;</i>))</span>.
+            <strong>Target Encoding Shift (<span class="math-inline c-pos">y &isin; {&minus;1, +1}</span> &rarr; <span class="math-inline c-pos">y &isin; {0, 1}</span>):</strong> In classical logistic regression, labels are <span class="math-inline">{&minus;1, +1}</span> and we multiply the score by <span class="math-inline"><i>y</i></span> inside <span class="math-inline">&sigma;(<i>y</i> &middot; score)</span>. In a 1-layer neural network with a sigmoid output head, targets shift to <span class="math-inline">{0, 1}</span> and we use <strong>Binary Cross-Entropy (BCE)</strong>: when <span class="math-inline"><i>y</i> = 1</span> we maximize <span class="math-inline">log(<i>&ycirc;</i>)</span>; when <span class="math-inline"><i>y</i> = 0</span> we maximize <span class="math-inline">log(1 &minus; <i>&ycirc;</i>)</span>.
           </p>
         </div>
 
@@ -1128,13 +1162,18 @@
               <span>Mini-Batch Gradient Descent Pseudocode</span>
               <span>Batch Size m</span>
             </div>
-            <pre><span class="cfn">initialize</span> <span class="cwt">&theta;</span>
+            <pre><span class="ccmt"># Init: &theta; ~ 0, num_batches = len(data) / m</span>
+<span class="cfn">initialize</span> <span class="cwt">&theta;</span> ~ <span class="cnum">0</span>
+num_batches = <span class="cfn">len</span>(data) / m
 <span class="ckw">For</span> t = <span class="cnum">1</span> <span class="ckw">to</span> max_epochs:
-    <span class="ckw">For</span> b = <span class="cnum">0</span> <span class="ckw">to</span> num_batches:
+    <span class="ckw">For</span> b = <span class="cnum">0</span> <span class="ckw">to</span> num_batches - <span class="cnum">1</span>:
         batch  = data[b*m : (b+<span class="cnum">1</span>)*m]
         y_hats = <span class="cfn">f</span>(batch_xs; <span class="cwt">&theta;</span>)
         L      = <span class="cfn">loss</span>(y_hats, batch_ys)
         <span class="cwt">&theta;</span>      = <span class="cwt">&theta;</span> - <span class="cwt">&alpha;</span> * (&part;L / &part;<span class="cwt">&theta;</span>)</pre>
+          </div>
+          <div class="bridge-note" style="margin-top:0.8rem;">
+            <strong class="c-in">Mini-Batch GPU Tensor Mechanics:</strong> Each mini-batch stacks <span class="math-inline"><i>m</i></span> documents of dimension <span class="math-inline"><i>d</i></span> into a single <span class="math-inline c-in"><i>m</i> &times; <i>d</i></span> matrix processed in parallel on the GPU to emit <span class="math-inline"><i>m</i></span> predictions <span class="math-inline"><i>&ycirc;</i></span> at once. Their individual losses are summed into one scalar <span class="math-inline c-neg"><i>L</i></span> so a single backward pass computes <span class="math-inline c-neg">&part;<i>L</i> / &part;&theta;</span> and updates <span class="math-inline c-wt">&theta;</span> once per batch.
           </div>
         </div>
       </div>
@@ -1241,6 +1280,9 @@
           </p>
           <p>
             <strong>Why <span class="math-inline c-neg">+ log <i>z</i>(<i>x</i>; &theta;)</span> matters (The &ldquo;+&infin; Win&rdquo; Intuition):</strong> Minimizing NLL pushes <em>up</em> the true label&rsquo;s score (<span class="math-inline c-pos">&minus;score</span>) while pushing <em>down</em> every other label&rsquo;s score via <span class="math-inline c-neg">+ log <i>z</i>(<i>x</i>; &theta;)</span>. Without the <span class="math-inline c-neg">+ log <i>z</i></span> penalty, the optimizer could trivially &ldquo;win&rdquo; by driving all parameters <span class="math-inline c-wt">&theta; &rarr; +&infin;</span>!
+          </p>
+          <p>
+            <strong>The One-Hot Target Selector Trick:</strong> Cross-entropy encodes the ground-truth class as a <strong>one-hot vector</strong> <span class="math-inline c-pos"><i>y</i></span> (1 at the true class index, 0 everywhere else). Multiplying <span class="math-inline c-pos"><i>y</i></span> element-wise with <span class="math-inline c-dist">log(softmax(<i>t</i>))</span> zeroes out every non-target class, so summing across all <span class="math-inline"><i>k</i></span> entries collapses the vector to a single scalar&mdash;and negating it yields the positive loss <span class="math-inline c-neg">&minus;&sum;<sub><i>c</i></sub> <i>y<sub>c</sub></i> log(<i>p<sub>c</sub></i>)</span>.
           </p>
         </div>
 
@@ -1363,6 +1405,21 @@ loss.<span class="cfn">backward</span>()                     <span class="ccmt">
         </div>
       </div>
 
+      <div class="deriv-card" style="margin-top:1.15rem; margin-bottom:0;">
+        <div class="step-tag">5 &bull; Neural Networks Dev Tips</div>
+        <div class="deriv-list">
+          <div class="deriv-row" style="font-family:var(--font-sans); font-size:0.89rem; color:var(--text-muted); line-height:1.55;">
+            <span><span class="deriv-step-num">a</span><strong style="color:var(--text);">&ldquo;Bigger Is Better&rdquo; (Depth vs. Interpretability):</strong> Stacking additional hidden linear + non-linear layers lets the network approximate richer functions and drive loss lower, at the cost of trading away logistic regression&rsquo;s closed-form probabilistic interpretability.</span>
+          </div>
+          <div class="deriv-row" style="font-family:var(--font-sans); font-size:0.89rem; color:var(--text-muted); line-height:1.55;">
+            <span><span class="deriv-step-num">b</span><strong style="color:var(--text);">Deep Binary Classifiers Too:</strong> Depth is not limited to multinomial softmax heads&mdash;you can stack multiple hidden layers and funnel them into a <em>single</em> <span class="math-inline c-dist">Sigmoid</span> output neuron trained with Binary Cross-Entropy.</span>
+          </div>
+          <div class="deriv-row" style="font-family:var(--font-sans); font-size:0.89rem; color:var(--text-muted); line-height:1.55;">
+            <span><span class="deriv-step-num">c</span><strong style="color:var(--text);">Heterogeneous Layer Types (&rarr; Module 4 Bridge):</strong> Hidden layers do not have to be plain dense linear layers&mdash;modern NLP models mix specialized modules such as <strong>Embeddings</strong>, <strong>RNNs</strong>, <strong>LSTMs</strong>, and <strong>Attention</strong> inside the exact same modular training pipeline.</span>
+          </div>
+        </div>
+      </div>
+
       <div class="bridge-note">
         <strong>Looking Ahead &mdash; Deep Multilayer Networks, LSTMs &amp; Transformers:</strong> Adding more hidden layers to a binary or multinomial classifier allows the network to approximate far more complex, non-linear decision boundaries. Crucially, this exact same modular Softmax + Cross-Entropy classification head scales directly to modern deep sequence architectures&mdash;including <strong>LSTMs</strong> and <strong>Transformers</strong>!
       </div>
@@ -1406,7 +1463,7 @@ loss.<span class="cfn">backward</span>()                     <span class="ccmt">
           </tr>
           <tr>
             <td><span class="c-pos">Log-Space &amp; Smoothing</span><br/><small style="color:var(--text-dim)">Numerical Safeguards</small></td>
-            <td><span class="math-inline">&sum; log <i>P</i>(&phi;<sub><i>i</i></sub>)</span> &amp; <span class="math-inline">(1+count)/(1+&sum;count)</span></td>
+            <td><span class="math-inline">&sum; log <i>P</i>(&phi;<sub><i>i</i></sub>)</span> &amp; <span class="math-inline">(1+count)/(<i>d</i>+&sum;count)</span><br/><small style="color:var(--text-dim)">Slide shorthand: <span class="math-inline">(1+count)/(1+&sum;count)</span></small></td>
             <td>Prevent floating-point underflow &amp; zero-count collapse</td>
             <td>Turns fragile products into stable sums; unseen words never wipe out probabilities</td>
             <td>Adds small uniform probability bias (typically harmless to final class ranking)</td>
@@ -2974,7 +3031,8 @@ loss.<span class="cfn">backward</span>()                     <span class="ccmt">
           // Diagnostic badge
           let diag = 'Smooth Convergence';
           let dCol = COLORS.pos;
-          if (lr >= 1.0) { diag = 'DIVERGING! (α ≥ 1.0 overshoots infinitely)'; dCol = COLORS.neg; }
+          if (lr > 1.0) { diag = 'DIVERGING! (α > 1.0 overshoots infinitely)'; dCol = COLORS.neg; }
+          else if (Math.abs(lr - 1.0) < 1e-9) { diag = 'BOUNDARY! (α = 1.0 oscillates at constant amplitude)'; dCol = COLORS.wt; }
           else if (lr > 0.72) { diag = 'OSCILLATING! (Too-large α bounces across valley)'; dCol = COLORS.wt; }
           else if (lr < 0.1) { diag = 'Very Slow Progress (Tiny α)'; dCol = COLORS.in; }
 

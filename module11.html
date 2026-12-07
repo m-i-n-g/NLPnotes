@@ -557,6 +557,7 @@
       <a href="#ch4">4. Re-Rank &amp; R&sup3;</a>
       <a href="#ch5">5. Sparse vs Dense &amp; RAG</a>
       <a href="#ch6">6. Multi-Hop MDR</a>
+      <a href="#datasets">Datasets</a>
       <a href="#matrix">Matrix</a>
     </div>
   </div>
@@ -613,7 +614,7 @@
         </div>
         <div class="mini-card">
           <h4>Why Two-Stage Won &amp; Silver Data</h4>
-          <p>Classical QA required 5 brittle stages (analysis, generation, filtering, scoring, ranking). The modern <span class="t-query">Retriever</span>&ndash;<span class="t-ans">Reader</span> pipeline collapses this into <strong>(1) Retrieve candidate passages</strong> and <strong>(2) Read &amp; extract/rank answers</strong>. When only (<i>Q</i>, <i>A</i>) pairs exist, retrieving matching passages creates a distantly supervised <strong>&ldquo;silver dataset&rdquo;</strong> of noisy (<i>P</i>, <i>Q</i>, <i>A</i>) triples.</p>
+          <p>Classical QA required 5 brittle stages: <strong>(1) Question Analysis</strong>&mdash;including <strong>WH-type / Answer Entity-Type Resolution</strong> mapping <em>Who</em> &rarr; Person/Org, <em>Where</em> &rarr; Location, <em>When</em> &rarr; Date/Time, and <em>What</em> &rarr; Concept/Object&mdash;followed by answer generation, filtering, scoring, and ranking. The modern <span class="t-query">Retriever</span>&ndash;<span class="t-ans">Reader</span> pipeline collapses this into <strong>(1) Retrieve candidate passages</strong> and <strong>(2) Read &amp; extract/rank answers</strong>. When only (<i>Q</i>, <i>A</i>) pairs exist, retrieving matching passages creates a distantly supervised <strong>&ldquo;silver dataset&rdquo;</strong> of noisy (<i>P</i>, <i>Q</i>, <i>A</i>) triples.</p>
         </div>
       </div>
 
@@ -915,19 +916,19 @@
           <p><strong>ORQA (Lee et al., 2019)</strong> first beat BM25 via the expensive <strong>Inverse Cloze Task (ICT)</strong> (mask a sentence, retrieve its surrounding block), but its <em>passage/context encoder is not fine-tuned</em> on (<i>Q</i>, <i>A</i>) pairs, yielding suboptimal vectors. <strong>REALM</strong> backpropagates LM objective feedback directly into the retriever, retrieving on-the-fly from Wikipedia or <strong>ClueWeb</strong> during pre-training and inference. <strong>DPR</strong> showed practical bi-encoder offline indexing + MIPS cleanly beats BM25 without heavy pre-training.</p>
         </div>
         <div class="mini-card">
-          <h4>RAG (Lewis et al., 2021): Sequence vs. Token</h4>
-          <p><strong>Retrieval-Augmented Generation</strong> couples a <strong>DPR bi-encoder retriever</strong> with a <strong>BART denoising autoencoder generator</strong>, treating retrieved docs <span class="t-pos"><i>z</i></span> as <strong>latent variables</strong>. <strong>RAG-Sequence</strong> conditions the entire target answer on the <em>same</em> retrieved document, whereas <strong>RAG-Token</strong> can condition each generated token on a <em>different</em> document&mdash;synthesizing across passages and handling unanswerables.</p>
+          <h4>RAG &mdash; Lewis et al., 2020 (arXiv rev. 2021): Sequence vs. Token</h4>
+          <p><strong>Retrieval-Augmented Generation</strong> couples a <strong>DPR bi-encoder retriever</strong> with a <strong>BART denoising autoencoder generator</strong>, treating retrieved docs <span class="t-pos"><i>z</i></span> as <strong>latent variables</strong>. <strong>RAG-Sequence</strong> conditions the entire target answer on the <em>same</em> retrieved document, whereas <strong>RAG-Token</strong> marginalizes per token&mdash;conditioning each generated token <i>y<sub>i</sub></i> on a potentially <em>different</em> document to synthesize across passages and handle unanswerables.</p>
         </div>
       </div>
 
-      <span class="stage-label">2. Color-Coded Equations (MIPS Similarity &amp; RAG Marginalization)</span>
+      <span class="stage-label">2. Color-Coded Equations (MIPS Similarity &amp; RAG-Sequence vs. RAG-Token)</span>
       <div class="eq-box">
         <div class="eq-row">
           <div class="math-expr">
             <span>sim(</span><span class="t-query"><i>q</i></span><span>,</span> <span class="t-pos"><i>p</i></span><span>) =</span>
             <span class="t-query"><i>E<sub>Q</sub></i>(<i>q</i>)</span><sup>&top;</sup> <span class="t-pos"><i>E<sub>P</sub></i>(<i>p</i>)</span>
             <span style="margin: 0 0.7rem; color: var(--dim);">|</span>
-            <span class="t-prob"><i>P</i><sub>RAG</sub></span>(<span class="t-ans"><i>y</i></span> | <span class="t-query"><i>x</i></span>)
+            <span class="t-prob"><i>P</i><sub>RAG-Seq</sub></span>(<span class="t-ans"><i>y</i></span> | <span class="t-query"><i>x</i></span>)
             <span>&approx;</span>
             <span class="math-op-stack"><span class="op-sym">&sum;</span><span class="lim-bot"><span class="t-pos"><i>z</i></span> &isin; top-<i>K</i></span></span>
             <span class="t-prob"><i>p<sub>&eta;</sub></i></span>(<span class="t-pos"><i>z</i></span> | <span class="t-query"><i>x</i></span>)
@@ -937,6 +938,20 @@
           <div class="live-readout">
             <span class="stat-chip">Top-K: <span class="t-prob" id="ch5-k-read">3</span></span>
             <span class="stat-chip">Match: <span class="t-pos" id="ch5-match-read">96% Semantic</span></span>
+          </div>
+        </div>
+        <div class="eq-row" style="margin-top: 0.65rem; padding-top: 0.65rem; border-top: 1px dashed rgba(148,163,184,0.18);">
+          <div class="math-expr">
+            <span class="t-prob"><i>P</i><sub>RAG-Token</sub></span>(<span class="t-ans"><i>y</i></span> | <span class="t-query"><i>x</i></span>)
+            <span>&approx;</span>
+            <span class="math-op-stack"><span class="op-sym">&prod;</span><span class="lim-bot"><i>i</i></span></span>
+            <span class="math-op-stack"><span class="op-sym">&sum;</span><span class="lim-bot"><span class="t-pos"><i>z</i></span> &isin; top-<i>K</i></span></span>
+            <span class="t-prob"><i>p<sub>&eta;</sub></i></span>(<span class="t-pos"><i>z</i></span> | <span class="t-query"><i>x</i></span>)
+            <span>&middot;</span>
+            <span class="t-ans"><i>p<sub>&theta;</sub></i></span>(<span class="t-ans"><i>y<sub>i</sub></i></span> | <span class="t-query"><i>x</i></span>, <span class="t-pos"><i>z</i></span>, <span class="t-ans"><i>y</i><sub>1:<i>i</i>&minus;1</sub></span>)
+          </div>
+          <div class="live-readout">
+            <span class="stat-chip" style="color:var(--muted);">Per-token latent doc marginalization</span>
           </div>
         </div>
       </div>
@@ -1004,15 +1019,15 @@
             <span>=</span>
             <span class="t-prob"><i>P</i></span>(<span class="t-pos"><i>p</i><sub>1</sub></span> | <span class="t-query"><i>q</i></span>)
             <span class="math-op-stack"><span class="lim-top"><i>n</i></span><span class="op-sym">&prod;</span><span class="lim-bot"><i>t</i>=2</span></span>
-            <span class="t-prob"><i>P</i></span>(<span class="t-pos"><i>p<sub>t</sub></i></span> | <span class="t-query"><i>q</i></span>, <span class="t-pos"><i>p</i><sub><i>t</i>&minus;1</sub></span>)
+            <span class="t-prob"><i>P</i></span>(<span class="t-pos"><i>p<sub>t</sub></i></span> | <span class="t-query"><i>q</i></span>, <span class="t-pos"><i>p</i><sub>1</sub></span>, &hellip;, <span class="t-pos"><i>p</i><sub><i>t</i>&minus;1</sub></span>)
             <span style="margin: 0 0.65rem; color: var(--dim);">,</span>
-            <span class="t-prob"><i>P</i></span>(<span class="t-pos"><i>p<sub>t</sub></i></span> | <span class="t-query"><i>q</i></span>, <span class="t-pos"><i>p</i><sub><i>t</i>&minus;1</sub></span>)
+            <span class="t-prob"><i>P</i></span>(<span class="t-pos"><i>p<sub>t</sub></i></span> | <span class="t-query"><i>q</i></span>, <span class="t-pos"><i>p</i><sub>1</sub></span>, &hellip;, <span class="t-pos"><i>p</i><sub><i>t</i>&minus;1</sub></span>)
             <span>=</span>
             <span class="math-frac">
               <span class="num">exp( <i>f</i>(<span class="t-query"><i>q<sub>t</sub></i></span>, <span class="t-pos"><i>p<sub>t</sub></i></span>) )</span>
               <span class="den"><span class="math-op-stack"><span class="op-sym">&sum;</span><span class="lim-bot"><i>p</i> &isin; &#119966;</span></span> exp( <i>f</i>(<span class="t-query"><i>q<sub>t</sub></i></span>, <i>p</i>) )</span>
             </span>
-            <span style="margin-left:0.45rem; font-size:0.9em; color:var(--muted);">where <span class="t-query"><i>q<sub>t</sub></i></span> = <i>g</i>(<span class="t-query"><i>q</i></span>, <span class="t-pos"><i>p</i><sub><i>t</i>&minus;1</sub></span>)</span>
+            <span style="margin-left:0.45rem; font-size:0.88em; color:var(--muted);">where <span class="t-query"><i>q<sub>t</sub></i></span> = <i>g</i>(<span class="t-query"><i>q</i></span>, <span class="t-pos"><i>p</i><sub>1</sub></span>, &hellip;, <span class="t-pos"><i>p</i><sub><i>t</i>&minus;1</sub></span>) &nbsp;(for <i>n</i> = 2 on HotpotQA, simplifies to <span class="t-pos"><i>p</i><sub><i>t</i>&minus;1</sub></span>)</span>
           </div>
           <div class="live-readout">
             <span class="stat-chip" id="ch6-step-badge">Stage: Hop 1 &rarr; Bridge</span>
@@ -1077,6 +1092,12 @@
               <td>Captures genuine user information needs rather than questions written while reading a passage.</td>
             </tr>
             <tr>
+              <td><strong class="t-query">WebQuestions (WebQ)</strong></td>
+              <td>Open-Domain Factoid QA</td>
+              <td>Questions from Google Suggest API with crowdsourced Freebase / Wikipedia answers</td>
+              <td>Compact single-hop entity-centric benchmark; widely used to compare retrieval-free vs. retrieval-based QA (see Ch. 6 chart).</td>
+            </tr>
+            <tr>
               <td><strong class="t-ans">TriviaQA</strong></td>
               <td>Compositional Reading Comp.</td>
               <td>Trivia enthusiasts&rsquo; QA pairs + independently gathered web docs</td>
@@ -1114,6 +1135,22 @@
             </tr>
           </tbody>
         </table>
+      </div>
+
+      <span class="stage-label" style="margin-top: 1.4rem;">QA Evaluation Metrics Definitions</span>
+      <div class="intuition-grid" style="margin-bottom: 0;">
+        <div class="mini-card">
+          <h4><span class="t-ans">Exact Match (EM)</span></h4>
+          <p>Strict binary <strong>0/1</strong> score after lightweight normalization (lowercasing, stripping articles &amp; punctuation). Equals <strong>1</strong> only when the predicted answer string matches a gold reference verbatim; averaged across all questions.</p>
+        </div>
+        <div class="mini-card">
+          <h4><span class="t-query">Token Precision / Recall / F1</span></h4>
+          <p>Bag-of-tokens overlap between predicted and gold answers: <i>P</i> = |pred &cap; gold| / |pred|, <i>R</i> = |pred &cap; gold| / |gold|, and <i>F</i><sub>1</sub> = 2<i>PR</i> / (<i>P</i> + <i>R</i>). On <strong>HotpotQA</strong>, evaluated as <strong>Answer F1</strong>, <strong>Supporting-Fact F1</strong> (evidence sentences), and <strong>Joint F1</strong> (<i>P</i><sub>joint</sub> = <i>P</i><sub>ans</sub><i>P</i><sub>sp</sub>, <i>R</i><sub>joint</sub> = <i>R</i><sub>ans</sub><i>R</i><sub>sp</sub>).</p>
+        </div>
+        <div class="mini-card">
+          <h4><span class="t-pos">Recall@<i>K</i> (R@<i>K</i>)</span></h4>
+          <p>Retriever-stage metric measuring the fraction of questions whose top-<i>K</i> retrieved passages contain the gold answer span (single-hop QA) or <em>all</em> required supporting passages (multi-hop QA, e.g., HotpotQA <strong>R@20</strong>).</p>
+        </div>
       </div>
     </div>
   </section>
@@ -1184,15 +1221,15 @@
               <td>Outperforms BM25 in Open-Domain QA; complementary to sparse</td>
             </tr>
             <tr>
-              <td><strong class="t-ans">RAG</strong><br/><span style="color:var(--dim);font-size:0.78rem;">Lewis et al., 2021</span></td>
-              <td><i>P</i>(<i>y</i>|<i>x</i>) &approx; &sum;<sub><i>z</i></sub> <i>p<sub>&eta;</sub></i>(<i>z</i>|<i>x</i>) <i>p<sub>&theta;</sub></i>(<i>y</i>|<i>x</i>,<i>z</i>) (latent retrieved docs)</td>
+              <td><strong class="t-ans">RAG</strong><br/><span style="color:var(--dim);font-size:0.78rem;">Lewis et al., 2020 (arXiv rev. 2021)</span></td>
+              <td>Seq: &sum;<sub><i>z</i></sub> <i>p<sub>&eta;</sub></i>(<i>z</i>|<i>x</i>) <i>p<sub>&theta;</sub></i>(<i>y</i>|<i>x</i>,<i>z</i>); Token: &prod;<sub><i>i</i></sub> &sum;<sub><i>z</i></sub> <i>p<sub>&eta;</sub></i>(<i>z</i>|<i>x</i>) <i>p<sub>&theta;</sub></i>(<i>y<sub>i</sub></i>|<i>x</i>,<i>z</i>,<i>y</i><sub>1:<i>i</i>&minus;1</sub>)</td>
               <td>Synthesizes across multiple docs; flexible formatting; handles unanswerables</td>
               <td>Higher latency; generative outputs harder to evaluate than exact spans</td>
               <td>End-to-end backprop through query encoder &amp; generator</td>
             </tr>
             <tr>
               <td><strong class="t-pos">Multi-Hop Dense Retrieval</strong><br/><span style="color:var(--dim);font-size:0.78rem;">MDR (Xiong et al., 2020)</span></td>
-              <td>Iterative <i>q<sub>t</sub></i> = <i>g</i>(<i>q</i>, <i>p</i><sub><i>t</i>&minus;1</sub>) via shared RoBERTa + memory bank + cross-attn rerank</td>
+              <td>Iterative <i>q<sub>t</sub></i> = <i>g</i>(<i>q</i>, <i>p</i><sub>1</sub>, &hellip;, <i>p</i><sub><i>t</i>&minus;1</sub>) via shared RoBERTa + memory bank + cross-attn rerank</td>
               <td>No Wikipedia hyperlinks needed; chains bridge entities across 5M+ dense docs</td>
               <td>Requires cross-attention re-ranking step to maximize multi-doc precision</td>
               <td>HotpotQA R@20: <strong>80.2</strong>; Rerank SP EM: <strong>81.2</strong>; FEVER F1: <strong>55.0</strong></td>
@@ -1560,7 +1597,7 @@
       },
       classical: {
         badge: "Mode: Classical 5-Stage QA",
-        caption: "The <strong>Classical QA Pipeline</strong> chains 5 separate modules: (1) Detailed Question Analysis, (2) Multi-Stage Answer Generation, (3) Filtering, (4) Scoring w.r.t. question, and (5) Ranking—complex and prone to cascading errors."
+        caption: "The <strong>Classical QA Pipeline</strong> chains 5 separate modules: (1) Detailed Question Analysis (including <strong>WH-type / Answer Entity-Type Resolution</strong>: Who&rarr;Person, Where&rarr;Location, When&rarr;Date, What&rarr;Object), (2) Multi-Stage Answer Generation, (3) Filtering, (4) Scoring w.r.t. question, and (5) Ranking&mdash;complex and prone to cascading errors."
       },
       cloze: {
         badge: "Mode: Cloze QA (CNN/DailyMail)",

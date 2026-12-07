@@ -1,7 +1,3 @@
-Here is your single-file, self-contained interactive visual explainer covering
-Private AI, Differential Privacy, DP-SGD, Privacy Accounting, BatchNorm
-Entanglement, and Open Frontiers.
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -281,6 +277,45 @@ Entanglement, and Open Frontiers.
       color: var(--text-muted);
       font-size: 0.9rem;
     }
+
+    .code-card {
+      margin-top: 1.25rem;
+      background: linear-gradient(135deg, rgba(19, 25, 38, 0.96), rgba(11, 14, 20, 0.98));
+      border: 1px solid var(--border-strong);
+      border-left: 3px solid var(--c-data);
+      border-radius: var(--radius);
+      padding: 1.15rem 1.3rem;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+    }
+
+    .code-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .code-block {
+      margin: 0;
+      padding: 0.95rem 1.05rem;
+      background: rgba(11, 14, 20, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.81rem;
+      line-height: 1.62;
+      color: #dbeafe;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .code-block .kw { color: var(--c-priv); font-weight: 600; }
+    .code-block .fn { color: var(--c-data); }
+    .code-block .cm { color: var(--text-dim); }
+    .code-block .hl { color: var(--c-adj); font-weight: 600; }
+    .code-block .ok { color: var(--c-safe); font-weight: 600; }
 
     /* Pure HTML/CSS Math Typography */
     .eq-box {
@@ -886,6 +921,10 @@ Entanglement, and Open Frontiers.
           <h3 class="c-adj">Record-Level vs. User-Level Sensitivity (Δf)</h3>
           <p>Noise is never an arbitrary magic constant—it scales with how much one unit changes the query. If each person took <strong>1 COVID test</strong>, removing one record shifts the count by at most <span class="c-adj">Δ<i>f</i> = 1</span>. If one patient took <strong>10 COVID tests</strong>, hiding their presence requires <span class="c-warn">Δ<i>f</i> = 10</span>—forcing <strong>10× more noise globally for everyone</strong>, severely hurting utility.</p>
         </div>
+        <div class="mini-card" style="border-left: 3px solid var(--c-priv);">
+          <h3 class="c-priv">Relaxed (ε, δ)-DP &amp; Meaning of δ</h3>
+          <p>Pure ε-DP sets <span class="c-priv">δ = 0</span> (e.g., Laplace mechanism), while Gaussian DP-SGD satisfies <strong>(ε, δ)-DP</strong>. Here <span class="c-priv">δ</span> is a tiny additive <strong>failure probability</strong>—the maximum chance that the strict <i>e<sup>ε</sup></i> privacy ratio bound can be exceeded in extreme distribution tails. Always choose <strong>δ ≪ 1/N</strong> (e.g., 10<sup>−5</sup> to 10<sup>−7</sup>), since δ ≥ 1/N would allow leaking a random individual’s raw record.</p>
+        </div>
         <div class="mini-card" style="border-left: 3px solid var(--c-safe);">
           <h3 class="c-safe">Post-Processing Immunity Theorem</h3>
           <p>Once calibrated DP noise has been injected into query outputs or model weights, <strong>any data-independent post-processing</strong> (quantization, pruning, fine-tuning on public data, or downstream inference) preserves the <em>exact same</em> <span class="c-priv">(ε, δ)</span> guarantee at <strong>zero additional privacy cost</strong>.</p>
@@ -893,14 +932,28 @@ Entanglement, and Open Frontiers.
       </div>
 
       <div class="eq-box">
-        <div class="eq">
-          ∀ adjacent (<span class="c-data"><i>D</i><sub>1</sub></span>, <span class="c-adj"><i>D</i><sub>2</sub></span>), ∀ <i>y</i>, &nbsp;
-          Pr[<span class="c-priv"><i>M</i></span>(<span class="c-data"><i>D</i><sub>1</sub></span>) = <i>y</i>]
-          &nbsp;≤&nbsp;
-          <i>e</i><sup><span class="c-priv"><i>ε</i></span></sup>
-          · Pr[<span class="c-priv"><i>M</i></span>(<span class="c-adj"><i>D</i><sub>2</sub></span>) = <i>y</i>]
-          &nbsp;&nbsp;<span style="color:var(--text-dim)">with Laplace scale</span>&nbsp;
-          <i>b</i> = <span class="frac"><span class="num c-adj">Δ<i>f</i></span><span class="den c-priv"><i>ε</i></span></span>
+        <div style="display:flex; flex-direction:column; gap:0.45rem; flex:1 1 auto;">
+          <div class="eq">
+            <span style="font-size:0.78rem; font-family:var(--font-mono); color:var(--text-muted); margin-right:0.35rem;">Pure ε-DP:</span>
+            ∀ adjacent (<span class="c-data"><i>D</i><sub>1</sub></span>, <span class="c-adj"><i>D</i><sub>2</sub></span>), ∀ <i>y</i>, &nbsp;
+            Pr[<span class="c-priv"><i>M</i></span>(<span class="c-data"><i>D</i><sub>1</sub></span>) = <i>y</i>]
+            &nbsp;≤&nbsp;
+            <i>e</i><sup><span class="c-priv"><i>ε</i></span></sup>
+            · Pr[<span class="c-priv"><i>M</i></span>(<span class="c-adj"><i>D</i><sub>2</sub></span>) = <i>y</i>]
+            &nbsp;&nbsp;<span style="color:var(--text-dim)">with Laplace scale</span>&nbsp;
+            <i>b</i> = <span class="frac"><span class="num c-adj">Δ<i>f</i></span><span class="den c-priv"><i>ε</i></span></span>
+          </div>
+          <div class="eq" style="padding-top:0.45rem; border-top:1px dashed var(--border);">
+            <span style="font-size:0.78rem; font-family:var(--font-mono); color:var(--c-priv); margin-right:0.35rem;">(ε, δ)-DP:</span>
+            ∀ adjacent (<span class="c-data"><i>D</i><sub>1</sub></span>, <span class="c-adj"><i>D</i><sub>2</sub></span>), ∀ <i>S</i> ⊆ Range(<span class="c-priv"><i>M</i></span>), &nbsp;
+            Pr[<span class="c-priv"><i>M</i></span>(<span class="c-data"><i>D</i><sub>1</sub></span>) ∈ <i>S</i>]
+            &nbsp;≤&nbsp;
+            <i>e</i><sup><span class="c-priv"><i>ε</i></span></sup>
+            · Pr[<span class="c-priv"><i>M</i></span>(<span class="c-adj"><i>D</i><sub>2</sub></span>) ∈ <i>S</i>]
+            &nbsp;+&nbsp;
+            <span class="c-priv"><i>δ</i></span>
+            &nbsp;&nbsp;<span style="font-size:0.84em; color:var(--text-muted);">(with <span class="c-priv"><i>δ</i></span> ≪ 1/<i>N</i>)</span>
+          </div>
         </div>
         <div class="eq-live" id="ch2EqLive">e^ε = 2.72 · Noise Scale b = 1.00</div>
       </div>
@@ -1016,6 +1069,34 @@ Entanglement, and Open Frontiers.
           </div>
         </div>
       </div>
+
+      <div class="code-card">
+        <div class="code-card-head">
+          <h3 class="c-data" style="margin:0;">DP-SGD in PyTorch: Where Privacy Hooks Into the Training Loop</h3>
+          <span class="tag">Opacus / Per-Sample Backward Hooks</span>
+        </div>
+<pre class="code-block"><span class="kw">for</span> x_batch, y_batch <span class="kw">in</span> dataloader:                        <span class="cm"># logical batch B (sampling rate q = B / N)</span>
+    loss = criterion(model(x_batch), y_batch)
+    <span class="fn">loss.backward()</span>                                        <span class="cm"># 1. Backward hooks capture per-sample p.grad_sample [B, ...]</span>
+
+    <span class="cm"># 2. Compute global per-sample L2 norm ||g_i||_2 across all parameters &amp; clip to C</span>
+    per_sample_norms = torch.stack([
+        p.grad_sample.flatten(1).norm(2, dim=1) <span class="kw">for</span> p <span class="kw">in</span> model.parameters()
+    ], dim=0).norm(2, dim=0)                               <span class="cm"># shape: [B]</span>
+    clip_factor = (<span class="hl">C</span> / per_sample_norms.clamp(min=<span class="hl">C</span>))      <span class="cm"># min(1, C / ||g_i||_2)</span>
+
+    <span class="cm"># 3. Sum clipped per-sample gradients, inject N(0, (σ·C)²I), &amp; average by B</span>
+    <span class="kw">for</span> p <span class="kw">in</span> model.parameters():
+        g_clipped = torch.einsum(<span class="ok">"i,i...-&gt;..."</span>, clip_factor, p.grad_sample)
+        noise = <span class="fn">torch.normal</span>(0.0, <span class="hl">sigma * C</span>, size=p.shape, device=p.device)
+        p.grad = (g_clipped + noise) / B                   <span class="cm"># g̃ = (1/B) (Σ [∇ℓ(x_i)]_C + z⃗)</span>
+
+    <span class="ok">optimizer.step()</span>                                       <span class="cm"># 4. Private weight update θ ← θ − η·g̃</span>
+    <span class="fn">optimizer.zero_grad()</span>                                  <span class="cm"># 5. Clear p.grad &amp; p.grad_sample for next step</span></pre>
+        <p style="margin-top:0.65rem; font-size:0.86rem; color:var(--text-muted);">
+          <strong>Engineering Note:</strong> Storing <span class="tag">p.grad_sample</span> for all <i>B</i> examples requires <strong><i>O</i>(<i>B</i> · <i>P</i>)</strong> memory (linear in batch size <i>B</i>, vs. <i>O</i>(<i>P</i>) for standard SGD). Libraries like <strong>Opacus</strong> automate these hooks and add <em>virtual batching</em> (<span class="tag">BatchMemoryManager</span>) so peak memory drops to <strong><i>O</i>(<i>b</i> · <i>P</i>)</strong> for physical micro-batch <i>b</i> ≪ <i>B</i>.
+        </p>
+      </div>
     </section>
 
     <!-- CHAPTER 4 -->
@@ -1033,7 +1114,11 @@ Entanglement, and Open Frontiers.
       <div class="intuition-grid">
         <div class="mini-card">
           <h3 class="c-data">Virtual Batches Mechanics</h3>
-          <p>Standard PyTorch and TensorFlow backprop aggregates gradients over a whole batch at once without exposing <strong>per-sample gradients</strong>; computing them naively spikes memory. <strong>Virtual batches</strong> keep memory low by processing one small micro-batch at a time—computing per-sample gradients, <em>clipping</em>, and accumulating the clipped sums—then injecting Gaussian noise <strong>once</strong> after the full logical batch size <i>B</i> is reached.</p>
+          <p>Standard PyTorch and TensorFlow backprop aggregates gradients over a whole batch at once without exposing <strong>per-sample gradients</strong>; materializing them naively takes <strong><i>O</i>(<i>B</i> · <i>P</i>)</strong> memory (linear in batch size <i>B</i> vs. <i>O</i>(<i>P</i>) for standard SGD). <strong>Virtual batches</strong> keep memory at <strong><i>O</i>(<i>b</i> · <i>P</i>)</strong> (micro-batch <i>b</i> ≪ <i>B</i>) by clipping and accumulating micro-batch sums, then injecting Gaussian noise <strong>once</strong> after logical batch size <i>B</i> is reached.</p>
+        </div>
+        <div class="mini-card" style="border-left: 3px solid var(--c-gold);">
+          <h3 class="c-gold">Why the Batch Size Paradox Happens: O(√B) vs. O(B)</h3>
+          <p>Fix training epochs <i>E</i> and noise multiplier <span class="c-priv"><i>σ</i></span>. Larger batch size <span class="c-data"><i>B</i></span> cuts step count <i>T</i> = <i>E</i> / <i>q</i> while raising <i>q</i> = <i>B</i> / <i>N</i>, so RDP privacy cost scales as <strong><i>q</i>√<i>T</i> = √(<i>qE</i>) = √(<i>BE</i>/<i>N</i>) = <i>O</i>(√<i>B</i>)</strong>—sublinear! Meanwhile, gradient <strong>SNR</strong> improves <em>linearly</em> as <strong><i>O</i>(<i>B</i>/<i>σ</i>)</strong>, letting large batches buy far more utility per unit of ε.</p>
         </div>
         <div class="mini-card">
           <h3 class="c-warn">Convergence vs. Noise Depth Tradeoff</h3>
@@ -1042,13 +1127,25 @@ Entanglement, and Open Frontiers.
       </div>
 
       <div class="eq-box">
-        <div class="eq">
-          <span class="c-warn"><i>ε</i><sub>naive</sub></span> ∝ <i>T</i> · <span class="frac"><span class="num c-data"><i>q</i></span><span class="den c-priv"><i>σ</i></span></span>
-          &nbsp;&nbsp;<span style="color:var(--text-dim)">vs.</span>&nbsp;&nbsp;
-          <span class="c-safe"><i>ε</i><sub>RDP</sub></span> ≈
-          <span class="frac"><span class="num">2 <span class="c-data"><i>q</i></span> √(<i>T</i> ln(1/<i>δ</i>))</span><span class="den c-priv"><i>σ</i></span></span>
-          &nbsp;&nbsp;<span style="color:var(--text-dim)">&amp;</span>&nbsp;&nbsp;
-          <span class="c-gold">SNR</span> ∝ <span class="frac"><span class="num c-data"><i>B</i></span><span class="den c-priv"><i>σ</i></span></span>
+        <div style="display:flex; flex-direction:column; gap:0.45rem; flex:1 1 auto;">
+          <div class="eq">
+            <span class="c-warn"><i>ε</i><sub>naive</sub></span> ∝ <i>T</i> · <span class="frac"><span class="num c-data"><i>q</i></span><span class="den c-priv"><i>σ</i></span></span>
+            &nbsp;&nbsp;<span style="color:var(--text-dim)">vs.</span>&nbsp;&nbsp;
+            <span class="c-safe"><i>ε</i><sub>RDP</sub></span> ≈
+            <span class="frac"><span class="num">2 <span class="c-data"><i>q</i></span> √(<i>T</i> ln(1/<i>δ</i>))</span><span class="den c-priv"><i>σ</i></span></span>
+            &nbsp;&nbsp;<span style="color:var(--text-dim)">&amp;</span>&nbsp;&nbsp;
+            <span class="c-gold">SNR</span> ∝ <span class="frac"><span class="num c-data"><i>B</i></span><span class="den c-priv"><i>σ</i></span></span>
+          </div>
+          <div class="eq" style="padding-top:0.45rem; border-top:1px dashed var(--border); font-size:1.05rem;">
+            <span style="font-size:0.78rem; font-family:var(--font-mono); color:var(--c-gold); margin-right:0.35rem;">Batch Scaling (fixed E, σ):</span>
+            <i>T</i> = <span class="frac"><span class="num"><i>E</i></span><span class="den c-data"><i>q</i></span></span>
+            &nbsp;⇒&nbsp;
+            <span class="c-data"><i>q</i></span>√<i>T</i>
+            = √(<span class="c-data"><i>q</i></span><i>E</i>)
+            = √(<span class="frac"><span class="num"><span class="c-data"><i>B</i></span><i>E</i></span><span class="den"><i>N</i></span></span>)
+            = <strong class="c-safe"><i>O</i>(√<i>B</i>)</strong>
+            &nbsp;&nbsp;<span style="font-size:0.84em; color:var(--text-muted);">(privacy grows as √<i>B</i> while SNR grows linearly as <i>B</i>!)</span>
+          </div>
         </div>
         <div class="eq-live" id="ch4EqLive">Naive ε = 72.4 vs RDP ε = 2.15 (33× tighter!)</div>
       </div>
@@ -1262,18 +1359,18 @@ Entanglement, and Open Frontiers.
               <td>Use only as basic data hygiene, never as a formal privacy defense.</td>
             </tr>
             <tr>
-              <td><strong class="c-priv">ε-Differential Privacy</strong></td>
-              <td><span class="tag">Pr[M(D₁)=y] ≤ e^ε Pr[M(D₂)=y]</span><br>Add noise scaled to Δf / ε</td>
+              <td><strong class="c-priv">(ε, δ)-Differential Privacy</strong></td>
+              <td><span class="tag">Pr[M(D₁)∈S] ≤ e^ε Pr[M(D₂)∈S] + δ</span><br>Noise scaled to Δf / ε; δ ≪ 1/N</td>
               <td><span class="c-safe">Formal worst-case</span> (Mechanism-level)</td>
               <td>Repeated queries let attackers average out noise and recover true values.</td>
-              <td>Track total privacy budget across all queries; bound sensitivity Δf.</td>
+              <td>Track total privacy budget across all queries; bound sensitivity Δf &amp; keep δ ≪ 1/N.</td>
             </tr>
             <tr>
               <td><strong class="c-data">DP-SGD</strong></td>
               <td>Per-sample clip to norm <i>C</i>, average, add <span class="tag">𝒩(0, σ²C²I)</span></td>
               <td><span class="c-safe">(ε, δ)-DP</span> on trained model weights</td>
-              <td>Unbounded outliers hurt without clipping; O(B²) naive memory; accuracy drop on long tail.</td>
-              <td>Use large batches, virtual batching / ghost clipping, and tune (C, σ).</td>
+              <td>Unbounded outliers hurt without clipping; <i>O</i>(<i>B</i> · <i>P</i>) naive per-sample grad memory (vs. <i>O</i>(<i>P</i>) SGD); accuracy drop on long tail.</td>
+              <td>Use large logical batches, virtual batching (<i>O</i>(<i>b</i> · <i>P</i>) for micro-batch <i>b</i> ≪ <i>B</i>) / ghost clipping, and tune (C, σ).</td>
             </tr>
             <tr>
               <td><strong class="c-safe">RDP Accountant</strong></td>
@@ -1575,11 +1672,11 @@ Entanglement, and Open Frontiers.
          ============================================================ */
       function initChapter1() {
         const rawRows = [
-          { name: "Bruce",   age: 50,  ageB: "< 60",  loc: "Los Angeles, CA", locB: "West", sym: "Anxiety",        res: "- ve" },
-          { name: "Clint",   age: 50,  ageB: "< 60",  loc: "Waverly, IA",     locB: "East", sym: "Headache",       res: "+ ve" },
+          { name: "Bruce",   age: 54,  ageB: "< 60",  loc: "Los Angeles, CA", locB: "West", sym: "Anxiety",        res: "- ve" },
+          { name: "Clint",   age: 44,  ageB: "< 50",  loc: "Waverly, IA",     locB: "East", sym: "Headache",       res: "+ ve" },
           { name: "Natasha", age: 36,  ageB: "< 50",  loc: "Manhattan, NY",   locB: "East", sym: "Headache",       res: "- ve" },
           { name: "Steve",   age: 102, ageB: "< 110", loc: "Brooklyn, NY",    locB: "East", sym: "Asymptomatic",   res: "- ve", outlier: true },
-          { name: "Tony",    age: 49,  ageB: "< 50",  loc: "Malibu, CA",      locB: "West", sym: "Cough, Anxiety", res: "+ ve", linkTarget: true }
+          { name: "Tony",    age: 51,  ageB: "< 60",  loc: "Malibu, CA",      locB: "West", sym: "Cough, Anxiety", res: "+ ve", linkTarget: true }
         ];
 
         const tbody = document.getElementById("anonTbody");
@@ -1621,10 +1718,10 @@ Entanglement, and Open Frontiers.
             statusEl.innerHTML = "<strong>Step 2 (Bucket &amp; Coarsen):</strong> Ages are grouped (&lt;50, &lt;60) and cities coarsened (East/West), yet unique outlier buckets (&lt;110, Cough) still stand out.";
           } else if (step === 3) {
             statusEl.classList.add("safe");
-            statusEl.innerHTML = "<strong>Step 3 (Drop Unique Outliers):</strong> Rows appear non-unique (k-Anonymity). Looks safe—until an attacker brings outside knowledge...";
+            statusEl.innerHTML = "<strong>Step 3 (Drop Unique Outliers → True k = 2 Anonymity):</strong> The 4 remaining rows form two <strong>k = 2 equivalence classes</strong>: two <code>(&lt;60, West, Anxiety)</code> and two <code>(&lt;50, East, Headache)</code>. Looks safe—until an attacker brings outside knowledge...";
           } else {
             statusEl.classList.add("warn");
-            statusEl.innerHTML = "<strong>Step 4 (Linkage Attack!):</strong> Combining with a public voter/news database (“Male &lt;50 living on West Coast with Anxiety”) uniquely re-identifies <strong>Tony → +ve</strong>. k-Anonymity gives <em>no formal guarantee</em>.";
+            statusEl.innerHTML = "<strong>Step 4 (Linkage Attack!):</strong> Auxiliary knowledge (knowing Bruce tested <code>- ve</code> or linking a public news/voter record of a &lt;60 West Coast resident) breaks the <code>(&lt;60, West)</code> equivalence class and uniquely re-identifies <strong>Tony → +ve</strong>. k-Anonymity gives <em>no formal guarantee</em>.";
           }
         }
 
@@ -2301,9 +2398,10 @@ Entanglement, and Open Frontiers.
           snrEl.textContent = `${snrLabel} (${Math.round(snr)})`;
           snrEl.className = "metric-v " + (snr > 150 ? "c-gold" : "c-warn");
 
-          const naiveMemMb = Math.round((B * B) / 140);
-          memEl.textContent = ghostOn ? "O(B) Ghost / Virtual" : `O(B²) ~${naiveMemMb} MB!`;
-          memEl.className = "metric-v " + (ghostOn ? "c-safe" : (naiveMemMb > 1500 ? "c-warn" : "c-adj"));
+          const microB = Math.min(B, 32);
+          const naiveMemMb = Math.round(B * 4);
+          memEl.textContent = ghostOn ? `O(b·P) Virtual (b=${microB})` : `O(B·P) ~${naiveMemMb} MB!`;
+          memEl.className = "metric-v " + (ghostOn ? "c-safe" : (naiveMemMb > 2048 ? "c-warn" : "c-adj"));
 
           const tighterX = Math.max(1, final.naive / Math.max(0.01, final.rdp));
           eqLive.textContent = `Naive ε = ${final.naive.toFixed(1)} vs RDP ε = ${final.rdp.toFixed(2)} (${tighterX.toFixed(1)}× tighter!)`;
@@ -2448,7 +2546,7 @@ Entanglement, and Open Frontiers.
           ghostBtn.classList.toggle("active", ghostOn);
           ghostBtn.classList.toggle("btn-safe", ghostOn);
           ghostBtn.classList.toggle("btn-warn", !ghostOn);
-          ghostBtn.textContent = ghostOn ? "Ghost Clipping / Virtual Batch: ON" : "Naive Per-Sample Tensors: O(B²) Memory!";
+          ghostBtn.textContent = ghostOn ? "Ghost Clipping / Virtual Batch: ON" : "Naive Per-Sample Tensors: O(B·P) Memory!";
           drawCh4();
         });
 

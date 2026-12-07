@@ -865,7 +865,8 @@
               <span class="frac-den"><span class="t-gold">&sigma;</span>(<span class="t-cyan"><i>x</i></span>) + &epsilon;</span>
             </span>
             &nbsp;&nbsp;&rarr;&nbsp;&nbsp;
-            <span class="t-purple"><i>x</i>&Prime;</span> = <span class="t-green"><i>W</i></span>&middot;<span class="t-purple"><i>x</i>&prime;</span> + <span class="t-green"><i>b</i></span>
+            <span class="t-purple"><i>x</i>&Prime;</span> = <span class="t-green">&gamma;</span> &#8857; <span class="t-purple"><i>x</i>&prime;</span> + <span class="t-green">&beta;</span>
+            <span style="font-size:0.78rem;color:var(--text-dim);margin-left:0.45rem;font-family:var(--font-sans)">(element-wise scale &amp; shift, &gamma;, &beta; &isin; &Ropf;<sup><i>d</i><sub>embed</sub></sup>; lecture shorthand <i>W</i>&middot;<i>x</i>&prime; + <i>b</i>)</span>
           </div>
         </div>
         <div class="eq-live" id="ch1Live">
@@ -1152,6 +1153,7 @@ epsilon     = <span class="py-num">1e-6</span>     <span class="py-cm"># numeric
 <span class="py-cm"># Dummy token indices &amp; masks (e.g., S = src_len, T = tgt_len)</span>
 src = torch.<span class="py-fn">LongTensor</span>([[<span class="py-num">1</span>, <span class="py-num">42</span>, <span class="py-num">19</span>, <span class="py-num">7</span>, <span class="py-num">0</span>]])         <span class="py-cm"># (B=1, S=5)</span>
 tgt = torch.<span class="py-fn">LongTensor</span>([[<span class="py-num">1</span>, <span class="py-num">88</span>, <span class="py-num">12</span>, <span class="py-num">3</span>]])             <span class="py-cm"># (B=1, T=4)</span>
+B, S = src.shape; T = tgt.<span class="py-fn">size</span>(<span class="py-num">1</span>)                   <span class="py-cm"># B=1, S=5, T=4</span>
 
 <span class="py-cm"># Source mask blocks &lt;PAD&gt; (0) or masked tokens: (B, 1, S)</span>
 src_mask = (src <span class="py-op">!=</span> <span class="py-num">0</span>).<span class="py-fn">unsqueeze</span>(<span class="py-num">1</span>)
@@ -1378,7 +1380,7 @@ loss      = <span class="py-fn">loss_fn</span>(log_probs[:, masked_idx], y_true_
             <tr>
               <td class="model-name"><span class="t-gold">Positional Encoding &amp; LayerNorm</span></td>
               <td>Multi-frequency sin/cos waves added to <code>(B, S, 512)</code> + residual branch</td>
-              <td><code>x' = (x &minus; &mu;) / (&sigma; + 1e-6)</code>; <code>Wx' + b</code></td>
+              <td><code>x' = (x &minus; &mu;) / (&sigma; + 1e-6)</code>; <code>&gamma; &#8857; x' + &beta;</code> <span style="color:var(--text-dim);font-size:0.78rem;">(element-wise vectors &isin; &Ropf;<sup>d_embed</sup>; lecture shorthand <code>Wx' + b</code>)</span></td>
               <td>Injects token order into parallel inputs and stabilizes vector scale before attention</td>
             </tr>
             <tr>
@@ -1681,9 +1683,10 @@ loss      = <span class="py-fn">loss_fn</span>(log_probs[:, masked_idx], y_true_
     let animating = false;
     let animPhase = 0;
 
-    const freqs = [0.65, 0.36, 0.21, 0.11];
+    // Vaswani et al. (2017): each (2i, 2i+1) sin/cos pair shares the same frequency
+    const freqs = [0.55, 0.55, 0.15, 0.15];
     const dimColors = [C.cyan, C.gold, C.green, C.coral];
-    const dimNames = ['dim 0 (sin)', 'dim 1 (cos)', 'dim 2 (sin)', 'dim 3 (cos)'];
+    const dimNames = ['d0 sin(ω₀)', 'd1 cos(ω₀)', 'd2 sin(ω₁)', 'd3 cos(ω₁)'];
     const baseWordEmb = [0.85, -0.40, 1.35, 0.25];
 
     function getPE(pos) {

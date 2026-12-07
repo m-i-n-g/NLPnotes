@@ -839,6 +839,9 @@
           <span class="app-pill">8. Image Captioning</span>
         </div>
         <p style="margin-top:0.85rem">
+          <strong>Historical ASR Homophone Motivation:</strong> Early Automatic Speech Recognition (ASR) drove fluency modeling because acoustic signals alone cannot distinguish homophones&mdash;for example, <em>"I went to the park to get <span class="c-cell"><strong>ice cream</strong></span>"</em> vs. <em>"I went to the park to get <span class="c-hidden"><strong>I scream</strong></span>"</em> sound nearly identical, so an LM breaks the tie by assigning far higher sequence probability to <span class="c-cell">"ice cream"</span>.
+        </p>
+        <p style="margin-top:0.65rem">
           Words are drawn from a finite vocabulary <span class="c-token"><i>V</i></span>: English has <strong>&gt;600,000 words</strong>, so practical word-level systems cap <span class="c-token">|<i>V</i>|</span> to the <strong>top ~50,000 most frequently used words</strong> and add special control symbols: <span class="c-token">SOS</span> (Start of Sequence), <span class="c-token">EOS</span> (End of Sequence), and <span class="c-hidden">UNK</span> (unknown word, also called <span class="c-hidden">OOV</span> — Out-of-Vocabulary) to handle words missing from the dictionary.
         </p>
         <p>
@@ -943,7 +946,7 @@
       </div>
 
       <div class="callout-card">
-        <div class="callout-title">PyTorch Implementation Note · torch.nn.Embedding(vocab_size, hidden_size)</div>
+        <div class="callout-title">PyTorch Implementation Note · torch.nn.Embedding(num_embeddings, embedding_dim)</div>
         <p>
           In practice, you never allocate a 50,000-element array of zeros and a single one. PyTorch's <span class="inline-code">torch.nn.Embedding</span> fuses the conceptual one-hot conversion and linear compression into a fast row lookup:
         </p>
@@ -952,7 +955,7 @@
 <span class="code-comment"># 1. Takes an integer token ID (e.g., king = 2) as input</span>
 <span class="code-comment"># 2. Conceptually converts token ID → one-hot vector of length vocab_size (|V| = 50,000)</span>
 <span class="code-comment"># 3. Maps directly to a dense real-valued vector of length hidden_size (d = 64)</span>
-<span class="c-token">emb</span> = nn.<span class="c-metric">Embedding</span>(vocab_size=<span class="c-cell">50000</span>, hidden_size=<span class="c-cell">64</span>)
+<span class="c-token">emb</span> = nn.<span class="c-metric">Embedding</span>(num_embeddings=<span class="c-cell">50000</span>, embedding_dim=<span class="c-cell">64</span>)
 <span class="c-token">token_id</span> = torch.tensor([<span class="c-cell">2</span>])          <span class="code-comment"># integer index for "king"</span>
 <span class="c-hidden">dense_vec</span> = <span class="c-token">emb</span>(<span class="c-token">token_id</span>)              <span class="code-comment"># shape: (1, 64)</span></div>
       </div>
@@ -994,7 +997,8 @@
             <span style="margin:0 0.65rem;color:var(--text-dim)">|</span>
             <span class="c-hidden"><i>L</i></span> = −ln <span class="c-prob"><i>P</i></span>(<span class="c-cell"><i>w<sub>t</sub></i></span>)
             <span style="margin:0 0.65rem;color:var(--text-dim)">|</span>
-            <span class="c-prob"><i>P<sub>T</sub></i></span>(<span class="c-token"><i>w<sub>i</sub></i></span>) = norm(<span class="frac"><span class="num">ln <span class="c-prob"><i>P</i></span>(<span class="c-token"><i>w<sub>i</sub></i></span>)</span><span class="den"><span class="c-metric"><i>T</i></span></span></span>)
+            <span class="c-prob"><i>P<sub>T</sub></i></span>(<span class="c-token"><i>w<sub>i</sub></i></span>) = <span class="c-prob">softmax</span>(<span class="frac"><span class="num">ln <span class="c-prob"><i>P</i></span>(<span class="c-token"><i>w<sub>i</sub></i></span>)</span><span class="den"><span class="c-metric"><i>T</i></span></span></span>) = <span class="frac"><span class="num"><span class="c-prob"><i>P</i></span>(<span class="c-token"><i>w<sub>i</sub></i></span>)<sup>1/<span class="c-metric"><i>T</i></span></sup></span><span class="den">&sum;<sub><i>j</i></sub> <span class="c-prob"><i>P</i></span>(<span class="c-token"><i>w<sub>j</sub></i></span>)<sup>1/<span class="c-metric"><i>T</i></span></sup></span></span>
+            <span style="font-family:var(--font-sans);font-size:0.75rem;color:var(--text-dim);margin-left:0.35rem">(slides abbreviate softmax back to probs as <code>norm(...)</code>)</span>
           </div>
         </div>
       </div>
@@ -1047,10 +1051,13 @@
 
       <div class="intuition">
         <p>
-          Vanilla RNNs squeeze all history into a single fixed-size vector, causing <strong>bit collisions and forgetting</strong>: in <em>"The moles snuck into the garden at midnight"</em>, the encoding for <span class="c-token">"moles"</span> survives <span class="c-cell">"garden"</span> but gets overwritten at index 1 by <span class="c-metric">"midnight"</span>.
+          Vanilla RNNs squeeze all history into a single fixed-size vector, causing <strong>bit collisions and forgetting</strong>: in <em>"The moles snuck into the garden at midnight"</em>, the encoding for <span class="c-token">"moles"</span> survives <span class="c-cell">"garden"</span> but gets overwritten at <strong>Slot 2</strong> (0-based index 1) by <span class="c-metric">"midnight"</span>.
         </p>
         <p>
           <strong>LSTMs</strong> replace the internal RNN encoder with a <strong>memory cell</strong> that maintains a dedicated long-term <span class="c-cell">Cell State highway <i>c<sub>t</sub></i></span> (carrying meta-knowledge about <em>how</em> to process history, while <span class="c-hidden"><i>h<sub>t</sub></i></span> summarizes the text history itself). Four learned vector gates coordinate updates: the <span class="c-prob">Forget Gate <i>f</i></span> (erasing stale bits in [0, 1]), <span class="c-prob">Input Gate <i>i</i></span> (deciding whether the new word is worth saving), <span class="c-prob">Candidate <i>g</i></span> (new updates in [−1, +1] via tanh), and <span class="c-prob">Output Gate <i>o</i></span> (deciding what to expose as <span class="c-hidden"><i>h<sub>t</sub></i></span>).
+        </p>
+        <p>
+          <strong>3-State Semantics of <span class="c-prob"><i>i</i> ⊙ <i>g</i></span>:</strong> Why multiply a sigmoid gate <span class="c-prob"><i>i</i></span> with a tanh candidate <span class="c-prob"><i>g</i></span>? Because <span class="c-prob">tanh</span> pushes <span class="c-prob"><i>g</i></span> toward two extremes&mdash;<strong class="c-cell">+1 (strengthen memory)</strong> or <strong class="c-hidden">&minus;1 (weaken memory)</strong>&mdash;and multiplying by the sigmoid input gate <span class="c-prob"><i>i</i> ∈ [0, 1]</span> adds a crucial third state, <strong class="c-token">0 (leave memory unchanged)</strong>, whenever the current word shouldn&rsquo;t alter that cell slot at all.
         </p>
       </div>
 
@@ -1170,7 +1177,7 @@
             <tr>
               <td>Recurrent Neural Network</td>
               <td>Reuse one network per time-slice from <span class="c-hidden"><i>h</i><sub>0</sub>=0⃗</span>; train on <span class="c-token"><i>x</i>=id(<i>w</i><sub><i>t</i>−1</sub>)</span> → <span class="c-cell"><i>y</i>=id(<i>w<sub>t</sub></i>)</span>; sample with <span class="c-metric"><i>T</i></span>.</td>
-              <td><span class="math" style="font-size:0.92rem"><span class="c-hidden"><i>h<sub>t</sub></i></span>=<span class="c-prob">σ</span>(<i>W</i>[<span class="c-hidden"><i>h</i><sub><i>t</i>−1</sub></span>⊕<span class="c-token"><i>x</i><sub><i>t</i>−1</sub></span>]), <span class="c-prob"><i>P<sub>T</sub></i></span>=norm(ln<i>P</i>/<span class="c-metric"><i>T</i></span>)</span></td>
+              <td><span class="math" style="font-size:0.92rem"><span class="c-hidden"><i>h<sub>t</sub></i></span>=<span class="c-prob">σ</span>(<i>W</i>[<span class="c-hidden"><i>h</i><sub><i>t</i>−1</sub></span>⊕<span class="c-token"><i>x</i><sub><i>t</i>−1</sub></span>]), <span class="c-prob"><i>P<sub>T</sub></i></span>=<span class="c-prob">softmax</span>(ln<i>P</i>/<span class="c-metric"><i>T</i></span>) = <i>P</i><sup>1/<span class="c-metric"><i>T</i></span></sup>/&sum;<i>P</i><sup>1/<span class="c-metric"><i>T</i></span></sup></span></td>
               <td>Handles arbitrary history lengths; temperature balances Argmax loops vs long-tail randomness.</td>
               <td>Fixed-size hidden vector suffers from bit overwriting and forgetting.</td>
             </tr>
@@ -1484,7 +1491,7 @@
         if (!canvas) return;
 
         const fluentWords = ['The', 'moles', 'snuck', 'into', 'the', 'garden', 'last', 'night', '.'];
-        const scrambledWords = ['moles', 'garden', 'snuck', 'the', 'in', '.', 'night', 'The', 'last'];
+        const scrambledWords = ['moles', 'garden', 'snuck', 'the', 'into', '.', 'night', 'The', 'last'];
 
         const probs = {
           unigram: {
@@ -2197,16 +2204,16 @@
             });
           }
 
-          drawRow('Vanilla RNN Hidden State (Slot 2 Overwritten at Step 3!)', cur.rnn, 110, false);
+          drawRow('Vanilla RNN Hidden State (Slot 2 / idx 1 Overwritten at Step 3!)', cur.rnn, 110, false);
           drawRow('LSTM Cell State Highway (Preserves "moles" Bit!)', cur.lstm, 245, true);
 
           if (owStep === 2) {
             ctx.fillStyle = C.hidden;
             ctx.font = '600 12px ' + getComputedStyle(document.body).fontFamily;
             ctx.textAlign = 'center';
-            ctx.fillText('↑ "midnight" overwrote bit 2 to 0 — "moles" encoding is LOST in vanilla RNN!', w / 2, 182);
+            ctx.fillText('↑ "midnight" overwrote Slot 2 (idx 1) to 0 — "moles" encoding is LOST in vanilla RNN!', w / 2, 182);
             ctx.fillStyle = C.cell;
-            ctx.fillText('✓ LSTM Forget/Input gates protect bit 2 — "moles" survives!', w / 2, 318);
+            ctx.fillText('✓ LSTM Forget/Input gates protect Slot 2 (idx 1) — "moles" survives!', w / 2, 318);
           }
         }
 

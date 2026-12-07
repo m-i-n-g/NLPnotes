@@ -762,7 +762,7 @@
           <ul>
             <li><strong>Retrieval &amp; Similarity:</strong> Compare contextual embeddings of words or full documents.</li>
             <li><strong>Masked Infilling:</strong> Provide a span containing <code>[MASK]</code> and use BERT&rsquo;s prediction head to guess the missing word.</li>
-            <li><strong>Extractive Span Q&amp;A:</strong> Feed question + context and locate the answer span (start/end indices) directly in the passage.</li>
+            <li><strong>Extractive Span &amp; Cloze Q&amp;A:</strong> Feed question + context and locate the answer span (start/end indices) directly in the passage, or phrase questions in <strong>cloze/infilling style</strong> (e.g., <code>&ldquo;&hellip; the answer is [MASK]&rdquo;</code>) solved directly by BERT&rsquo;s MLM prediction head.</li>
           </ul>
         </div>
       </div>
@@ -826,6 +826,10 @@
       <div class="intuition-text">
         <p><strong>GPT</strong> (Generative Pre-Trained Transformer) adapts the Transformer specifically for forward continuation. Target outputs <span class="t-green"><i>y</i></span> are shifted one position to the left relative to inputs <span class="t-cyan"><i>x</i></span>, and a strict <strong>lower-triangular causal mask</strong> blocks every token from peeking at future tokens (for example, predicting <em>&ldquo;juneteenth&rdquo;</em> can only look at the 3 words preceding it: <em>&ldquo;biden declared that&rdquo;</em>).</p>
         <p>When scaled to <strong>Foundation Models</strong> (such as GPT-3 175B, Meta OPT 175B, and BLOOM 176B), self-attention over a large context window enables <strong>zero-shot / few-shot learning (prompting)</strong>: supply examples demonstrating a pattern, and the model continues that pattern without gradient updates. Think of a prompt as an <strong>index into a part of the model that contains a skill</strong>—unlocking <strong>translation</strong>, <strong>open-ended Q&amp;A</strong>, <strong>poetry generation</strong>, <strong>code generation</strong>, and <strong>joke generation</strong> purely from context.</p>
+      </div>
+
+      <div class="callout-bar" style="margin-top:0.25rem; margin-bottom:1.15rem; border-color:rgba(52,211,153,0.35);">
+        <strong>Parallel <i>T</i>-Example Training Efficiency of Causal Masking:</strong> Because the lower-triangular mask blocks every position <i>t</i> from attending to future columns <code>j &gt; t</code>, feeding a single training sequence of length <i>T</i> computes <strong>all <i>T</i> prefix-prediction training examples simultaneously in one parallel GPU forward/backward pass</strong>—without leaking future tokens and without running an autoregressive loop during training.
       </div>
 
       <div class="step-label">02 &bull; Color-Coded Equations</div>
@@ -892,14 +896,14 @@
             <tr>
               <td class="model-name"><span class="t-cyan">GPT-2</span></td>
               <td>Aug 2019</td>
-              <td><code>774M</code></td>
+              <td><code>774M</code> <span style="color:var(--text-dim);font-size:0.78rem;">(officially GPT-2 Large)</span></td>
               <td><span class="tag-staged">Staged</span></td>
               <td>Initially withheld over concern it could be misused to create harm (disinformation/synthetic abuse).</td>
             </tr>
             <tr>
               <td class="model-name"><span class="t-cyan">GPT-2-Large</span></td>
               <td>Nov 2019</td>
-              <td><code>1.5B</code></td>
+              <td><code>1.5B</code> <span style="color:var(--text-dim);font-size:0.78rem;">(officially GPT-2 XL)</span></td>
               <td><span class="tag-open">Released</span></td>
               <td>Widely considered fluent at sentence completion; could be fine-tuned on specialized corpora to generate realistic blogs, news, and articles.</td>
             </tr>
@@ -908,7 +912,7 @@
               <td>Jun 2020</td>
               <td><code>175B</code></td>
               <td><span class="tag-api">API-Only</span></td>
-              <td>Trained on a <strong>19B-word corpus</strong> using <strong>1,024 GPUs for 1 month</strong>. Weights not released: OpenAI offers a <strong>pay-per-token API</strong> with <strong>no fine-tuning behind the API</strong>, yet zero/few-shot prompting handles a wide range of tasks out of the box.</td>
+              <td>Trained on <strong>~300B tokens</strong> <span style="color:var(--text-dim);font-size:0.78rem;">(noted as 19B words in lecture; 19B was WebText2)</span> using <strong>1,024 GPUs for 1 month</strong>. Weights not released: OpenAI offers a <strong>paid API-only</strong> service (<strong>limited API fine-tuning, prompting prioritized</strong>), yet zero/few-shot prompting handles a wide range of tasks out of the box.</td>
             </tr>
             <tr>
               <td class="model-name"><span class="t-green">GPT-Neo</span></td>
@@ -965,7 +969,7 @@
       <div class="step-label">01 &bull; Intuition, Heuristics &amp; Safety Alignment</div>
       <div class="intuition-text">
         <p><strong>Fine-Tuning</strong> continues training a pre-trained LLM on a small specialized corpus (like Tolkien&rsquo;s 122k-word <em>Silmarillion</em>)—a dataset far too small to train a fluent language model from scratch. Backpropagating specialized targets shifts probability mass toward domain vocabulary (e.g., <em>elves</em> over <em>company</em>) without erasing general world knowledge like <em>&ldquo;fox.&rdquo;</em> Nothing extra is required beyond the pre-trained checkpoint and your new dataset.</p>
-        <p><strong>Instruction Tuning</strong> fixes an intent mismatch: prompted with <em>&ldquo;Write an essay about Alexander Hamilton,&rdquo;</em> a raw base LM often continues <em>&ldquo;Include at least two references and full bibliographic information&rdquo;</em> because it treats the prompt as a homework syllabus prefix to continue rather than an instruction to execute. Collecting human corrections and fine-tuning on them makes models feel like they are actually listening. When human feedback is only sparse <strong><span class="t-green">&#128077;</span> / <span class="t-coral">&#128078;</span></strong> ratings, <strong>RLHF</strong> treats each generated token as an action in a Markov Decision Process (MDP), trains a fast <span class="t-gold">Reward Classifier</span> on human votes, and scores explored variations to solve token-level credit assignment.</p>
+        <p><strong>Instruction Tuning</strong> fixes an intent mismatch: prompted with <em>&ldquo;Write an essay about Alexander Hamilton,&rdquo;</em> a raw base LM often continues <em>&ldquo;Include at least two references and full bibliographic information&rdquo;</em> because it treats the prompt as a homework syllabus prefix to continue rather than an instruction to execute. Collecting human corrections and fine-tuning on them—combined with RLHF in flagship systems like <strong>ChatGPT</strong> and <strong>GPT-4</strong>—makes models feel like they are actually listening. When human feedback comes as sparse <strong><span class="t-green">&#128077;</span> / <span class="t-coral">&#128078;</span></strong> ratings or <strong>pairwise / listwise preference rankings (<code>A &gt; B &gt; C</code>)</strong> across candidate responses, <strong>RLHF</strong> treats each generated token as an action in a Markov Decision Process (MDP), trains a fast <span class="t-gold">Reward Model / Classifier</span> on those human preferences, and scores explored variations to solve token-level credit assignment.</p>
       </div>
 
       <div class="info-grid">
@@ -1132,9 +1136,9 @@
             </tr>
             <tr>
               <td class="model-name"><span class="t-coral">RLHF</span></td>
-              <td>Tokens as MDP actions; Reward Classifier <i>R</i><sub>&phi;</sub> proxies sparse &#128077;/&#128078; votes</td>
+              <td>Tokens as MDP actions; Reward Model <i>R</i><sub>&phi;</sub> trained on &#128077;/&#128078; votes or pairwise/listwise rankings (<code>A &gt; B &gt; C</code>)</td>
               <td>&#120124;[<i>R</i><sub>&phi;</sub>(<i>x</i>, <i>y</i>)] &minus; &beta;<i>D</i><sub>KL</sub> (invert reward &rarr; loss)</td>
-              <td>Solves credit assignment across variations; mitigates toxicity, prejudicial bias, and unsafe outputs (e.g., suicide)</td>
+              <td>Solves credit assignment across variations (powering ChatGPT &amp; GPT-4); mitigates toxicity, prejudicial bias, and unsafe outputs (e.g., suicide)</td>
               <td>Requires inverting reward to loss (reward 0 = bad, loss 0 = good) and collecting large human preference datasets</td>
             </tr>
           </tbody>
@@ -1633,7 +1637,7 @@
       ctx.fillStyle = C.text;
       ctx.font = '700 11.5px -apple-system, sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText('BERT Decoder Infilling Probabilities P(w | [MASK])', rx + 14, botY + 22);
+      ctx.fillText('BERT MLM Head Infilling Probabilities P(w | [MASK])', rx + 14, botY + 22);
 
       sc.preds.forEach((item, idx) => {
         const yy = botY + 46 + idx * 32;

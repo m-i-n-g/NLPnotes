@@ -845,6 +845,15 @@
           </span>
         </div>
         <div class="eq-row">
+          <span class="eq-label">Complementary Rule</span>
+          <span class="math">
+            <i>P</i>(<span class="c-cause"><i>A</i></span>) +
+            <i>P</i>(<span class="c-cause"><i>A</i>&prime;</span>) =
+            <span class="c-act">1</span>
+            <span class="eq-note">(equivalently <i>P</i>(<i>A</i>&prime;) = 1 &minus; <i>P</i>(<i>A</i>))</span>
+          </span>
+        </div>
+        <div class="eq-row">
           <span class="eq-label">Inclusion-Exclusion</span>
           <span class="math">
             <i>P</i>(<span class="c-cause"><i>A</i></span> OR <span class="c-input"><i>B</i></span>) =
@@ -1273,7 +1282,7 @@
             <span class="c-dist">Sigmoid</span> &rarr;
             <span class="c-cause">Linear(5,1)</span> &rarr;
             <span class="c-dist">Sigmoid</span> &rarr;
-            <span class="c-act"><i>&#375;</i> &isin; [0,1]</span>
+            <span class="c-act"><i>&#375;</i> &isin; (0, 1)</span>
           </span>
         </div>
         <div class="live-pill" id="ch5LiveEq">Loading live 5-3-5-1 PyTorch-style network...</div>
@@ -2457,15 +2466,15 @@ function initChapter3() {
         `<span><i>z</i> = <span class="c-cause">${state.b.toFixed(1)}</span> + <span class="c-cause">${state.w.toFixed(1)}</span>(<span class="c-input">${state.front.toFixed(2)}</span>) + <span class="c-cause">${(state.w * 0.6).toFixed(1)}</span>(<span class="c-input">${state.speed.toFixed(2)}</span>) = <strong>${z.toFixed(2)}</strong></span>` +
         `<span><strong class="c-act">&sigma;(<i>z</i>) = ${act.toFixed(3)}</strong> (Brake Gate ${act > 0.5 ? 'OPEN' : 'CLOSED'})</span>`;
     } else {
-      let mse = 0;
+      let halfSse = 0;
       for (let i = 0; i < state.ptsShown; i++) {
         const pred = state.m * SUP_DATA[i].x + state.c;
-        mse += 0.5 * Math.pow(SUP_DATA[i].y - pred, 2);
+        halfSse += 0.5 * Math.pow(SUP_DATA[i].y - pred, 2);
       }
       liveEq.innerHTML =
         `<span>Hypothesis: <strong class="c-act"><i>f</i>(<i>x</i>) = ${state.m.toFixed(2)}<i>x</i> + ${state.c.toFixed(2)}</strong></span>` +
         `<span>Active Points: <strong>${state.ptsShown}</strong></span>` +
-        `<span><strong class="c-loss">Total MSE = ${mse.toFixed(3)}</strong></span>`;
+        `<span><strong class="c-loss">Total &frac12;-SSE = ${halfSse.toFixed(3)}</strong></span>`;
     }
   }
 
@@ -3168,7 +3177,7 @@ function initChapter5() {
     { name: 'Linear(3, 5)  [Wx + b]', color: COLORS.cause, info: 'Linear(3, 5): 3×5 weights + 5 biases = 20 trainable parameters.' },
     { name: 'Sigmoid Layer (5)', color: COLORS.dist, info: 'Sigmoid Activation: element-wise σ(z) on 5 inputs — 0 parameters.' },
     { name: 'Linear(5, 1)  [Wx + b]', color: COLORS.cause, info: 'Linear(5, 1): 5×1 weights + 1 bias = 6 trainable parameters.' },
-    { name: 'Sigmoid Layer (1) → ŷ', color: COLORS.act, info: 'Output Sigmoid: maps scalar z to prediction ŷ ∈ [0, 1].' }
+    { name: 'Sigmoid Layer (1) → ŷ', color: COLORS.act, info: 'Output Sigmoid: maps scalar z to prediction ŷ ∈ (0, 1).' }
   ];
 
   function draw() {

@@ -843,7 +843,7 @@
   <span class="chapter-eyebrow">Chapter 01 &middot; Task Definition, Text Preprocessing &amp; Indexing</span>
   <h2>Task Definition, Normalization, Inverted Index &amp; Positional Index</h2>
   <p class="intuition-text">
-    Information Retrieval (IR) is arguably the defining task of the information age: searching a large collection of text documents (the web, emails, legal/personal archives) to satisfy a user's <strong>information need</strong>. Term-matching systems start with binary incidence tables, compress sparsity via the <strong>Inverted Index</strong>, normalize language variation, and extend posting lists to a <strong>Positional Index</strong> for exact phrases.
+    Information Retrieval (IR) is arguably the defining task of the information age: searching large collections of text documents (the web, emails, legal/personal archives) and powering modern <strong>recommendation systems</strong> to satisfy a user's <strong>information need</strong>. Term-matching systems start with binary incidence tables, compress sparsity via the <strong>Inverted Index</strong>, normalize language variation, and extend posting lists to a <strong>Positional Index</strong> for exact phrases.
   </p>
 
   <!-- 1A. Information Need, Relevance Ambiguity, Precision & Recall -->
@@ -855,6 +855,7 @@
       <ul>
         <li><strong>Indirect relation:</strong> Relevance is defined with respect to the <em>underlying information need</em>, not mere keyword match. A page containing both <code>"naacl"</code> and <code>"dates"</code> is still <strong class="c-neg">irrelevant</strong> if it omits the actual paper submission deadline.</li>
         <li><strong>Inherent ambiguity:</strong> <em>Which</em> date is the user asking for (abstract deadline, camera-ready, conference dates)? <em>Which year</em>?</li>
+        <li><strong>Interactive query-refinement loop:</strong> Retrieval is iterative—a user inspects returned results, spots better domain vocabulary (e.g., <code>"computational linguistics"</code>), and refines the query until the information need is satisfied.</li>
       </ul>
     </div>
     <div class="info-card">
@@ -889,7 +890,7 @@
           <tr><td><strong>AND</strong></td><td class="hit">1</td><td class="hit">1</td><td>0</td><td>0</td></tr>
         </tbody>
       </table>
-      <p style="margin-top:0.65rem;"><strong>Wikipedia Case Study (March 7, 2022):</strong> &gt;6M English articles containing <strong>&gt;4 billion words</strong>. With 1M unique terms, the incidence matrix requires <strong>&gt;6.5 trillion bits</strong>. Yet each article averages only <strong>~630 words</strong> &rarr; <strong class="c-neg">&gt;93% wasted zero bits</strong>! Switching to a sparse <strong>Inverted Index</strong> stores only non-zero sorted Doc IDs (posting lists) plus document frequency <code>df</code>.</p>
+      <p style="margin-top:0.65rem;"><strong>Wikipedia Case Study (March 7, 2022):</strong> &gt;6M English articles containing <strong>&gt;4 billion words</strong>. With 1M unique terms, the incidence matrix requires <strong>&gt;6.5 trillion bits</strong>. Yet each article averages only <strong>~630 words</strong> (<code>630 / 1,000,000 = 0.063%</code> ones) &rarr; <strong class="c-neg">&gt;99.93% wasted zero bits</strong>! Switching to a sparse <strong>Inverted Index</strong> stores only non-zero sorted Doc IDs (posting lists) plus document frequency <code>df</code>.</p>
     </div>
 
     <div class="info-card">
@@ -1255,8 +1256,8 @@
       <span class="live-pill">AP = <strong class="c-param" id="ch3Ap">0.482</strong></span>
       <span class="live-pill">RR = <strong class="c-query" id="ch3Rr">0.500</strong></span>
       <span class="live-pill">CG = <strong class="c-param" id="ch3Cg">5</strong></span>
-      <span class="live-pill">DCG / IDCG = <strong class="c-rel" id="ch3Dcg">2.69 / 3.13</strong></span>
-      <span class="live-pill">NDCG@8 = <strong class="c-rel" id="ch3Ndcg">0.859</strong></span>
+      <span class="live-pill">DCG / IDCG = <strong class="c-rel" id="ch3Dcg">2.69 / 4.13</strong></span>
+      <span class="live-pill">NDCG@8 = <strong class="c-rel" id="ch3Ndcg">0.651</strong></span>
     </div>
   </div>
 
@@ -1318,7 +1319,7 @@
           <td><span class="badge badge-neg">Baseline</span><br><strong>Incidence Matrix</strong></td>
           <td>Dense binary term &times; doc table with bitwise AND/OR/NOT.</td>
           <td><span class="math sm"><i>v</i><sub>1</sub> &and; <i>v</i><sub>2</sub> &isin; {0, 1}<sup><i>N</i></sup></span></td>
-          <td>&gt;6.5T bits on Wiki (&gt;93% zeros).</td>
+          <td>&gt;6.5T bits on Wiki (&gt;99.93% zeros).</td>
           <td>Conceptually trivial Boolean logic.</td>
           <td>Completely infeasible memory footprint.</td>
         </tr>

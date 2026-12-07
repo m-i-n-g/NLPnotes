@@ -875,7 +875,7 @@
 
       <div class="intuition">
         <p>
-          Many NLP tasks treat entire sequences as atomic pairs: <span class="c-token"><i>x<sub>i</sub></i> = SOS <i>x</i><sub><i>i</i>,1</sub>, <i>x</i><sub><i>i</i>,2</sub>, …, <i>x<sub>i,n</sub></i> EOS</span> and <span class="c-cell"><i>y<sub>i</sub></i> = SOS <i>y</i><sub><i>i</i>,1</sub>, <i>y</i><sub><i>i</i>,2</sub>, …, <i>y<sub>i,n</sub></i> EOS</span>. This arises in <strong>machine translation</strong> (handling different word orders, split negation like <em>ne … pas</em>, and noun gender like <em>la maison bleue</em>) as well as <strong>adjacent-sentence generation</strong>—where <span class="c-token"><i>X</i></span> and <span class="c-cell"><i>Y</i></span> are consecutive sentences so the model learns to generate entire next sentences at once.
+          Many NLP tasks treat entire sequences as atomic pairs: <span class="c-token"><i>x<sub>i</sub></i> = SOS <i>x</i><sub><i>i</i>,1</sub>, <i>x</i><sub><i>i</i>,2</sub>, …, <i>x<sub>i,n</sub></i> EOS</span> and <span class="c-cell"><i>y<sub>i</sub></i> = SOS <i>y</i><sub><i>i</i>,1</sub>, <i>y</i><sub><i>i</i>,2</sub>, …, <i>y<sub>i,m</sub></i> EOS</span> (note that target length <span class="c-cell"><i>m</i></span> need not equal source length <span class="c-token"><i>n</i></span>). This arises in <strong>machine translation</strong> (handling different word orders, split negation like <em>ne … pas</em>, and noun gender like <em>la maison bleue</em>) as well as <strong>adjacent-sentence generation</strong>—where <span class="c-token"><i>X</i></span> and <span class="c-cell"><i>Y</i></span> are consecutive sentences so the model learns to generate entire next sentences at once.
         </p>
         <p>
           A side-by-side <span class="c-token">Encoder</span> sweeps through the full input sequence into a single <span class="c-hidden">context vector</span>, then hands it to a separate <span class="c-metric">Decoder</span> starting from <span class="c-token">SOS</span> until <span class="c-token">EOS</span>. Crucially, <strong>the decoder contains its own recurrent LSTM encoder inside</strong> so it can track its previously generated output tokens and hidden state (most diagrams omit the cell state <span class="c-cell"><i>c</i></span> simply to stay clean).
@@ -933,11 +933,12 @@
 
 <span class="code-comment"># PART 2: DECODER LOOP (runs inside its own LSTM)</span>
 <span class="c-token">x_0^dec</span> = <span class="c-token">SOS</span> ; <span class="c-hidden">h_0^dec</span> = <span class="c-hidden">h_final^enc</span> ; j = 0
-<span class="c-prob">while</span> <span class="c-hidden">ŷ_j^dec</span> != <span class="c-token">EOS</span> <span class="c-prob">and</span> j &lt; <span class="c-metric">MAX_LEN</span>:
+<span class="c-prob">do</span>:
     <span class="c-hidden">ŷ_{j+1}^dec</span>, <span class="c-hidden">h_{j+1}^dec</span> = <span class="c-metric">Decode</span>(<span class="c-token">x_j^dec</span>, <span class="c-hidden">h_j^dec</span>)
     <span class="c-token">x_{j+1}^dec</span> = <span class="c-hidden">ŷ_{j+1}^dec</span>            <span class="code-comment"># feed own prediction</span>
     <span class="c-hidden">loss</span> += loss_fn(<span class="c-hidden">ŷ_{j+1}^dec</span>, <span class="c-cell">y_{j+1}</span>)
     j += 1
+<span class="c-prob">while</span> <span class="c-hidden">ŷ_j^dec</span> != <span class="c-token">EOS</span> <span class="c-prob">and</span> j &lt; <span class="c-metric">MAX_LEN</span>
 
 <span class="code-comment"># AGGREGATED SEQUENCE-LEVEL BACKPROP (once per sequence)</span>
 <span class="c-hidden">loss</span>.<span class="c-cell">backward()</span></div>
@@ -945,11 +946,10 @@
 
         <div class="callout-card accent-cell">
           <div class="callout-title">Teacher Forcing Override (Decoder Loop)</div>
-          <div class="code-block"><span class="code-comment"># Override next decoder input with ground-truth label y</span>
-<span class="c-token">x_0^dec</span> = <span class="c-token">SOS</span> ; <span class="c-hidden">h_0^dec</span> = <span class="c-hidden">h_final^enc</span> ; j = 0
+          <div class="code-block"><span class="code-comment"># Override next decoder input with ground-truth label y (y_0 = SOS)</span>
+<span class="c-hidden">h_0^dec</span> = <span class="c-hidden">h_final^enc</span> ; j = 0
 <span class="c-prob">while</span> <span class="c-cell">y_j</span> != <span class="c-token">EOS</span>:
-    <span class="c-hidden">ŷ_{j+1}^dec</span>, <span class="c-hidden">h_{j+1}^dec</span> = <span class="c-metric">Decode</span>(<span class="c-cell">y_j</span>, <span class="c-hidden">h_j^dec</span>)
-    <span class="c-token">x_{j+1}^dec</span> = <span class="c-cell">y_{j+1}</span>               <span class="code-comment"># ignore ŷ; force true y</span>
+    <span class="c-hidden">ŷ_{j+1}^dec</span>, <span class="c-hidden">h_{j+1}^dec</span> = <span class="c-metric">Decode</span>(<span class="c-cell">y_j</span>, <span class="c-hidden">h_j^dec</span>)  <span class="code-comment"># ignore ŷ; force true y_j</span>
     <span class="code-comment"># Still score loss against the model's prediction ŷ!</span>
     <span class="c-hidden">loss</span> += loss_fn(<span class="c-hidden">ŷ_{j+1}^dec</span>, <span class="c-cell">y_{j+1}</span>)
     j += 1
@@ -976,7 +976,7 @@
           Squeezing an entire source sentence into one final context vector causes forgetting and overwriting. Instead of discarding intermediate encoder hidden states, <strong>Attention</strong> saves every encoder state <span class="c-hidden"><i>h</i><sub>1</sub><sup>enc</sup>, …, <i>h<sub>T</sub></i><sup>enc</sup></span> and stacks them into a candidate matrix <span class="c-prob"><i>Q</i></span>.
         </p>
         <p>
-          At each decoding step, a learned linear layer scores the decoder's current context and applies <span class="c-prob">softmax</span> to produce attention weights <span class="c-prob"><i>α</i></span>—a smooth, <strong>differentiable version of "learn to choose from inputs"</strong>. Taking the dot product (batch matrix multiply <span class="inline-code">nn.bmm</span>) between <span class="c-prob"><i>α</i></span> and <span class="c-prob"><i>Q</i></span> pulls the attended vector <span class="c-hidden"><i>h</i><sub>att</sub></span> forward like a spotlight onto the most relevant source words.
+          At each decoding step, a learned linear layer projects the concatenated decoder context <span class="inline-code">[e_{t−1} ⊕ h_{t−1}]</span> to <span class="inline-code">max_input_seq_length</span> scores and applies <span class="c-prob">softmax</span> to produce attention weights <span class="c-prob"><i>α</i></span>—a smooth, <strong>differentiable version of "learn to choose from inputs"</strong>. Taking the dot product (batch matrix multiply <span class="inline-code">torch.bmm</span>) between <span class="c-prob"><i>α</i></span> and <span class="c-prob"><i>Q</i></span> pulls the attended vector <span class="c-hidden"><i>h</i><sub>att</sub></span> forward like a spotlight onto the most relevant source words.
         </p>
       </div>
 
@@ -985,7 +985,7 @@
           <div class="math">
             <span class="c-prob"><i>Q</i></span> = [<span class="c-hidden"><i>h</i><sub>1</sub><sup>enc</sup></span>; …; <span class="c-hidden"><i>h<sub>T</sub></i><sup>enc</sup></span>]
             <span style="margin:0 0.6rem;color:var(--text-dim)">→</span>
-            <span class="c-prob"><i>α</i></span> = <span class="c-prob">softmax</span>(Linear([<span class="c-hidden"><i>h</i><sub><i>t</i>−1</sub><sup>dec</sup></span> ⊕ <span class="c-token"><i>e</i><sub><i>t</i>−1</sub></span>]))
+            <span class="c-prob"><i>α</i></span> = <span class="c-prob">softmax</span>(Linear<sub>&rarr;max_len</sub>([<span class="c-token"><i>e</i><sub><i>t</i>−1</sub></span> ⊕ <span class="c-hidden"><i>h</i><sub><i>t</i>−1</sub><sup>dec</sup></span>]))
             <span style="margin:0 0.6rem;color:var(--text-dim)">→</span>
             <span class="c-hidden"><i>h</i><sub>att</sub></span> = <span class="c-prob"><i>α</i></span> · <span class="c-prob"><i>Q</i></span> = <span class="bigop"><span class="op-top"><i>T</i></span><span class="op-sym">∑</span><span class="op-bot"><i>k</i>=1</span></span> <span class="c-prob"><i>α<sub>k</sub></i></span> · <span class="c-hidden"><i>h<sub>k</sub></i><sup>enc</sup></span>
           </div>
@@ -995,11 +995,19 @@
           </div>
         </div>
         <div class="eq-row">
-          <div class="math" style="font-size:1rem;color:var(--text-muted)">
-            <span>Post-Attention Decoder LSTM Step:</span>
-            (<span class="c-hidden"><i>h<sub>t</sub></i><sup>dec</sup></span>, <span class="c-cell"><i>c<sub>t</sub></i><sup>dec</sup></span>) = <span class="c-metric">LSTM_cell</span>(<span class="c-hidden"><i>h</i><sub>att</sub></span>, <span class="c-hidden"><i>h</i><sub><i>t</i>−1</sub><sup>dec</sup></span>, <span class="c-cell"><i>c</i><sub><i>t</i>−1</sub><sup>dec</sup></span>)
-            <span style="margin:0 0.5rem;color:var(--text-dim)">→</span>
-            <span class="c-prob"><i>P</i></span>(<span class="c-metric"><i>ŷ<sub>t</sub></i></span>) = <span class="c-prob">softmax</span>(Linear(<span class="c-hidden"><i>h<sub>t</sub></i><sup>dec</sup></span>))
+          <div class="math" style="font-size:0.98rem;color:var(--text-muted)">
+            <span>Post-Attention Decoder Chain:</span>
+            [<span class="c-hidden"><i>h</i><sub>att</sub></span> ⊕ <span class="c-token"><i>e</i><sub><i>t</i>−1</sub></span>]
+            <span style="margin:0 0.35rem;color:var(--text-dim)">→</span>
+            Linear
+            <span style="margin:0 0.35rem;color:var(--text-dim)">→</span>
+            ReLU
+            <span style="margin:0 0.35rem;color:var(--text-dim)">→</span>
+            <span class="c-metric">LSTM_cell</span>(·, <span class="c-hidden"><i>h</i><sub><i>t</i>−1</sub><sup>dec</sup></span>, <span class="c-cell"><i>c</i><sub><i>t</i>−1</sub><sup>dec</sup></span>)
+            <span style="margin:0 0.35rem;color:var(--text-dim)">→</span>
+            Linear
+            <span style="margin:0 0.35rem;color:var(--text-dim)">→</span>
+            <span class="c-prob">LogSoftmax</span>
           </div>
         </div>
       </div>
@@ -1022,11 +1030,18 @@
         </div>
       </div>
 
+      <div class="callout-card accent-hidden">
+        <div class="callout-title">Why Weighted Sum Instead of argmax? · Differentiability for Backpropagation</div>
+        <p>
+          Why not just pick the single highest-scoring encoder state with <span class="inline-code">argmax</span>? Because <span class="inline-code">argmax</span> is a hard, discrete jump selection—its gradient is zero almost everywhere and undefined at ties, so it is <strong>not differentiable</strong> and completely blocks backpropagation into the attention scoring layer. Replacing hard selection with a smooth <span class="c-prob">softmax</span>-weighted sum via <span class="inline-code">torch.bmm</span> keeps the entire spotlight <strong>fully differentiable</strong> end-to-end.
+        </p>
+      </div>
+
       <div class="callout-grid">
         <div class="callout-card accent-prob">
           <div class="callout-title">Post-Attention Decoder LSTM Integration</div>
           <p>
-            Computing <span class="c-hidden"><i>h</i><sub>att</sub> = ∑ <i>α<sub>k</sub> h<sub>k</sub></i><sup>enc</sup></span> only completes the <strong>attention</strong> portion of the step! The decoder still must produce its updated recurrent hidden state <span class="c-hidden"><i>h<sub>t</sub></i><sup>dec</sup></span> and memory cell state <span class="c-cell"><i>c<sub>t</sub></i><sup>dec</sup></span> by passing <span class="c-hidden"><i>h</i><sub>att</sub></span> into an <strong>LSTM memory cell layer</strong> before projecting to vocabulary probabilities for the next output token.
+            Computing <span class="c-hidden"><i>h</i><sub>att</sub> = ∑ <i>α<sub>k</sub> h<sub>k</sub></i><sup>enc</sup></span> (after the scoring <span class="inline-code">Linear</span> layer projects <span class="inline-code">[e_{t−1} ⊕ h_{t−1}]</span> to <span class="inline-code">max_input_seq_length</span>) only completes the <strong>attention</strong> portion of the step! Next, the decoder concatenates the attended vector with the previous token embedding and runs the full chain: <span class="inline-code">[h_att ⊕ e_{t−1}] → Linear → ReLU → LSTM_cell(·, h_{t−1}^{dec}, c_{t−1}^{dec}) → Linear → LogSoftmax</span> to produce its updated hidden/cell states and output token log-probabilities.
           </p>
         </div>
 
@@ -1064,11 +1079,11 @@
         </div>
         <div class="tok-card">
           <h4 class="c-metric">2. Character-Level Tokens</h4>
-          <p>Tiny vocabulary <span class="inline-code">V = [a, b, …, z, 0–9, punctuation]</span> with zero <span class="c-hidden">UNK</span>, but the network must spend capacity learning to spell every single word one letter at a time.</p>
+          <p>Tiny vocabulary <span class="inline-code">V = [a, b, …, z, 0–9, punctuation]</span> with zero <span class="c-hidden">UNK</span> and a <strong>tiny output softmax</strong> (dozens of classes instead of ~50k, making each output projection fast and cheap)—but the network must spend capacity learning to spell every single word one letter at a time.</p>
         </div>
         <div class="tok-card">
           <h4 class="c-cell">3. Sub-Word Tokens (~50k)</h4>
-          <p>Covers almost all of English with 0 <span class="c-hidden">UNK</span>. The network mostly works on word/morpheme tokens, occasionally assembling complex words from context—and in the <strong>worst case falls back to spelling truly rare, unfamiliar words letter by letter</strong>.</p>
+          <p>Covers almost all of English with 0 <span class="c-hidden">UNK</span>. Shared morphemes carry <strong>compositional meaning</strong> (e.g., <span class="inline-code">micro-</span>, <span class="inline-code">macro-</span>, <span class="inline-code">-ize</span>, <span class="inline-code">-s</span> generalize across words)—and in the <strong>worst case falls back to spelling truly rare, unfamiliar words letter by letter</strong>.</p>
         </div>
       </div>
 
@@ -1824,7 +1839,7 @@
           });
 
           ctx.save();
-          drawRoundRect(ctx, w / 2 - 165, h / 2 - 18, 330, 36, 999);
+          drawRoundRect(ctx, w / 2 - 178, h / 2 - 18, 356, 36, 999);
           ctx.fillStyle = 'rgba(13, 18, 29, 0.92)';
           ctx.fill();
           ctx.strokeStyle = C.prob;
@@ -1834,7 +1849,7 @@
           ctx.fillStyle = '#e9d5ff';
           ctx.font = '600 12px monospace';
           ctx.textAlign = 'center';
-          ctx.fillText('nn.bmm: h_att = α · Q = ∑ α_k · h_k^enc', w / 2, h / 2);
+          ctx.fillText('torch.bmm: h_att = α · Q = ∑ α_k · h_k^enc', w / 2, h / 2);
 
           decWords.forEach((word, i) => {
             const cx = padX + (i + 0.5) * stepX;

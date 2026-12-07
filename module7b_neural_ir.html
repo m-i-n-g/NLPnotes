@@ -886,7 +886,7 @@
       <ul>
         <li><strong>Human annotation advantage:</strong> Asking raters to pick the better of <em>two</em> documents is much easier than assigning an absolute score in isolation &rarr; <strong>higher label quality &amp; stronger inter-rater agreement</strong>.</li>
         <li><strong>RankNet gap:</strong> Pairwise <span class="math sm">&lambda;<sub>ij</sub></span> ignores absolute rank &amp; rank difference (swapping #1/#2 gets the same weight as #10/#500).</li>
-        <li><strong>LambdaRank &amp; LambdaMART:</strong> Scales <span class="math sm">&lambda;<sub>ij</sub></span> by <span class="math sm c-rel">|&Delta;NDCG(<i>i</i>, <i>j</i>)|</span> to directly optimize NDCG/MRR. <strong>LambdaMART</strong> replaces RankNet's NN with <strong>GBDTs</strong> for even stronger performance.</li>
+        <li><strong>LambdaRank &amp; LambdaMART:</strong> Scales <span class="math sm">&lambda;<sub>ij</sub></span> by <span class="math sm c-rel">|&Delta;NDCG(<i>i</i>, <i>j</i>)|</span> to directly optimize NDCG/MRR, then aggregates every document&rsquo;s net force across all labeled pairs for query <i>q</i> via <span class="math sm">&lambda;<sub><i>i</i></sub> = &sum;<sub><i>j</i></sub> &lambda;<sub><i>ij</i></sub></span>. <strong>LambdaMART</strong> replaces RankNet's NN with <strong>GBDTs</strong> for even stronger performance.</li>
       </ul>
     </div>
   </div>
@@ -905,6 +905,12 @@
       <div class="math" style="font-size:1rem;">
         <span class="c-param">&lambda;<sub>ij</sub><sup>(NDCG)</sup></span> =
         <span class="c-param">&lambda;<sub>ij</sub></span> &middot; <span class="c-rel">|&Delta;NDCG(<i>i</i>, <i>j</i>)|</span>
+      </div>
+      <div class="math" style="font-size:1rem;">
+        <span class="c-param">&lambda;<sub><i>i</i></sub></span> =
+        <span class="big-op c-param" style="font-size:1.15em;"><span>&sum;</span><span class="lim"><i>j</i></span></span>
+        <span class="c-param">&lambda;<sub><i>ij</i></sub></span>
+        <span class="c-muted" style="font-size:0.78em; margin-left:0.25rem;">(summed over all labeled pairs (<i>i</i>, <i>j</i>) for <i>q</i>)</span>
       </div>
     </div>
     <div class="live-strip">
@@ -984,7 +990,7 @@
       <h3 class="c-doc">DESM (Dual-Embedding Space Model)</h3>
       <p>Refines the mean-pooled retriever in three ways:</p>
       <ul>
-        <li><strong>L2-normalized word vectors:</strong> <span class="math sm"><i>w&#772;<sub>i</sub></i> = <i>w<sub>i</sub></i> / &Vert;<i>w<sub>i</sub></i>&Vert;</span> and normalized document centroid <span class="math sm"><i>D&#772;</i><sub>OUT</sub> = (1/<i>N<sub>d</sub></i>)&sum; <i>w&#772;</i><sub>OUT,<i>i</i></sub></span>.</li>
+        <li><strong>L2-normalized word vectors &amp; centroid:</strong> <span class="math sm"><i>w&#772;<sub>i</sub></i> = <i>w<sub>i</sub></i> / &Vert;<i>w<sub>i</sub></i>&Vert;</span>, average <span class="math sm"><i>D</i> = (1/<i>N<sub>d</sub></i>)&sum; <i>w&#772;</i><sub>OUT,<i>i</i></sub></span>, then L2-normalize <span class="math sm"><i>D&#772;</i><sub>OUT</sub> = <i>D</i> / &Vert;<i>D</i>&Vert;</span>.</li>
         <li><strong>Separate IN &amp; OUT spaces:</strong> uses Word2Vec's <code>IN</code> embeddings for queries and <code>OUT</code> embeddings for documents.</li>
         <li><strong>Mean of cosines</strong> (rather than cosine of averages):</li>
       </ul>
@@ -1131,7 +1137,7 @@
     <div class="score-tile" style="border-color: rgba(56, 189, 248, 0.35);">
       <div class="st-label">DPR (+ BM25 Hard Neg)</div>
       <div class="st-val c-query">0.311</div>
-      <div class="st-note"><strong>+7 MRR over BM25</strong> &mdash; justifies pretrained LMs</div>
+      <div class="st-note"><strong>+0.07 (+7 pts) MRR@10 over BM25</strong> &mdash; justifies pretrained LMs</div>
     </div>
     <div class="score-tile" style="border-color: rgba(52, 211, 153, 0.4);">
       <div class="st-label">ANCE (Iterative Dense)</div>
@@ -1254,7 +1260,7 @@
           <td>Dual BERT Bi-Encoder with contrastive NLL, in-batch reuse &amp; iterative hard negatives; IVF + quantization.</td>
           <td><span class="math sm"><span class="c-param"><i>S</i></span> = <span class="c-query"><i>Q</i><sup>T</sup></span><span class="c-doc"><i>P</i></span>, &nbsp; <i>O</i>(<span class="c-query"><i>k</i></span>&radic;<span class="c-doc"><i>N</i></span>)</span></td>
           <td>Fast Stage-1 online; doc vectors pre-cached offline.</td>
-          <td>0.311 (DPR) &rarr; 0.330 (ANCE) MRR@10 on MS MARCO (+7 to +9 over BM25).</td>
+          <td>0.311 (DPR) &rarr; 0.330 (ANCE) MRR@10 on MS MARCO (+0.07 to +0.09 / +7 to +9 pts over BM25).</td>
           <td>Rare exact entity misses (&ldquo;Thoros of Myr&rdquo;); IVF border misses.</td>
         </tr>
         <tr>
@@ -1608,7 +1614,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const loss = -Math.log(Math.max(1e-7, prob));
       const lam = prob - 1;
       const dNdcg = getDeltaNdcg();
-      const effForce = mode === 'lambdarank' ? Math.abs(lam) * dNdcg * 2.2 : Math.abs(lam);
+      const effForce = mode === 'lambdarank' ? Math.abs(lam) * dNdcg : Math.abs(lam);
 
       document.getElementById('ch1SiVal').textContent = si.toFixed(1);
       document.getElementById('ch1SjVal').textContent = sj.toFixed(1);
@@ -1712,8 +1718,9 @@ document.addEventListener('DOMContentLoaded', () => {
       ctx.stroke();
 
       const yi = sy(si), yj = sy(sj);
-      const arrowLen = Math.min(82, effForce * 85);
-      const arrowW = Math.max(2, Math.min(8, effForce * 7));
+      const visualForce = mode === 'lambdarank' ? effForce * 2.2 : effForce;
+      const arrowLen = Math.min(82, visualForce * 85);
+      const arrowW = Math.max(2, Math.min(8, visualForce * 7));
 
       if (arrowLen > 3) {
         ctx.save();

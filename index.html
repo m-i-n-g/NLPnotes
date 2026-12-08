@@ -525,11 +525,11 @@
         unit: 'foundations',
         shortLabel: 'Classify',
         title: 'NLP Classification: Naive Bayes & Logistic Regression',
-        description: 'Mapping unstructured text to calibrated probabilities: BoW features, Naive Bayes vs. negative discriminative weights, log-quotient smoothing, full 6-step MLE → Logistic Loss & {-1,+1}→{0,1} BCE shift, epochs/batching, multinomial softmax f(x,y), and PyTorch CrossEntropyLoss.',
+        description: 'Mapping unstructured text to calibrated probabilities: BoW features, Naive Bayes vs. negative discriminative weights, log-quotient smoothing, full 6-step MLE → Logistic Loss & {-1,+1}→{0,1} BCE shift, GPU mini-batching, multinomial softmax f(x,y), PyTorch CrossEntropyLoss, and NN dev tips.',
         formulaTex: 'P(y = k \\mid x) = \\frac{\\exp(\\theta_k^\\top \\phi(x))}{\\sum_{j} \\exp(\\theta_j^\\top \\phi(x))}',
         formulaFallback: 'P(y = k | x) = exp(θ_kᵀ φ(x)) / Σ_j exp(θ_jᵀ φ(x))',
         chapters: ['Features & BoW', 'Naive Bayes', 'Log-Prob & Smoothing', 'Binary Logistic', 'Multinomial & Softmax'],
-        keywords: 'classification sentiment spam text complexity dialect bag of words bow naive bayes negative weights floating point underflow log probability division laplace smoothing binary logistic regression mle logistic loss bce batching epochs multinomial softmax input-output features crossentropyloss',
+        keywords: 'classification sentiment spam text complexity dialect bag of words bow naive bayes frequency tables negative weights floating point underflow log probability division laplace smoothing binary logistic regression mle logistic loss bce batching epochs gpu tensor multinomial softmax input-output features one-hot selector crossentropyloss neural networks dev tips heterogeneous layers',
         graphPos: { x: 480, y: 49 },
       },
       {
@@ -559,7 +559,7 @@
         formulaTex: '\\text{PPL}(W) = \\exp\\!\\left(-\\frac{1}{N}\\sum_{t=1}^{N} \\log P(w_t \\mid w_{<t})\\right)',
         formulaFallback: 'PPL(W) = exp( −(1/N) Σ log P(w_t | w_<t) )',
         chapters: ['Seq2Seq & Teacher Forcing', 'Attention Spotlight', 'Token Representations', 'Perplexity'],
-        keywords: 'module 4 part 2 seq2seq sequence to sequence internal decoder lstm two-part training loop max_len aggregated backprop teacher forcing attention spotlight candidate stack q standalone lstm buffer tokenization subword character letter fallback perplexity branching factor chicken road street',
+        keywords: 'module 4 part 2 seq2seq sequence to sequence internal decoder lstm two-part training loop max_len aggregated backprop teacher forcing attention spotlight candidate stack q torch.bmm argmax non-differentiable standalone lstm buffer tokenization subword character small softmax morphemes letter fallback perplexity branching factor chicken road street',
         graphPos: { x: 400, y: 133 },
       },
       {
@@ -615,7 +615,7 @@
         unit: 'systems',
         shortLabel: 'Class. IR',
         title: 'Information Retrieval (Part 1): Classical & Probabilistic IR',
-        description: 'Meta AI Lecture 1: Information need vs. query, Boolean incidence & Wikipedia sparsity (>93% wasted), term normalization & positional indexes, Jaccard & TF-IDF (df vs. cf), full BIM derivation & 5 flaws, Two-Poisson BM25, TREC/MS MARCO/BEIR, NDCG, and Online Interleaved A/B Testing.',
+        description: 'Meta AI Lecture 1: Information need vs. query, Boolean incidence & Wikipedia sparsity (>99.93% zeros), term normalization & positional indexes, Jaccard & TF-IDF (df vs. cf), full BIM derivation & 5 flaws, Two-Poisson BM25, TREC/MS MARCO/BEIR, NDCG, and Online Interleaved A/B Testing.',
         formulaTex: '\\text{NDCG}@k = \\frac{1}{\\text{IDCG}@k}\\sum_{i=1}^{k} \\frac{2^{\\text{rel}_i} - 1}{\\log_2(i + 1)}',
         formulaFallback: 'NDCG@k = (1 / IDCG@k) Σ (2^(rel_i) − 1) / log₂(i + 1)',
         chapters: ['Index & Positional', 'Jaccard, TF-IDF, BIM & BM25', 'Metrics & A/B Testing'],
@@ -649,7 +649,7 @@
         formulaTex: '\\hat{T} = \\arg\\max_{T}\\; \\big(\\log P(T \\mid S) - \\lambda \\log P(T)\\big)',
         formulaFallback: 'T̂ = argmax_T [ log P(T | S) − λ log P(T) ]',
         chapters: ['ASR & SER', 'NLU & NLG', 'Neural DST & WoZ', 'MMI & Multi-Task', 'Error Recovery', 'DialoGLUE & Eval'],
-        keywords: 'task-oriented dialogue systems chatbot robotics api churn domain reasoner asr speaker-independent ser cer nlu joint mozart optional slots user-initiated system-initiated ood nlg template structured prediction sfn wizard-of-oz woz dst informable requestable precision recall mmi tts cross-session error recovery fed iaa dialoglue banking77 clinc150 hwu64 rest8k dstc8 convbert bert-dg',
+        keywords: 'task-oriented dialogue systems chatbot robotics api churn domain reasoner asr speaker-independent ser cer nlu joint mozart optional slots user-initiated system-initiated ood nlg template structured prediction sfn wizard-of-oz woz dst wen et al 2017 informable requestable precision recall mmi tts cross-session error recovery fed iaa dialoglue banking77 clinc150 hwu64 rest8k dstc8 top multiwoz dstc cmu communicator atis ritel match convbert bert-dg',
         graphPos: { x: 295, y: 217 },
       },
       {
@@ -664,7 +664,7 @@
         formulaTex: 'P(w) = p_{\\text{gen}}\\,P_{\\text{vocab}}(w) + (1 - p_{\\text{gen}})\\sum_{i:\\,w_i = w} a_i^t',
         formulaFallback: 'P(w) = p_gen P_vocab(w) + (1 − p_gen) Σ_{i: w_i=w} a_i^t',
         chapters: ['Pillars & Paradigms', 'ROUGE & BARTScore', 'Pointer-Generator', 'BertSum & MatchSum', 'Benchmarks & Pre-Trained', 'Hallucination'],
-        keywords: 'summarization extractive abstractive faithfulness relevance coherence cohesiveness data-to-text human evaluation rouge stemming bertscore bartscore rush et al 2015 planning surface realization pointer-generator p_gen bertsum matchsum cnn/dailymail nyt xsum multi-news arxiv pubmed gigaword wikihow reddit tldr bart t5 pegasus hallucination question generation qg nli',
+        keywords: 'summarization extractive abstractive faithfulness relevance coherence cohesiveness data-to-text human evaluation bleu vs rouge stemming rouge-l lcs bertscore bartscore rush et al 2015 planning surface realization pointer-generator p_gen coverage loss ptgen+cov bertsum matchsum cnn/dailymail nyt xsum multi-news arxiv pubmed gigaword wikihow reddit tldr bart t5 pegasus hallucination question generation qg nli',
         graphPos: { x: 400, y: 217 },
       },
       {
@@ -694,7 +694,7 @@
         formulaTex: 'P_{\\text{RAG}}(y \\mid x) \\approx \\sum_{z \\in \\text{top-}k} p_\\eta(z \\mid x)\\,p_\\theta(y \\mid x, z)',
         formulaFallback: 'P_RAG(y | x) ≈ Σ_{z ∈ top-k} p_η(z | x) p_θ(y | x, z)',
         chapters: ['QA Formats', 'BERTserini', 'Shared Norm', 'Re-Rank & R³', 'ORQA, REALM & RAG', 'Multi-Hop & Datasets'],
-        keywords: 'open-domain question answering qa dbpedia conceptnet silver dataset race bertserini granularity shared normalization reranking latency r3 reinforced ranker-reader orqa inverse cloze ict realm clueweb rag rag-sequence rag-token dpr bart blink entity linking graph retriever recursive dense retriever mdr memory bank squad v1 v2 natural questions nq triviaqa searchqa quasar-t fever babi hotpotqa',
+        keywords: 'open-domain question answering qa wh-type entity resolution dbpedia conceptnet silver dataset race bertserini granularity shared normalization reranking latency r3 reinforced ranker-reader orqa inverse cloze ict realm clueweb rag rag-sequence rag-token dpr bart blink entity linking graph retriever recursive dense retriever mdr memory bank exact match em f1 recall@k squad v1 v2 natural questions nq webquestions webq triviaqa searchqa quasar-t fever babi hotpotqa',
         graphPos: { x: 505, y: 301 },
       },
       {
@@ -724,7 +724,7 @@
         formulaTex: '\\Pr[\\mathcal{M}(D_1) \\in S] \\le e^\\varepsilon \\Pr[\\mathcal{M}(D_2) \\in S] + \\delta',
         formulaFallback: 'Pr[M(D₁) ∈ S] ≤ e^ε Pr[M(D₂) ∈ S] + δ',
         chapters: ['Memorization Myth', 'DP & Post-Processing', 'DP-SGD Geometry', 'Virtual Batches & RDP', 'BatchNorm Trap', 'Tanh, DP-FTRL & Auditing'],
-        keywords: 'private ai differential privacy training inference carlini single occurrence k-anonymity duplication epsilon delta user-level sensitivity covid post-processing immunity theorem dp-sgd per-sample gradient clipping virtual batches ghost clipping convergence depth tradeoff renyi dp rdp batchnorm groupnorm instancenorm layernorm tanh relu pate dp-ftrl high-epsilon auditing reconstruction',
+        keywords: 'private ai differential privacy training inference carlini single occurrence k-anonymity duplication epsilon delta user-level sensitivity covid post-processing immunity theorem dp-sgd pytorch opacus per-sample gradient clipping virtual batches ghost clipping o(b*p) convergence depth tradeoff renyi dp rdp o(sqrt(b)) batch size paradox batchnorm groupnorm instancenorm layernorm tanh relu pate dp-ftrl high-epsilon auditing reconstruction',
         graphPos: { x: 232, y: 301 },
       },
       {
